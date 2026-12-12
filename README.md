@@ -49,7 +49,9 @@ La alerta tiene cuatro niveles: normal, atención, alerta y alerta alta. Sube si
 
 Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla no se avisa a nadie. Los mensajes nunca prometen tiempos de llegada ni dicen que un lugar es seguro.
 
-**El asistente.** Responde preguntas en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Debajo de cada respuesta van las fuentes y la hora de cada dato, armadas por el servidor. Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia.
+**Mi zona.** Es la pantalla con la que se entra. Para el sector elegido muestra el nivel de hoy, el porqué en tres líneas y la cadena completa, del índice del modelo al nivel de alerta y a las tres primeras recomendaciones oficiales, con un enlace "¿De dónde sale esto?" que explica cada paso. Debajo van las próximas 48 horas, el espacio abierto más cercano con su aclaración, los reportes de vecinos y los teléfonos. Nada de esa pantalla usa IA generativa: sale de los datos y responde siempre.
+
+**El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice.
 
 **La prueba con marzo de 2023.** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
 
@@ -68,8 +70,8 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Mapa, ficha del sector y panel "Hoy" | Funciona |
 | Repetición de marzo de 2023 | Funciona |
 | Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
-| "Mi zona" como pantalla principal | **Pendiente** |
-| Copiloto con preguntas de un toque y respuestas en tarjetas | **Pendiente** |
+| "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic). Falta el avance de los 5 pasos |
+| Copiloto con preguntas de un toque (sin IA), respuestas en tarjetas y respaldo si Gemini falla | Funciona (12 dic) |
 | "Prepárate en 5 pasos" y plan familiar | **Pendiente** |
 | Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
 | Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
@@ -179,7 +181,7 @@ uv run python scripts/verificar_entorno.py
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 241 pruebas, sin internet y sin claves
+uv run pytest                              # 297 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
@@ -191,9 +193,9 @@ El aviso del SENAMHI y el pronóstico de lluvia se descargan solos al abrir la w
 ### Estructura
 
 ```
-app/        Backend en FastAPI: páginas y API, asistente, herramientas y reglas de alerta,
-            llamadas a Gemini, clasificador de fotos, reglas de los avisos, base SQLite
-web/        Web sin frameworks: mapa, paneles, asistente, reporte con foto, "Cómo funciona la IA"
+app/        Backend en FastAPI: páginas y API, asistente, copiloto sin IA (preguntas con botón y tarjetas),
+            herramientas y reglas de alerta, llamadas a Gemini, clasificador de fotos, reglas de los avisos, base SQLite
+web/        Web sin frameworks: Mi zona, copiloto, mapa con sus paneles, reporte con foto, "Cómo funciona la IA"
 bot/        Bot de Telegram
 notebooks/  El cuaderno de SageMaker que entrena el modelo, ya ejecutado
 scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pronóstico),

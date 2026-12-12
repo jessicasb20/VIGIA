@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.3, sábado 12 dic. Cambios: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.4, sábado 12 dic. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -348,6 +348,21 @@ Es lo único que el reto exige. Va primero.
 
 Es el corazón del reto: que el número del modelo se convierta en algo que cualquiera entienda y pueda hacer.
 
+**Estado (12 dic): hecho.** Mi zona es la pantalla de entrada y el copiloto tiene su pestaña. Probado con las pruebas automáticas (297) y en un navegador de prueba: celular, 820, 1280 y 1440 px, español e inglés, letra enorme, hoy y simulación. Falta verlo en un celular de verdad.
+
+Cómo quedó:
+
+- **Tres vistas en la misma página:** Mi zona, Copiloto y Mapa, con la navegación abajo en celular y a la izquierda en pantalla grande (`web/zona.css`, `irA()` en `web/index.html`). El mapa sigue en `#mapa` y el copiloto en `#copiloto`; el botón Atrás del navegador funciona. Comunidad no aparece porque no está hecha (opcional 11).
+- **Mi zona** (`web/zona.js`, `GET /api/mi_zona`, `herramientas.mi_zona`): la zona elegida, el semáforo de 4 niveles, el porqué en tres líneas, la cadena índice → nivel → 3 acciones con "¿De dónde sale esto?", qué hacer ahora (texto oficial de gob.pe, con casillas), próximas 48 horas, espacio abierto con su aclaración, avisos por Telegram, reportes de vecinos y los cuatro teléfonos. Con un solo desplazamiento se ve el nivel y qué hacer.
+- **Copiloto** (`web/copiloto.js`, `app/copiloto.py`, `GET /api/copiloto`): 4 preguntas con botón que cambian con el nivel de la zona y se responden sin Gemini; `/api/chat` devuelve `tarjetas`; la pregunta escrita va a Gemini con la zona elegida; si Gemini falla y se sabe la zona, responde con los datos y lo dice (`sin_ia`); cada respuesta tiene "Escuchar" y "Enviar a mi familia".
+
+Lo que NO quedó como decía el plan, para que nadie lo busque:
+
+- **"Tu preparación" (avance de los 5 pasos)** no está en Mi zona: se agrega con el Bloque C.
+- **"Próximas 48 horas" muestra el total de las 48 horas**, no un detalle por horas: el pronóstico que baja `scripts/ee_pronostico.py` solo trae el total. El servidor ya deja pasar los tramos de 12 horas si algún día el archivo los trae (`tramos`).
+- **"Enviar a mi familia"** abre el menú de compartir del celular (o WhatsApp en computadora) con el texto de la respuesta y el enlace de la zona. No pasa por el servidor.
+- Un enlace compartido (`?sector=Nombre`) abre Mi zona de ese sector; solo se guarda como "mi zona" si la persona no tenía ninguna.
+
 ### 2 · Mi zona (pantalla principal)
 
 - Reemplaza al mapa como inicio.
@@ -608,6 +623,7 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 | **Sáb 12 · noche** | Copiloto: botones sin IA y tarjetas | Endpoints `/api/mi_zona` y `/api/voz` con Polly. Respaldo si Gemini falla |
 | **Sáb 12 · 22:00** | **Control:** el enlace público funciona, el riesgo sale de SageMaker y Mi zona muestra datos reales | |
 | **Nota del 12 dic** | El Bloque A completo (grilla, notebook de SageMaker y resultados en la app) quedó hecho en la madrugada del sábado desde la PC de Jessica. Las tareas de Eduardo de "Antes de empezar" (la grilla), sábado en la mañana (notebook) y la primera mitad de la tarde (resultados) ya no hacen falta: puede empezar por el rol, EC2 y CloudFront | Primero `git pull`: bajan `data/grilla.csv`, `data/sagemaker/` y el cuaderno |
+| **Nota del 12 dic (tarde)** | El Bloque B completo (Mi zona, la cadena, el copiloto con botones sin IA, las tarjetas, `/api/mi_zona` y el respaldo si Gemini falla) quedó hecho desde la PC de Jessica | De la noche del sábado solo le queda `/api/voz` con Polly (Bloque E), además del rol, EC2 y CloudFront. Primero `git pull` |
 | **Dom 13 · mañana** | 5 pasos: estructura, avance guardado y plan familiar | Simulación guiada |
 | **Dom 13 · tarde** | 5 pasos: avisos y práctica de reporte. Bienvenida | Reporte guiado, mapa de 3 capas, página "Cómo funciona", CloudWatch, traducciones al inglés |
 | **Dom 13 · 18:00** | **Decisión:** qué opcionales entran (sección 12) | |
