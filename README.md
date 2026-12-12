@@ -1,0 +1,233 @@
+# VIGÍA
+
+**VIGÍA convierte la predicción de un modelo de riesgo de huaicos en una recomendación clara: qué tan en riesgo está tu zona esta noche y qué hacer.**
+
+Funciona para Lurigancho-Chosica (Lima, Perú), desde la web y desde Telegram.
+
+- **Demo en línea:** pendiente (se publica en AWS).
+- **Plan de trabajo:** [PLAN-VIGIA-AWS.md](PLAN-VIGIA-AWS.md).
+
+> VIGÍA es un prototipo. No reemplaza las alertas oficiales del SENAMHI, del INDECI ni de la municipalidad. Emergencias en el Perú: 115 (Defensa Civil), 116 (Bomberos), 105 (Policía).
+
+## Contenido
+
+- [El problema](#el-problema)
+- [Cómo funciona](#cómo-funciona)
+- [Estado del proyecto](#estado-del-proyecto)
+- [El modelo de riesgo](#el-modelo-de-riesgo)
+- [Arquitectura](#arquitectura)
+- [Privacidad y uso responsable](#privacidad-y-uso-responsable)
+- [Cómo correrlo en tu PC](#cómo-correrlo-en-tu-pc)
+- [Fuentes de datos y créditos](#fuentes-de-datos-y-créditos)
+- [Equipo](#equipo)
+
+## El problema
+
+Lurigancho-Chosica está donde las quebradas secas bajan hacia el río Rímac. Casi todo el año no llevan agua; con las lluvias de verano, algunas se activan como huaicos. En marzo de 2023, durante el ciclón Yaku, hubo quebradas activadas en el distrito siete días seguidos, según la prensa y el INDECI.
+
+La predicción existe: hay mapas de peligro, avisos oficiales y pronósticos de lluvia. Pero llega como un número o como un mapa técnico que el vecino no sabe leer, y cada dato está en un lugar distinto. VIGÍA los junta y los traduce a una respuesta para tu zona.
+
+## Cómo funciona
+
+**1. El modelo predice.** Un modelo de aprendizaje automático ordena el terreno del distrito de menos a más propenso a huaicos e inundaciones. El distrito está dividido en 44 sectores y cada uno tiene un índice de 0 a 100.
+
+**2. VIGÍA lo traduce.** Para cada sector responde tres preguntas:
+
+| Pregunta | De dónde sale la respuesta |
+|---|---|
+| ¿Qué tan propenso es el terreno aquí? | El modelo de riesgo. Da un índice relativo, no una probabilidad |
+| ¿Hay algo que suba la alerta hoy? | El aviso de activación de quebradas del SENAMHI y el pronóstico de lluvia a 48 horas (GFS), que se descargan solos |
+| ¿Qué hago? | El texto oficial publicado en gob.pe, citado tal cual, y los números de emergencia |
+
+La alerta tiene cuatro niveles: normal, atención, alerta y alerta alta. Sube si el SENAMHI tiene un aviso vigente de Nivel 3 o más para el distrito, o si la lluvia prevista dentro del distrito llega a 15 mm en 48 horas. VIGÍA nunca emite una "alarma" ni le dice a nadie que evacúe.
+
+**3. Los vecinos se avisan.** Un huaico baja por la quebrada, así que una foto tomada arriba puede avisar a los de abajo. Un vecino envía una foto con su ubicación; Gemini la clasifica (huaico, inundación o nada, y su gravedad); el punto se ubica en una quebrada y los suscriptores de los sectores aguas abajo reciben un aviso por Telegram. Quién recibe el aviso lo deciden reglas fijas, no el modelo:
+
+- **Sin aviso a vecinos:** la foto no muestra nada, la gravedad es baja o no hay una quebrada confirmada a menos de 300 m.
+- **Aviso de vecino:** un reporte de huaico o inundación con gravedad media o alta. El mensaje dice que no está confirmado.
+- **Alerta comunitaria:** dos reportes de personas distintas en la misma quebrada en 30 minutos, o un reporte con un aviso del SENAMHI de Nivel 3 o más vigente.
+
+Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla no se avisa a nadie. Los mensajes nunca prometen tiempos de llegada ni dicen que un lugar es seguro.
+
+**El asistente.** Responde preguntas en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Debajo de cada respuesta van las fuentes y la hora de cada dato, armadas por el servidor. Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia.
+
+**La prueba con marzo de 2023.** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
+
+Capturas de pantalla: pendientes (se toman con la interfaz nueva).
+
+## Estado del proyecto
+
+| Parte | Estado |
+|---|---|
+| Modelo de riesgo y riesgo por sector | Funciona. Hoy está entrenado en Google Earth Engine |
+| Modelo entrenado y validado en Amazon SageMaker | **Pendiente.** La instancia de notebook ya existe |
+| Alerta de 4 niveles con aviso del SENAMHI y lluvia prevista | Funciona |
+| Asistente con fuentes y hora de cada dato | Funciona |
+| Reporte con foto y avisos aguas abajo (web y Telegram) | Funciona. Falta la prueba con dos celulares |
+| Bot de Telegram: preguntas, suscripción por sector y avisos | Funciona |
+| Mapa, ficha del sector y panel "Hoy" | Funciona |
+| Repetición de marzo de 2023 | Funciona |
+| Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
+| "Mi zona" como pantalla principal | **Pendiente** |
+| Copiloto con preguntas de un toque y respuestas en tarjetas | **Pendiente** |
+| "Prepárate en 5 pasos" y plan familiar | **Pendiente** |
+| Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
+| Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
+| Lectura en voz alta con Amazon Polly | **Pendiente.** Hoy se usa la voz del navegador |
+| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Pendiente** |
+
+## El modelo de riesgo
+
+El modelo ordena el terreno por susceptibilidad. No predice cuándo ocurrirá un huaico.
+
+- **Datos.** 2.327 puntos dentro del distrito: 840 positivos del INGEMMET (su inventario de peligros y las zonas de flujo de detritos e inundación que mapeó en 2022) y 1.487 negativos al azar, a más de 300 m de cualquier positivo.
+- **Variables.** Elevación y pendiente (SRTM), área de drenaje, altura sobre el cauce y distancia a la quebrada (MERIT Hydro), distancia al río (HydroSHEDS), lluvia de enero a marzo (CHIRPS) y agua superficial histórica (JRC).
+- **Algoritmo.** Random Forest de 200 árboles, con al menos 3 puntos por hoja y semilla fija.
+- **Validación espacial.** Un modelo puede sacar buena nota solo por reconocer el barrio. Por eso el distrito se parte en bloques de 2 km repartidos en 5 grupos: el modelo se entrena con cuatro y se prueba con el quinto, que nunca vio.
+
+| Prueba | AUC (0,5 es azar; 1 es perfecto) |
+|---|---|
+| Lo que muestra el mapa (modelo + regla de inundación), por bloques | **0,921 ± 0,016** |
+| Modelo solo, por bloques | 0,940 ± 0,020 |
+| Prueba difícil: peligro mapeado contra 300 lugares habitados sin peligro mapeado, modelo + regla | 0,829 ± 0,050 |
+
+- **Regla de inundación.** El INGEMMET mapeó solo seis zonas de inundación, así que el modelo aprendió bien las quebradas y mal el desborde del río. Encima se aplica una regla fija: un punto a menos de 5 m sobre el cauce y a menos de 500 m de un cauce que drena más de 100 km² recibe al menos 0,8. Ese 0,8 lo eligió el equipo; no sale de los datos.
+- **De punto a sector.** El índice de un sector es el promedio donde vive gente. Con cortes en 30 y 60 quedan 4 sectores de riesgo bajo, 15 de riesgo medio y 25 de riesgo alto.
+
+**Límites.**
+
+- El índice compara lugares del distrito entre sí. No es la probabilidad de que ocurra un huaico.
+- Los ejemplos son zonas mapeadas por geólogos, no eventos con fecha: dicen dónde, no cuándo.
+- Los negativos están lejos de los positivos, así que el modelo no vio casos difíciles en el borde de las zonas de peligro y sus notas son algo optimistas. Por eso se muestra la prueba difícil junto a la principal.
+- Los umbrales de la alerta (Nivel 3, 15 mm) y las reglas de los avisos entre vecinos son decisiones del equipo y no están calibrados con eventos reales.
+
+**En Amazon SageMaker (pendiente).** Los números de arriba son del modelo actual, entrenado en Google Earth Engine (`scripts/ee_modelo_riesgo.py`; resultados completos en `data/modelo_metricas.json`). El plan es volver a entrenarlo y validarlo en un notebook de SageMaker con los mismos datos, publicar las métricas nuevas sin retocar y guardar aquí el cuaderno ya ejecutado. Enlace al cuaderno: pendiente.
+
+## Arquitectura
+
+Arquitectura objetivo. Las líneas punteadas son opcionales.
+
+```mermaid
+flowchart LR
+  EE["Earth Engine: variables del terreno y lluvia GFS"] --> SM["SageMaker (notebook): entrena y valida el modelo"]
+  SM --> S3[("S3: datos, modelo, predicciones, audios")]
+  S3 --> EC2["EC2 con Docker: web (FastAPI) y bot"]
+  V["Vecino (web o Telegram)"] -->|HTTPS| CF["CloudFront"]
+  CF --> EC2
+  TG["Telegram"] <--> EC2
+  EC2 --> PO["Polly: lectura en voz alta"]
+  EC2 --> CW["CloudWatch: registros y alarma"]
+  EE --> EC2
+  SEN["SENAMHI: aviso de quebradas"] --> EC2
+  EC2 -->|"API externa"| GEM["Gemini: pregunta libre y fotos"]
+  EC2 -.-> DDB[("DynamoDB: comunidad")]
+  COG["Cognito: cuentas"] -.-> EC2
+```
+
+| Servicio de AWS | Para qué lo usa VIGÍA | Estado |
+|---|---|---|
+| Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Instancia creada; entrenamiento pendiente |
+| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Pendiente |
+| Amazon EC2 | Corre el contenedor con la web y el bot | Pendiente |
+| Amazon CloudFront | Da HTTPS y la dirección pública | Pendiente |
+| Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Pendiente |
+| Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Pendiente |
+| Amazon DynamoDB y Amazon Cognito | Comunidad y cuentas | Opcionales |
+
+**IA generativa: Gemini, como API externa.** Redacta las respuestas del asistente y clasifica las fotos. Amazon Bedrock no se usa porque no tenía cupo en la cuenta gratuita del proyecto.
+
+Fuera de AWS: Google Earth Engine (variables del terreno y pronóstico), Telegram, OpenStreetMap y OpenFreeMap (mapa), y los datos del SENAMHI y el INGEMMET.
+
+La aplicación es FastAPI con una web sin frameworks ni paso de compilación (MapLibre GL JS), un bot de Telegram y una base SQLite. Todo corre en una sola imagen de Docker.
+
+## Privacidad y uso responsable
+
+- **Telegram:** se guarda el número de chat, necesario para enviar avisos, y nada más de la persona.
+- **Reportes desde la web:** el inicio de sesión con Google sirve solo para distinguir personas y limitar el abuso. Se guarda un número derivado de un resumen de un solo sentido del identificador de la cuenta; nunca el nombre ni el correo.
+- **Las fotos no se guardan.** El navegador reduce la foto y le quita los datos de la cámara, incluido el GPS. El servidor la pasa a Gemini y conserva solo la clasificación y una línea de descripción.
+- La base guarda el punto exacto de un reporte, necesario para seguir la quebrada. La API pública lo redondea a unos 100 m y nunca dice quién reportó.
+- Lo que se escribe en el chat no se guarda. Antes de enviar el texto a Gemini se quitan teléfonos, correos y números de documento.
+- Las preguntas y las fotos van a Gemini (Google), en su nivel gratuito. Por eso el chat pide no escribir nombre, teléfono ni dirección exacta.
+- Cada respuesta cita la fuente y la hora del dato y aclara que no reemplaza las alertas oficiales. Si falta un dato, lo dice.
+- Los reportes de vecinos aparecen siempre como "no verificado".
+- Los espacios abiertos que sugiere la app están ordenados por el modelo; no son puntos oficiales de evacuación.
+
+## Cómo correrlo en tu PC
+
+Windows y PowerShell. Hace falta [uv](https://docs.astral.sh/uv/), que instala la versión exacta de Python y de cada librería fijada en `uv.lock`.
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # una vez por PC
+git clone https://github.com/jessicasb20/VIGIA.git vigia
+cd vigia
+uv sync                       # crea .venv a partir de uv.lock
+copy .env.example .env        # llena tus claves (.env nunca se sube)
+uv run python scripts/verificar_entorno.py
+```
+
+`.env.example` lista las variables: una clave de la API de Gemini (nivel gratuito), el token de un bot de Telegram y un proyecto de Google Earth Engine. Las variables de AWS se usarán cuando la app se publique.
+
+```powershell
+uv run uvicorn app.main:app --reload       # web: http://localhost:8000
+uv run python bot/bot.py                   # bot de Telegram
+uv run pytest                              # 241 pruebas, sin internet y sin claves
+```
+
+Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
+
+El aviso del SENAMHI y el pronóstico de lluvia se descargan solos al abrir la web o encender el bot, y se renuevan mientras la app corre. No están en git. Si una descarga falla, se conserva la copia anterior y cada respuesta la marca como desactualizada.
+
+**Cómo desplegarlo en AWS:** pendiente (`docs/aws.md`). Los pasos previstos están en la sección 11 del [plan](PLAN-VIGIA-AWS.md).
+
+### Estructura
+
+```
+app/        Backend en FastAPI: páginas y API, asistente, herramientas y reglas de alerta,
+            llamadas a Gemini, clasificador de fotos, reglas de los avisos, base SQLite
+web/        Web sin frameworks: mapa, paneles, asistente, reporte con foto, "Cómo funciona la IA"
+bot/        Bot de Telegram
+scripts/    Descarga de datos, Earth Engine (modelo, quebradas, pronóstico), verificaciones
+pruebas/    Pruebas automáticas (pytest) y las 30 preguntas de prueba del asistente
+data/       Capas GeoJSON, métricas del modelo y archivos de marzo de 2023
+```
+
+## Fuentes de datos y créditos
+
+Todo es gratuito. La misma lista, con enlaces, está en la página "Cómo funciona la IA".
+
+Datos oficiales del Perú:
+
+- **SENAMHI:** aviso de corto plazo ante posible activación de quebradas y avisos meteorológicos de lluvia de marzo de 2023.
+- **INGEMMET (GEOCATMIN):** inventario de peligros geológicos, zonas de flujo de detritos e inundación (2022) y zonas críticas.
+- **Presidencia del Consejo de Ministros e INDECI (gob.pe):** recomendaciones oficiales y números de emergencia, citados tal cual.
+
+El mapa:
+
+- © Colaboradores de OpenStreetMap (ODbL), vía Overpass API: barrios, colegios, centros de salud, refugios, espacios abiertos y cauces dibujados.
+- Mapa base: OpenFreeMap © OpenMapTiles, con datos de OpenStreetMap.
+- Relieve: Terrain Tiles (Tilezen Joerd, AWS Open Data). Datos de terreno SRTM y GMTED2010 por cortesía del U.S. Geological Survey; ETOPO1, de la U.S. National Oceanic and Atmospheric Administration.
+- MapLibre GL JS (licencia BSD de 3 cláusulas).
+
+El modelo, las quebradas y las imágenes de satélite:
+
+- MERIT Hydro v1.0.1 (Yamazaki et al., 2019; CC BY-NC 4.0 / ODbL 1.0): área de drenaje y altura sobre el cauce.
+- HydroSHEDS Free Flowing Rivers (Lehner y Grill, 2013; Grill et al., 2019): ríos.
+- SRTM (NASA / USGS): elevación y pendiente a 30 m.
+- CHIRPS (Climate Hazards Center, UC Santa Barbara): lluvia de enero a marzo.
+- JRC Global Surface Water (Pekel et al., 2016).
+- GHSL 2020 (Comisión Europea, JRC; CC BY 4.0): población y superficie construida.
+- Contiene datos modificados de Copernicus Sentinel (2016-2023): imágenes de antes y después de Sentinel-2.
+- NOAA GFS: pronóstico de lluvia a 48 horas, de hoy y de marzo de 2023.
+- Google Earth Engine (uso no comercial): donde se calculan las variables, el pronóstico y las imágenes.
+
+IA, mensajería y tipografía:
+
+- API de Gemini (Google, nivel gratuito): redacta las respuestas del asistente y clasifica las fotos.
+- Google Identity Services: inicio de sesión para los reportes desde la web.
+- Telegram Bot API.
+- Wikimedia Commons: las 20 fotos de licencia libre con las que se probó el clasificador.
+- Tipografías Archivo y Martian Mono (SIL Open Font License), servidas por Google Fonts.
+
+## Equipo
+
+Jessica y Eduardo.

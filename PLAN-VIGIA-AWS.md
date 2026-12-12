@@ -1,0 +1,705 @@
+# VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
+
+> Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
+> Versión 3.3, sábado 12 dic. Cambios: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+
+## 0. En un minuto
+
+- **Reto:** 1 · Copilotos inteligentes. Pide un modelo predictivo hecho en **Amazon SageMaker** y un asistente que convierta la predicción en una recomendación clara. Bedrock es opcional.
+- **Qué es VIGÍA:** convierte la predicción de un modelo de riesgo de huaicos en una recomendación clara: qué tan en riesgo está tu zona esta noche y qué hacer.
+- **Centro de la app:** *Mi zona* y el copiloto. Son la "recomendación clara" que pide el reto.
+- **Entrega:** lunes 14 dic. Meta del equipo: **20:00**. Límite real: martes 15 a las 00:59.
+- **Qué se entrega:** repositorio público con README, enlace de la demo en línea y un video de máximo 5 minutos.
+- **Todo gratis:** AWS se paga con los créditos de la cuenta (160 USD). El plan gasta menos de 10 USD esta semana.
+- **Dos reglas:** el domingo a las 18:00 se decide qué opcional entra, y el domingo a las 23:00 se congela el código.
+- **PC principal:** la de Jessica. Eduardo entra a AWS y a GitHub con su invitación.
+
+---
+
+## 1. Lo que ya probamos en la cuenta de AWS (11 dic)
+
+| Tema | Resultado | Decisión |
+|---|---|---|
+| **Tipo de cuenta** | Registro nuevo: proyecto "Bootcamp AWS", plan gratuito, 160 USD y 170 días | Se administra en settings.aws.com |
+| **Región** | Ohio, `us-east-2`. No se puede cambiar | Todo se crea en `us-east-2` |
+| **SageMaker** | **Confirmado.** La prueba del 11 dic se hizo en otro proyecto: una instancia de notebook `ml.t3.medium` arrancó y corrió scikit-learn 1.7.2 con Python 3.10. El 12 dic se creó la definitiva, `vigia-modelo`, en "Bootcamp AWS": arrancó sin problemas (plataforma `notebook-al2023-v1`, disco de 5 GB) y quedó **detenida**. Falta comprobar ahí la versión de Python y de scikit-learn. Los trabajos de entrenamiento y la predicción por lotes tienen cupo 0 | El modelo se entrena en el **notebook de SageMaker** |
+| **Bedrock** | Sin cupo. Todos los modelos Nova responden "Too many tokens per day"; solo pasa la primera llamada de cada modelo | **No se usa.** La organización confirmó que es opcional |
+| **IA generativa** | Gemini sigue funcionando en su nivel gratuito | **Se mantiene Gemini** como API externa, y se dice abiertamente |
+| **Transcribe y Translate** | Solo con plan de pago | Para hablarle a la app: el reconocimiento de voz del navegador |
+| **Polly** | Disponible. En Ohio solo hay voces estándar | Voz estándar. **Falta probarla** (sección 5.2) |
+| **CloudFront** | Disponible con pago por uso. Los planes de tarifa plana no sirven en cuentas gratuitas | Pago por uso: centavos. No activar WAF |
+| **Usuarios** | No hay usuarios IAM con consola. Se invita por correo | Invitar a Eduardo desde AWS Settings |
+| **Cobros** | El plan gratuito termina cuando se acaban los créditos o a los 6 meses. No se cobra mientras no pases a plan de pago | No pasar a plan de pago |
+
+Lección de hoy: **los cupos que muestra la consola no siempre son los reales.** Cada servicio se confirma usándolo, no leyendo un número.
+
+---
+
+## 2. El reto y cómo nos califican
+
+**Reto 1 · Copilotos inteligentes (texto editado el 11 dic).** Construir una solución que combine un modelo predictivo creado con Amazon SageMaker y, opcionalmente, las capacidades generativas de Amazon Bedrock, para crear un asistente que ayude a anticipar y resolver un problema. La pregunta del reto: cómo lograr que una predicción deje de ser un número difícil de interpretar y se convierta en una recomendación clara que cualquier persona pueda poner en práctica.
+
+**Cómo cumple VIGÍA**
+
+| Lo que pide el reto | Lo que hace VIGÍA |
+|---|---|
+| Modelo predictivo creado con SageMaker | Un Random Forest de riesgo de huaico, entrenado y validado en un notebook de SageMaker |
+| Un asistente | *Mi zona* y el copiloto |
+| Anticipar | El nivel de las próximas 48 horas: modelo, lluvia prevista y aviso del SENAMHI |
+| Una recomendación clara | "Qué hacer ahora" en 3 acciones, el plan familiar y los avisos entre vecinos |
+| Que la entienda alguien sin conocimientos técnicos | Lenguaje sencillo, semáforo de 4 niveles, lectura en voz alta y la guía de 5 pasos |
+| Bedrock (opcional) | No se usa: no tenía cupo en la cuenta. La parte generativa va con Gemini, como API externa |
+
+**Frase que va tal cual en el README y al inicio del video:**
+
+> VIGÍA convierte la predicción de un modelo de riesgo de huaicos en una recomendación clara: qué tan en riesgo está tu zona esta noche y qué hacer.
+
+**Entregables (según las bases)**
+
+1. Repositorio público en GitHub con README.
+2. Enlace de la demo en línea: una página web que funcione.
+3. Video de **máximo 5 minutos** (uno por equipo), con los objetivos, los componentes, una demo funcionando y cómo se usó cada servicio de AWS. Si pasa de 5 minutos, queda fuera de la elección de ganadores. Apuntamos a 4:30.
+4. Diagrama de arquitectura: no es obligatorio, pero se valora.
+
+**Criterios**
+
+| Criterio | Peso | Cómo lo ganamos |
+|---|---|---|
+| Uso de servicios de AWS | 35 % | SageMaker como núcleo; S3 para datos y resultados; EC2 y CloudFront para publicar; Polly para la voz; CloudWatch. DynamoDB si entra Comunidad |
+| Impacto tecnológico | 25 % | Necesidad real: huaicos de 2017 y 2023, 231 mil personas en el distrito |
+| Innovación | 25 % | Riesgo por sector (44 sectores), avisos entre vecinos de la misma quebrada y bajo costo. Comparación con SILVIA, Geoquebradas y SISMATE |
+| Software funcional y entregables | 15 % | Enlace que abre a la primera, repo ordenado, README que permite instalarlo |
+
+**Fechas:** cierre el 14 dic a las 23:59 (UTC-6), que es el martes 15 a las 00:59 en Lima. Ganadores: 17 dic. La demo sigue encendida al menos hasta ese día.
+
+---
+
+## 3. Qué hay dentro de la app
+
+| Sección | Qué hace |
+|---|---|
+| **Bienvenida** | Explica qué es en tres líneas, pide elegir tu zona y ofrece idioma |
+| **Mi zona** | El centro: nivel de hoy, de dónde sale, próximas 48 horas, qué hacer ahora, espacio abierto más cercano y números de emergencia |
+| **Copiloto** | Preguntas con botones y pregunta libre. Respuestas con tarjetas, y cada una se puede escuchar |
+| **Prepárate en 5 pasos** | La forma de poner la recomendación en práctica: zona, nivel, plan familiar, avisos y práctica de reporte |
+| **Reportar** | Tres pasos guiados: foto, ubicación y enviar |
+| **Comunidad** (opcional) | Reportes de vecinos con "Yo también lo veo" y los avisos oficiales |
+| **Mapa** | Tres capas: riesgo, reportes y espacios abiertos |
+| **Simulación** | "Revive el ciclón Yaku" en 5 momentos |
+| **Cómo funciona** | El modelo, sus métricas, sus límites, las fuentes y la privacidad |
+
+Diseño de referencia: "VIGÍA · Pantallas nuevas" (https://claude.ai/artifact/6opbhwymjT6MfnBcwho4PA), con 6 pantallas.
+
+### Lista de lo que se integra
+
+**Imprescindible**
+
+1. Modelo de riesgo entrenado en el notebook de SageMaker, con validación espacial y riesgo por sector.
+2. Mi zona como pantalla principal, con la cadena "predicción → recomendación" a la vista.
+3. Copiloto: preguntas con botones, respuestas con tarjetas y pregunta libre con Gemini.
+4. Bienvenida.
+5. "Prepárate en 5 pasos".
+6. Simulación guiada "Revive el ciclón Yaku".
+7. Reporte guiado en 3 pasos.
+8. Mapa simplificado a 3 capas.
+9. Lectura en voz alta con Polly.
+10. Publicación en AWS: EC2, CloudFront, S3, CloudWatch y Budgets.
+
+**Si se puede (se decide el domingo a las 18:00)**
+
+11. Comunidad: reportes con "Yo también lo veo" y "Ya pasó", guardados en S3 y DynamoDB.
+12. Quechua en prueba.
+13. Cuentas con Cognito y "Mis lugares".
+14. Lista completa de accesibilidad.
+
+**Solo si sobra tiempo:** hablarle al copiloto con el micrófono y una línea de tiempo de avisos oficiales.
+
+**Fuera:** Bedrock, chat entre usuarios, aimara, noticias.
+
+---
+
+## 4. Arquitectura y costos
+
+```mermaid
+flowchart LR
+  EE["Earth Engine: variables del terreno y lluvia GFS"] --> SM["SageMaker (notebook): entrena y valida el modelo"]
+  SM --> S3[("S3: datos, modelo, predicciones, audios")]
+  S3 --> EC2["EC2 con Docker: web (FastAPI) y bot"]
+  V["Vecino (web o Telegram)"] -->|HTTPS| CF["CloudFront"]
+  CF --> EC2
+  TG["Telegram"] <--> EC2
+  EC2 --> PO["Polly: lectura en voz alta"]
+  EC2 --> CW["CloudWatch: registros y alarma"]
+  EE --> EC2
+  SEN["SENAMHI: aviso de quebradas"] --> EC2
+  EC2 -->|"API externa"| GEM["Gemini: pregunta libre y fotos"]
+  EC2 -.-> DDB[("DynamoDB: comunidad")]
+  COG["Cognito: cuentas"] -.-> EC2
+```
+
+Las líneas punteadas son los opcionales.
+
+| Servicio | Para qué lo usa VIGÍA | Costo aproximado |
+|---|---|---|
+| **SageMaker AI** (notebook `ml.t3.medium`) | Entrena el Random Forest, lo valida por bloques de 2 km y calcula el riesgo de la grilla | ≈0,05 USD por hora encendido |
+| **S3** | Datos de entrenamiento, modelo, predicciones y audios | Centavos |
+| **EC2** `t3.small` | Corre el contenedor con la web y el bot | ≈0,50 USD al día |
+| **Disco e IP fija** | 20 GB y una Elastic IP | ≈0,17 USD al día |
+| **CloudFront** | Da HTTPS y la dirección pública | Centavos |
+| **Polly** | Lee en voz alta el nivel, los pasos y las respuestas | Centavos |
+| **CloudWatch** | Registros de la app y alarma si el servidor se cae | Centavos |
+| **Budgets** | Aviso por correo si el gasto sube | Gratis |
+| Opcionales: DynamoDB, Cognito | Comunidad y cuentas | Centavos |
+
+**Total estimado:** menos de 10 USD hasta el 17 dic, y unos 25 a 35 USD por cada mes encendido. Son estimaciones; el dato real está en la página de créditos de AWS Settings.
+
+**Fuera de AWS, y también gratis:** Gemini (nivel gratuito), Earth Engine (uso no comercial), Telegram, OpenStreetMap y OpenFreeMap, Google Fonts, GitHub y los datos del SENAMHI y el INGEMMET.
+
+**Sobre Gemini:** se dice en el README, en el diagrama y en el video. Texto sugerido: "IA generativa: Gemini, como API externa. Amazon Bedrock es opcional en el reto y no tenía cupo en la cuenta gratuita del proyecto".
+
+---
+
+## 5. Lo que falta de la preparación
+
+### 5.1 Discord y cuenta
+
+- [ ] Confirmar que los dos están en el **Reto 1** en el Discord.
+- [x] **Instancia `vigia-modelo` creada** en "Bootcamp AWS" (12 dic), con el rol `vigia-sagemaker`. Quedó detenida.
+- [ ] **Detener la instancia `vigia-modelo`** cada vez que no se use: *Actions* → *Stop*. No borrarla. Encendida gasta unos 0,05 USD por hora.
+- [x] Bucket de práctica borrado (12 dic; estaba vacío). El bucket de la pila `CDKToolkit` se dejó: no es de VIGÍA y no gasta.
+- [ ] **Invitar a Eduardo a AWS:** settings.aws.com → *Team* → *Invite new team member* → su correo → marcar el proyecto → *Send invitation*. Tiene 14 días para aceptar.
+  - Queda con acceso de administrador a los servicios del proyecto.
+  - No puede invitar gente, ver la facturación ni cambiar límites de gasto.
+  - Lo que él cree gasta los créditos de Jessica.
+- [ ] **Presupuesto:** Billing and Cost Management → *Budgets* → costo mensual de 25 USD con avisos al 50, 80 y 100 %. En opciones avanzadas, **desmarcar "Credits"**; si no, el gasto siempre sale en 0 y el aviso nunca llega.
+
+### 5.2 Prueba de Polly (1 minuto)
+
+En CloudShell:
+
+```bash
+aws polly synthesize-speech --region us-east-2 --engine standard --voice-id Lupe \
+  --output-format mp3 --text "Tu zona está en alerta. Ten lista tu mochila." voz.mp3 && ls -l voz.mp3
+```
+
+Si aparece `voz.mp3` con tamaño mayor a cero, Polly funciona. Para oírlo: menú *Actions* de CloudShell → *Download file* → `voz.mp3`. Si falla, la lectura en voz alta sigue con la voz del navegador, como hoy.
+
+### 5.3 Repositorio nuevo: `VIGIA`
+
+1. [x] Repositorio **`VIGIA`** creado en GitHub (`https://github.com/jessicasb20/VIGIA`), público.
+2. [x] Código copiado a una carpeta nueva, con su `.env` y con `origin` apuntando al repositorio.
+3. **Limpieza antes del primer commit** (hecha el 12 dic):
+   - [x] Borrados los documentos y las capturas de la versión anterior. Se rehacen con la interfaz nueva.
+   - [x] `CLAUDE.md` reescrito con las reglas de este proyecto: AWS, `uv`, PowerShell, textos en español.
+   - [x] README nuevo en español (esquema en la sección 14), con lo que falta marcado como pendiente. Se completa para la entrega.
+   - [x] `.env.example` nuevo (sección 5.4).
+   - [x] `pyproject.toml`: descripción en español.
+   - [x] `web/como-funciona.html`: quitados los textos que ya no aplican. Faltan los que cambien con la interfaz nueva.
+   - [x] `PLAN-VIGIA-AWS.md` se sube con lo demás (no va en `.gitignore`).
+   - [x] Revisión de seguridad: `.env` ignorado, sin claves ni tokens en los archivos, sin números de cuenta de AWS.
+4. [x] Primer commit (12 dic): `feat: versión inicial de VIGÍA para su implementación en AWS`.
+5. [ ] Primera subida, cuando Jessica lo autorice:
+
+```powershell
+git push -u origin main
+```
+
+6. **Invitar a Eduardo:** repositorio → *Settings* → *Collaborators* → *Add people*. Él clona, copia su `.env` y corre `uv sync` y `uv run pytest`.
+
+### 5.4 `.env.example` nuevo
+
+```
+# IA generativa (API externa)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.6-flash
+
+# AWS (en el servidor las credenciales salen del rol; nunca van claves aquí)
+AWS_REGION=us-east-2
+VIGIA_BUCKET=vigia-0000
+POLLY_VOZ=Lupe
+
+# Telegram y datos
+TELEGRAM_BOT_TOKEN=
+EE_PROJECT=
+# GOOGLE_CLIENT_ID=
+# TELEGRAM_BOT=
+# EE_SERVICE_ACCOUNT_JSON=      (solo en el servidor)
+# VIGIA_DB=
+
+# Opcionales
+# TABLA_COMUNIDAD=vigia-comunidad
+```
+
+### 5.5 Telegram
+
+Un token de bot no puede escuchar en dos lugares. Antes de encender el bot en AWS, **apagar el servicio donde corre hoy**. La base de suscriptores en AWS empieza vacía.
+
+### 5.6 Conectar Claude Code (o Kiro) a tu proyecto de AWS
+
+Con el **Agent Toolkit for AWS**, el agente puede crear y revisar recursos de tu proyecto desde tu PC: el bucket, el rol, la instancia EC2, CloudFront y las alarmas. No reemplaza a Claude Code ni a Kiro: es lo que los conecta con AWS. Es opcional (todo el plan se puede hacer a mano en la consola), pero ahorra tiempo.
+
+**Estado (12 dic):** en la PC de Jessica ya está conectado, con el perfil `bootcamp` de la AWS CLI (proyecto "Bootcamp AWS", `us-east-2`). Si las herramientas de AWS no cargan, venció la sesión: `aws login --region us-east-2 --profile bootcamp` y reiniciar el agente. Eduardo todavía tiene que hacer estos pasos en su PC.
+
+**Antes de empezar**
+
+- `uv` instalado (ya lo tienen).
+- Claude Code o Kiro abierto en la carpeta del proyecto.
+
+**Pasos (unos 15 minutos)**
+
+1. En la página de inicio de la consola de AWS, busca el recuadro "Connect your AI coding agent to AWS" y pulsa **Copy agent prompt**. El texto ya incluye la región de tu proyecto.
+2. Pega ese texto **en el chat del agente**, no en PowerShell.
+3. El agente instala la AWS CLI si falta y se detiene en dos pasos que solo tú puedes hacer:
+   - `aws login`: abre el navegador. Entra con tu cuenta y elige el proyecto "Bootcamp AWS".
+   - `aws configure agent-toolkit`: un asistente con preguntas. Elige tu agente y acepta lo que propone.
+4. Reinicia el agente y compruébalo con un pedido que no cambie nada: "¿Con qué cuenta y en qué región estoy conectada? Lista mis buckets de S3". Debe responder con tu proyecto y `us-east-2`.
+
+**Si el botón no aparece o algo falla, la vía manual**
+
+```powershell
+winget install -e --id Amazon.AWSCLI    # cierra y vuelve a abrir PowerShell
+aws --version                           # 2.32 o más
+aws login
+aws configure agent-toolkit
+```
+
+En Claude Code también se puede instalar el complemento con `/plugin install aws-core@claude-plugins-official` y luego `/reload-plugins`.
+
+**Cuidados**
+
+- El agente actúa con **tu** acceso de administradora y gasta **tus** créditos. Pídele siempre: "dime qué vas a crear y cuánto cuesta, y espera mi OK".
+- Todo en `us-east-2`. Nada de pasar a plan de pago ni de activar funciones avanzadas.
+- No le pegues tokens ni claves en el chat. La regla que impide leer el `.env` se mantiene en el repo nuevo.
+- Después de la configuración corre `git status`: si aparecieron archivos nuevos en la carpeta, revísalos antes de subirlos.
+- La sesión dura 12 horas y se renueva sola. No se crean claves de acceso.
+- Eduardo hace lo mismo en su PC y, al entrar con `aws login`, elige el proyecto de Jessica.
+
+**Para qué usarlo en este plan**
+
+| Tarea | Sección |
+|---|---|
+| Crear el bucket y subir los CSV | 6 |
+| Encender y detener la instancia del notebook | 6 |
+| Crear el rol, la instancia EC2, la Elastic IP y el grupo de seguridad | 11.1 y 11.2 |
+| Crear la distribución de CloudFront | 11.4 |
+| Crear la alarma de CloudWatch | 11.5 |
+
+Ejemplo de pedido: "Lee la sección 11 de PLAN-VIGIA-AWS.md y crea esos recursos en us-east-2, uno por uno. Antes de cada uno dime qué vas a crear y espera mi OK."
+
+**Lo que sigue siendo manual:** el inicio de sesión en el navegador, pegar los secretos en el `.env` del servidor y todo lo de facturación.
+
+---
+
+## 6. Bloque A · Modelo de riesgo en SageMaker (imprescindible 1)
+
+Es lo único que el reto exige. Va primero.
+
+**Objetivo:** que el Random Forest se entrene y valide dentro de SageMaker, y que de ahí salga el riesgo de cada uno de los 44 sectores.
+
+**Entradas**
+
+- `data/entrenamiento.csv`: 2.675 puntos con 9 variables del terreno. Ya existe.
+- `data/grilla.csv` (nuevo): puntos cada 60 a 100 m en todo el distrito, con las mismas variables más `sector_id`, `frac_construida` e `inundable`. Se exporta una sola vez desde Earth Engine con un script nuevo, `scripts/ee_grilla.py`, que reutiliza `variables()` y `zona_inundable()`.
+
+**Pasos**
+
+1. [ ] Crear el bucket `vigia-<4 dígitos>` en `us-east-2`, con el acceso público bloqueado. Carpetas: `entrenamiento/`, `grilla/`, `modelo/`, `predicciones/`, `audios/`.
+2. [ ] Subir los dos CSV desde la consola de S3 (arrastrar y soltar).
+3. [ ] Confirmar que el rol del notebook puede leer y escribir en el bucket. El rol es `vigia-sagemaker` (creado el 12 dic) y solo tiene permiso sobre los buckets cuyo nombre empieza con `vigia-`: por eso el bucket tiene que llamarse `vigia-<4 dígitos>`. Falta probarlo leyendo un archivo desde el cuaderno.
+4. [ ] Encender `vigia-modelo` (ya existe, está detenida) y abrir JupyterLab. Crear `notebooks/entrenar.ipynb`:
+   - **Primera celda:** `%pip install scikit-learn`. La librería no viene instalada y se pierde cada vez que la instancia se detiene.
+   - Lee los dos CSV de S3 y quita puntos repetidos.
+   - Validación cruzada **espacial**: bloques de 2 km en 5 grupos (`StratifiedGroupKFold`). Se mide solo con positivos del INGEMMET contra negativos.
+   - Entrena el modelo final: `RandomForestClassifier(n_estimators=200, min_samples_leaf=3, random_state=42)`, sin los puntos de Sentinel y sin `frac_construida`.
+   - Predice la grilla, aplica la regla de inundación (el mayor entre el modelo y 0,8 si el punto es inundable) y promedia por sector solo donde vive gente (`frac_construida > 0,05`).
+   - Guarda en S3 `model.joblib`, `metricas.json` (AUC, exactitud, precisión, exhaustividad, importancia de variables) y `riesgo_sectores.json`.
+5. [ ] Descargar los dos JSON desde la consola de S3 y correr `scripts/aplicar_riesgo.py` (nuevo): los pasa a `data/sectores.geojson` (riesgo, nivel, factores) y a `data/modelo_metricas.json`.
+6. [ ] Guardar en el repo el cuaderno **ya ejecutado**, con sus resultados a la vista. Es la evidencia del entrenamiento.
+7. [ ] Tomar capturas para el video: el cuaderno corriendo en SageMaker y las métricas.
+8. [ ] **Detener la instancia** al terminar.
+9. [ ] Actualizar la página "Cómo funciona": los números salen del JSON nuevo, y el texto dice "entrenado en un notebook de Amazon SageMaker".
+
+**Cuidados**
+
+- La app **no carga el archivo del modelo**; solo lee los JSON. Así no importa que el notebook use scikit-learn 1.7.2 y la app otra versión.
+- Los números van a cambiar un poco frente a los que muestra hoy la web. Se publican los nuevos, sin retocar.
+- El mapa por píxel (`riesgo.png`) deja de usarse: la capa de riesgo pasa a ser los sectores coloreados.
+- El índice sigue siendo relativo (0 a 100), nunca un porcentaje de probabilidad.
+
+**Listo cuando**
+
+- El cuaderno corre completo en SageMaker.
+- El AUC espacial queda cerca de 0,9 y los sectores con más riesgo siguen siendo los de las quebradas conocidas. Si no, hay un error en los datos: revisar antes de seguir.
+- `uv run pytest` pasa.
+
+---
+
+## 7. Bloque B · De la predicción a la recomendación (imprescindibles 2 y 3)
+
+Es el corazón del reto: que el número del modelo se convierta en algo que cualquiera entienda y pueda hacer.
+
+### 2 · Mi zona (pantalla principal)
+
+- Reemplaza al mapa como inicio.
+- De arriba abajo: zona elegida y botón de emergencia; semáforo con los 4 niveles; el porqué en tres líneas; próximas 48 horas; qué hacer ahora; espacio abierto más cercano con su aclaración; tu preparación (avance de los 5 pasos); reportes de vecinos; números de emergencia.
+- **La cadena a la vista:** índice del modelo (por ejemplo, 86 de 100) → nivel (Alerta) → 3 acciones. Con un enlace "¿De dónde sale esto?" que explica, en palabras simples, qué mira el modelo y qué tan bien acierta.
+- Backend: endpoint nuevo `/api/mi_zona?sector_id=`, que junta lo que hoy dan `/api/alerta`, `/api/pronostico`, `/api/que_hacer`, `/api/punto_seguro` y `/api/reportes`.
+- **Listo cuando:** se entiende el nivel y qué hacer sin desplazar la pantalla más de una vez.
+
+### 3 · Copiloto
+
+- Pasa de botón flotante a pestaña propia.
+- **Preguntas con botones:** 3 o 4, según el nivel de la zona. Se responden con los datos de las herramientas, **sin llamar a Gemini**: son instantáneas y no tienen límite.
+- **Respuestas con tarjetas:** `/api/chat` devuelve, además del texto, una lista `tarjetas` armada con los datos de las herramientas: nivel, lista para marcar, espacio abierto y fuentes.
+- **Pregunta libre:** va a Gemini con las herramientas, como hoy.
+- **Si Gemini falla o se acaba su cupo diario:** la app responde igual con los datos y lo avisa en una línea.
+- Botones en cada respuesta: "Escuchar" y "Enviar a mi familia".
+- **Listo cuando:** las preguntas con botones responden al instante, y una pregunta libre responde con fuente y hora.
+
+---
+
+## 8. Bloque C · "Prepárate en 5 pasos" (imprescindible 5)
+
+Es la forma de poner la recomendación en práctica. Va después de Mi zona y el copiloto.
+
+| Paso | Qué hace la persona | Con qué se construye |
+|---|---|---|
+| **1. Elige tu zona** | Toca "Usar mi ubicación" o busca su barrio | `ubicar` (ya existe) |
+| **2. Entiende tu nivel** | Ve su nivel de hoy explicado en palabras simples y qué significa cada uno de los 4 niveles | `/api/alerta` (ya existe) |
+| **3. Arma tu plan familiar** | Responde 4 preguntas con botones: quiénes viven contigo, punto de reunión, mochila y contactos. Recibe su plan | Plantillas con `data/que_hacer.json`. **Sin IA**: así nunca falla |
+| **4. Activa los avisos** | Abre Telegram con un toque (o escanea el QR) y confirma "Ya activé los avisos" | Enlace `t.me/<bot>?start=<sector>` y QR (ya existen) |
+| **5. Aprende a reportar** | Hace una práctica con una foto de ejemplo. No se envía nada | Modo práctica nuevo |
+
+**Reglas de diseño**
+
+- Una sola acción por pantalla y botones de al menos 44 px.
+- Barra de avance siempre visible: "2 de 5 pasos listos".
+- El avance se guarda en el navegador: se puede parar y retomar.
+- Cada paso tiene el botón "Escuchar".
+- Frases de menos de 20 palabras y sin términos técnicos.
+- Al terminar: "Tu preparación está completa", con "Enviar mi plan por WhatsApp" y "Volver a Mi zona".
+- No se guardan nombres ni teléfonos. El plan vive en el celular de la persona.
+
+**Dónde aparece:** la bienvenida lleva a los 5 pasos, y Mi zona muestra la tarjeta "Tu preparación: 2 de 5".
+
+**Listo cuando:** una persona que nunca vio la app completa los 5 pasos en menos de 5 minutos, sin ayuda.
+
+**Si falta tiempo:** se reduce al paso 3 (el plan familiar), que es el que más aporta.
+
+---
+
+## 9. Bloque D · Resto de la interfaz (imprescindibles 4, 6, 7 y 8)
+
+Se mantienen los colores y las letras actuales. Pensar primero en el celular. Navegación con barra inferior: **Mi zona · Copiloto · Comunidad · Mapa**. Si Comunidad no entra, la pestaña se oculta.
+
+### 4 · Bienvenida
+
+- Se muestra solo la primera vez.
+- Una pantalla: qué es VIGÍA en tres líneas, selector de idioma y el botón "Empezar".
+- Enlace a la simulación para quien quiere ver cómo funciona antes.
+
+### 6 · Simulación guiada "Revive el ciclón Yaku"
+
+- Un solo botón reemplaza la lista de fechas.
+- 5 momentos con "Anterior" y "Siguiente": lluvia prevista → aviso del SENAMHI → un vecino envía una foto → el aviso llega aguas abajo → qué habría cambiado.
+- Usa los datos que ya están: `pronostico_marzo_2023.json` y `avisos_marzo_2023.json`. La lluvia y los avisos son reales; los reportes de vecinos son recreados y se dice.
+- Franja amarilla fija "Simulación · Salir".
+- Es el guion de la demo del video.
+
+### 7 · Reporte guiado
+
+- Tres pasos con una acción cada uno: foto, ubicación y enviar.
+- Gemini revisa la foto, como hoy. Las reglas no cambian: fotos reenviadas o capturas no avisan a nadie, y si el modelo falla tampoco.
+- Al final, una pantalla que explica qué pasó con el reporte.
+
+### 8 · Mapa simplificado
+
+- Tres interruptores: riesgo (sectores coloreados), reportes y espacios abiertos.
+- Las capas técnicas pasan a la página "Cómo funciona".
+
+### Para todo el bloque
+
+- Cada texto nuevo necesita su traducción en `web/textos-en.js`: hay una prueba automática que lo revisa.
+- Nunca escribir "evacúa", ni prometer tiempos de llegada, ni decir que un lugar es seguro.
+- El nivel va siempre escrito, no solo en color.
+
+---
+
+## 10. Bloque E · Voz con Polly (imprescindible 9)
+
+- Endpoint nuevo `/api/voz`: recibe un texto, pide el audio a Polly y lo devuelve en MP3.
+- Voz `Lupe`, español de EE. UU., con `Engine="standard"` (en Ohio no hay neuronales).
+- Cada audio se guarda en S3 (`audios/`) con el hash del texto, para no pedirlo dos veces.
+- Si Polly falla, se usa la voz del navegador, que ya existe en `web/comun.js`.
+- El botón "Escuchar" está en Mi zona, en los 5 pasos y en cada respuesta del copiloto.
+- Toma 1 a 2 horas y suma un servicio de AWS a la arquitectura.
+
+**Lista de accesibilidad (opcional 14, si hay tiempo)**
+
+- [ ] Todo se puede usar solo con el teclado, y el foco se ve.
+- [ ] Letra grande y alto contraste funcionan en las pantallas nuevas (los ajustes ya existen).
+- [ ] Ninguna información depende solo del color.
+- [ ] Botones e íconos con nombre para lectores de pantalla.
+- [ ] La página sigue usable con la pantalla ampliada al 200 %.
+
+---
+
+## 11. Bloque F · Publicación en AWS (imprescindible 10)
+
+Conviene publicar **el sábado**, aunque la interfaz no esté terminada. Después solo se actualiza.
+
+Con el toolkit conectado (sección 5.6), los pasos 11.1, 11.2, 11.4 y 11.5 se le pueden pedir al agente, uno por uno. Los valores son los mismos que aparecen aquí.
+
+### 11.1 Rol de la instancia
+
+IAM → *Roles* → *Create role* → servicio EC2 → nombre `vigia-ec2`. Agregar esta política (cambiar `BUCKET`):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "S3", "Effect": "Allow",
+     "Action": ["s3:GetObject", "s3:PutObject", "s3:ListBucket"],
+     "Resource": ["arn:aws:s3:::BUCKET", "arn:aws:s3:::BUCKET/*"]},
+    {"Sid": "Voz", "Effect": "Allow", "Action": ["polly:SynthesizeSpeech"], "Resource": "*"},
+    {"Sid": "Registros", "Effect": "Allow",
+     "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"], "Resource": "*"},
+    {"Sid": "Comunidad", "Effect": "Allow",
+     "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"],
+     "Resource": "*"}
+  ]
+}
+```
+
+Si la consola ofrece crear el rol automáticamente, aceptarlo y agregarle esta política.
+
+### 11.2 Instancia EC2
+
+- [ ] Ubuntu Server 24.04, tipo **`t3.small`**, disco de 20 GB.
+- [ ] Par de claves `vigia-key` (se descarga un archivo `.pem`; guardarlo fuera del repo).
+- [ ] Rol: `vigia-ec2`.
+- [ ] En *Advanced details*: **Metadata response hop limit = 2**. Sin esto, el contenedor no puede usar el rol y Polly falla.
+- [ ] Grupo de seguridad `vigia-sg`: puerto 22 solo desde "My IP"; puerto 80 abierto por ahora (se cierra en 11.4).
+- [ ] Reservar una **Elastic IP** y asociarla a la instancia.
+
+Si `t3.small` no arranca por cupo, probar `t3.micro`.
+
+### 11.3 Instalar y encender
+
+Desde PowerShell:
+
+```powershell
+icacls .\vigia-key.pem /inheritance:r /grant:r "$($env:USERNAME):(R)"
+ssh -i .\vigia-key.pem ubuntu@<IP>
+```
+
+En el servidor:
+
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io git
+sudo usermod -aG docker ubuntu && exit        # vuelve a entrar con ssh
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+git clone https://github.com/jessicasb20/VIGIA.git vigia && cd vigia
+nano .env        # pega las variables del servidor, sin claves de AWS
+docker build -t vigia .
+docker run -d --name vigia --restart unless-stopped -p 80:8000 \
+  --env-file .env -v vigia-datos:/data \
+  --log-driver awslogs --log-opt awslogs-region=us-east-2 \
+  --log-opt awslogs-group=/vigia/app --log-opt awslogs-create-group=true vigia
+```
+
+Guardar el comando `docker run` en `scripts/desplegar.sh`. Para actualizar después:
+
+```bash
+cd ~/vigia && git pull && docker build -t vigia . && docker rm -f vigia && bash scripts/desplegar.sh
+```
+
+La base de datos vive en el volumen `vigia-datos` y no se borra al actualizar. En el `.env` del servidor van `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN` y `EE_SERVICE_ACCOUNT_JSON` en una sola línea (la clave la tiene Eduardo; se pasa por un canal privado).
+
+### 11.4 CloudFront (HTTPS)
+
+| Campo | Valor |
+|---|---|
+| Origen | El nombre DNS público de la instancia (`ec2-...us-east-2.compute.amazonaws.com`) |
+| Protocolo hacia el origen | Solo HTTP, puerto 80 |
+| Tiempo de respuesta del origen | 60 segundos |
+| Protocolo del visitante | Redirigir HTTP a HTTPS |
+| Métodos permitidos | GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE |
+| Política de caché | `CachingDisabled` |
+| Política de pedidos al origen | `AllViewerExceptHostHeader` |
+| WAF | No activar |
+| Precio | Pago por uso |
+
+Tarda unos 10 minutos. La dirección queda como `https://dxxxxxxxx.cloudfront.net`.
+
+Después:
+
+- [ ] En `vigia-sg`, cambiar el puerto 80 para que solo acepte la lista `com.amazonaws.global.cloudfront.origin-facing`.
+- [ ] Agregar la dirección de CloudFront en "Orígenes autorizados de JavaScript" del identificador de Google (para el inicio de sesión al reportar).
+- [ ] Probar desde un celular con datos móviles: `/api/salud`, Mi zona, una pregunta al copiloto, "Escuchar" y el bot.
+
+### 11.5 CloudWatch
+
+- [ ] Grupo de registros `/vigia/app`: retención de 7 días.
+- [ ] Alarma `StatusCheckFailed` de la instancia con aviso por correo (tema de SNS).
+
+**Listo cuando:** el enlace abre con candado desde otro celular, Mi zona y el copiloto funcionan, el bot contesta y los registros se ven en CloudWatch.
+
+---
+
+## 12. Opcionales (se decide el domingo a las 18:00)
+
+| N.º | Opcional | Tiempo | Qué aporta |
+|---|---|---|---|
+| 11 | Comunidad | 4 a 5 h | Lo más visible, y suma S3 y DynamoDB |
+| 12 | Quechua en prueba | 2 a 3 h | Llega a más vecinos |
+| 13 | Cuentas con Cognito | 4 a 5 h | "Mis lugares". Es el más largo |
+| 14 | Lista de accesibilidad | 1 a 2 h | Sección 10 |
+
+Entre las 18:00 y las 23:00 del domingo caben uno o dos.
+
+### 11 · Comunidad
+
+- Pestaña con los reportes de la quebrada del usuario: tipo, zona, hace cuánto, lo que dijo la revisión automática y la etiqueta "Sin verificar".
+- Botones **"Yo también lo veo"** y **"Ya pasó"**, una vez por persona. Dos confirmaciones de personas distintas en 30 minutos activan la alerta comunitaria, con las reglas de `app/avisos.py`.
+- **DynamoDB**, tabla `vigia-comunidad`: una fila por publicación y una por confirmación.
+- **S3:** la foto se guarda en `fotos/`, en privado, y se muestra con un enlace temporal. Regla del bucket: borrar las fotos a los 7 días.
+- Quien publica aparece como "Vecino de Pedregal Alto", sin nombre.
+- Funciona con el inicio de sesión con Google que ya existe.
+- **Privacidad:** hoy la web dice que las fotos no se guardan. Si entra Comunidad, ese texto cambia: se guardan 7 días.
+
+### 12 · Quechua en prueba
+
+- Diccionario `web/textos-qu.js`, igual que el de inglés. Un primer borrador se puede generar con Gemini.
+- **Los textos críticos** (los 4 niveles, los números de emergencia, "aléjate del cauce") solo se publican en quechua si los revisó una persona que lo hable. Si no, se quedan en español.
+- Etiqueta visible: "traducción en prueba".
+- No hay voz en quechua: el botón "Escuchar" se oculta en ese idioma.
+
+### 13 · Cuentas con Cognito
+
+- Grupo de usuarios de Cognito con Google como proveedor. En Google Cloud hay que crear un identificador con la dirección de retorno de Cognito (lo hace Eduardo).
+- La web manda a la pantalla de inicio de sesión de Cognito y recibe el token. El backend lo verifica con las llaves públicas del grupo.
+- "Mis lugares" (casa, trabajo, colegio): tabla `vigia-lugares` en DynamoDB.
+
+### Solo si sobra tiempo
+
+- **Hablarle al copiloto:** reconocimiento de voz del navegador (`SpeechRecognition`, idioma `es-PE`). Funciona en Chrome, Edge y Android; si el navegador no lo tiene, el micrófono se oculta.
+- **Línea de tiempo de avisos oficiales** dentro de Comunidad.
+
+---
+
+## 13. Calendario
+
+| Cuándo | Jessica | Eduardo |
+|---|---|---|
+| **Antes de empezar** | Prueba de Polly, invitación y presupuesto en AWS, repo nuevo y limpieza, y conectar el toolkit (sección 5) | Aceptar invitaciones. Escribir `scripts/ee_grilla.py` y exportar la grilla |
+| **Sáb 12 · mañana** | Mi zona: estructura y datos reales | Notebook de SageMaker: entrenamiento, validación y riesgo por sector |
+| **Sáb 12 · tarde** | Mi zona: la cadena "¿De dónde sale esto?". Copiloto como pestaña | Resultados a `sectores.geojson` y métricas. Rol, EC2 y CloudFront |
+| **Sáb 12 · noche** | Copiloto: botones sin IA y tarjetas | Endpoints `/api/mi_zona` y `/api/voz` con Polly. Respaldo si Gemini falla |
+| **Sáb 12 · 22:00** | **Control:** el enlace público funciona, el riesgo sale de SageMaker y Mi zona muestra datos reales | |
+| **Dom 13 · mañana** | 5 pasos: estructura, avance guardado y plan familiar | Simulación guiada |
+| **Dom 13 · tarde** | 5 pasos: avisos y práctica de reporte. Bienvenida | Reporte guiado, mapa de 3 capas, página "Cómo funciona", CloudWatch, traducciones al inglés |
+| **Dom 13 · 18:00** | **Decisión:** qué opcionales entran (sección 12) | |
+| **Dom 13 · 18:00 a 23:00** | Opcional elegido o pulir Mi zona | Opcional elegido o pruebas |
+| **Dom 13 · 23:00** | **Se congela el código.** Desde aquí solo errores graves | |
+| **Lun 14 · 09:00 a 11:00** | Prueba con una persona que nunca vio la app. Corregir solo lo grave | Probar el enlace en 2 celulares y el bot |
+| **Lun 14 · 11:00 a 13:00** | README y capturas | Diagrama de arquitectura |
+| **Lun 14 · 14:00 a 19:00** | Grabar y editar el video | Apoyo en la grabación y revisión final |
+| **Lun 14 · 19:00 a 20:00** | **Entregar** | Verificar los tres enlaces desde otra red |
+
+---
+
+## 14. Entrega
+
+### README (en español)
+
+1. La frase de la sección 2 y el enlace de la demo.
+2. El problema: la predicción existe, pero como un número o un mapa técnico que el vecino no entiende.
+3. Cómo funciona: el modelo predice, VIGÍA lo traduce y los vecinos se avisan. Con capturas de Mi zona, el copiloto y los 5 pasos.
+4. El modelo en SageMaker: datos, validación espacial, métricas, límites y el enlace al cuaderno ejecutado.
+5. Arquitectura: el diagrama y la tabla de servicios de AWS con para qué se usa cada uno. Gemini aparece como API externa, con su motivo.
+6. Privacidad y uso responsable.
+7. Cómo correrlo en tu PC y cómo desplegarlo (`docs/aws.md`).
+8. Fuentes de datos con su atribución (OpenStreetMap, INGEMMET, SENAMHI, Copernicus, GHSL, CHIRPS, MERIT Hydro, HydroSHEDS, JRC).
+9. Equipo.
+
+### Video (4:30)
+
+| Tiempo | Contenido |
+|---|---|
+| 0:00 a 0:30 | El problema: los huaicos de 2017 y 2023, y predicciones que llegan como números que casi nadie sabe leer |
+| 0:30 a 1:00 | La idea: una predicción convertida en una recomendación clara |
+| 1:00 a 2:30 | Demo: Mi zona (del índice a las 3 acciones) → una pregunta al copiloto con "Escuchar" → el plan familiar → la simulación de Yaku con dos celulares |
+| 2:30 a 4:00 | AWS: el notebook de SageMaker entrenando y sus métricas; cómo el resultado llega a la app por S3; Polly; el diagrama con EC2, CloudFront y CloudWatch; Gemini como API externa |
+| 4:00 a 4:30 | Impacto, límites y siguiente paso |
+
+- Grabar con OBS. Subir a YouTube como "No listado".
+- No mostrar el `.env`, tokens ni la consola de facturación.
+- Usar fotos propias o con licencia libre, nunca de noticias.
+- Medir la duración del archivo final: tiene que ser menor a 5:00.
+
+### Lista final antes de enviar
+
+- [ ] El enlace de la demo abre desde un celular con datos móviles.
+- [ ] El repo es público y el README se ve bien en GitHub.
+- [ ] El cuaderno ejecutado de SageMaker está en el repo.
+- [ ] El video dura menos de 5 minutos y el enlace abre sin iniciar sesión.
+- [ ] En el formulario de entrega están **los dos** integrantes y el **Reto 1**.
+- [ ] El README ya no tiene nada marcado como pendiente que sí esté hecho, y el enlace de la demo está puesto.
+
+---
+
+## 15. Riesgos y plan B
+
+| Riesgo | Señal | Plan B |
+|---|---|---|
+| SageMaker deja de funcionar | La instancia no enciende el sábado | Reintentar y revisar el error. Si no vuelve: pasar al Reto 3 (Impacto social), que no exige SageMaker, con los 5 pasos como centro |
+| Polly no funciona | La prueba de la sección 5.2 falla | Voz del navegador |
+| EC2 no arranca por cupo | Error al lanzar `t3.small` | Probar `t3.micro` |
+| El contenedor no puede usar el rol | Error de credenciales en los registros | Revisar que el *hop limit* sea 2 |
+| Gemini saturado o sin cupo diario | Errores 503 o 429 | Los botones, Mi zona y los 5 pasos no usan Gemini. La pregunta libre responde con datos y lo avisa |
+| CloudFront corta respuestas largas | Error 504 en el chat | Tiempo de respuesta del origen en 60 s |
+| La interfaz no se termina | Domingo 18:00 sin los 5 pasos | Aplicar el orden de recorte |
+
+**Orden de recorte si falta tiempo** (de lo primero que se suelta a lo último):
+
+1. Cognito, quechua y la lista de accesibilidad.
+2. Comunidad.
+3. Los 5 pasos se reducen al plan familiar.
+4. Tarjetas del copiloto (queda el texto).
+5. Bienvenida completa (queda una ventana simple para elegir zona).
+6. Simulación guiada (queda un botón que salta al 13 de marzo de 2023).
+
+**Nunca se sueltan:** el modelo en SageMaker, Mi zona, el copiloto, el enlace público y el video.
+
+---
+
+## 16. Después de la entrega
+
+- La demo queda encendida al menos hasta el **17 dic**.
+- Cada día encendido cuesta unos 0,70 USD de créditos.
+- Para dejar de gastar: detener la instancia EC2 y la del notebook, liberar la Elastic IP (cobra aunque no se use) y desactivar la distribución de CloudFront.
+- La cuenta gratuita termina a los 6 meses o cuando se acaben los créditos. Para mantener VIGÍA en línea después hace falta pasar a plan de pago.
+- Si algún día la cuenta recibe cupo de Bedrock, el copiloto puede pasar de Gemini a Bedrock sin cambiar el resto.
+
+---
+
+## 17. Enlaces de referencia
+
+- Servicios disponibles en el registro nuevo de AWS: https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html
+- Invitar a un integrante: https://docs.aws.amazon.com/accounts/latest/reference/invite-team-members.html
+- Instancias EC2 de la cuenta gratuita: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html
+- Voces de Polly: https://docs.aws.amazon.com/polly/latest/dg/available-voices.html
+- Cupos de Bedrock (por si cambia): https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-runtime.html
+
+---
+
+## 18. En qué se diferencia VIGÍA de lo que ya existe
+
+Para el criterio de Innovación: va en el README y en el video. Comprobado en diciembre de 2026 con una búsqueda en fuentes públicas (una sola pasada; los enlaces van al lado).
+
+- **SILVIA (SENAMHI):** "Sistema de Monitoreo de Movimientos en Masa Potenciales generados por Lluvias Intensas". Emite el aviso de posible activación de quebradas, vigente 24 horas, que se consulta en la [web del SENAMHI](https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada) ([Caretas, 4 nov 2026](https://caretas.pe/sociedad/senamhi-asi-funciona-silvia-el-sistema-que-permite-anticipar-la-activacion-de-quebradas-en-peru/)). VIGÍA lo usa como fuente. No encontramos app ni notificaciones, pero no lo buscamos a fondo: no afirmar que no existen.
+- **Geoquebradas (MINAM):** mapa público que estima el impacto a nivel nacional, regional, provincial y distrital a partir del aviso del SENAMHI. Está a disposición de autoridades regionales y municipales, y también de la ciudadanía ([El Peruano, 23 feb 2026](https://elperuano.pe/noticia/289779-geoquebradas-la-herramienta-digital-del-minam-para-ubicar-zonas-de-alto-riesgo-ante-huaicos)). Se presentó en junio de 2024 ([Andina](https://andina.pe/agencia/noticia-geoquebradas-para-sirve-plataforma-digital-del-minam-ante-activacion-quebradas-990767.aspx)). Ninguna fuente menciona un asistente ni avisos a vecinos. VIGÍA baja a 44 sectores y responde preguntas.
+- **SISMATE:** alertas del Estado por difusión celular (y SMS) a los celulares de la zona que define el INDECI, de una sola vía ([RM 896-2021-MTC](https://busquedas.elperuano.pe/dispositivo/NL/1992554-1)). No es "a todos los celulares".
+- **Yape "Reporta tu emergencia"** (10 nov 2026, dentro del botón "Siempre Listos"): reportes ciudadanos que van a la comisión del Fenómeno El Niño del Midagri y, cuando corresponde, al INDECI ([El Peruano](https://elperuano.pe/noticia/308731-midagri-y-yape-se-unen-para-que-ciudadanos-reporten-emergencias-ante-fenomeno-el-nino)). Nada indica que los vecinos reciban algo de vuelta. En VIGÍA el aviso vuelve a los vecinos aguas abajo.
+- **Algo parecido a los avisos entre vecinos de la misma quebrada:** no encontramos ningún servicio peruano que reenvíe el reporte de un vecino a los de aguas abajo. Lo más cercano es AylluDamos (PCM, 2019; Trujillo y Chiclayo), que recoge reportes para las autoridades. Decirlo como "no encontramos ningún servicio que...", nunca como "no existe": viene de una sola búsqueda.

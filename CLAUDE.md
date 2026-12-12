@@ -1,0 +1,260 @@
+# VIGÍA — instrucciones para Claude Code
+
+VIGÍA convierte la predicción de un modelo de riesgo de huaicos en una recomendación clara: qué tan en riesgo está tu zona de Lurigancho-Chosica (Lima, Perú) en las próximas 48 h y qué hacer. Se usa desde la web y desde Telegram.
+
+Proyecto para el **Reto 1 · Copilotos inteligentes** (AWS): pide un modelo predictivo hecho en Amazon SageMaker y un asistente que convierta la predicción en una recomendación clara. Entrega: lunes 14 dic 2026 (meta del equipo: 20:00; límite real: martes 15 a las 00:59, hora de Lima). El código se congela el domingo 13 a las 23:00. Equipo: Jessica y Eduardo, cada uno en su PC con Windows; la PC principal es la de Jessica.
+
+**El plan es `PLAN-VIGIA-AWS.md`, y es el único.** Se sube a GitHub como cualquier archivo (decisión de Jessica, 12 dic: Eduardo trabaja con él); no ponerlo en `.gitignore`. Antes de empezar una tarea, leer la sección del plan que le toca; al terminarla, marcarla ahí. Como el repo es público, en el plan no se escriben claves, tokens ni correos.
+
+## Reglas que no se rompen
+
+1. **Secretos.** Nunca leas, muestres, edites ni subas `.env`. Las variables que existen están en `.env.example` (`GEMINI_API_KEY`, `GEMINI_MODEL`, `AWS_REGION`, `VIGIA_BUCKET`, `POLLY_VOZ`, `TELEGRAM_BOT_TOKEN`, `EE_PROJECT` y varias opcionales). El código las lee con `python-dotenv`. Si hace falta una variable nueva, agrégala a `.env.example` con un valor de ejemplo y avísame para que yo la llene en mi `.env`. No pongas claves en el código, en logs ni en mensajes de commit. No cifres ni muevas `.env`. Jessica y Eduardo se pasan el archivo `.env` entre ellos por un canal privado (WhatsApp, Drive privado), nunca por git. Las credenciales de AWS nunca van en `.env`: en las PCs salen de `aws login` y en el servidor, del rol de la instancia.
+2. **Entorno idéntico en las dos PCs.** Usa solo `uv`:
+   - Correr: `uv run python ...` / `uv run uvicorn app.main:app --reload`
+   - Agregar librería: `uv add nombre` (nunca `pip install`, nunca editar `uv.lock` a mano).
+   - Pruebas: `uv run pytest` antes de cada push (241 pruebas, unos 12 s).
+   - Python fijado en 3.12 (`.python-version`). No lo cambies.
+   - No subas `.venv/`. No cambies `.gitignore` para incluir `.env` o `.venv`.
+3. **Terminal:** Windows PowerShell. Da comandos para PowerShell, no para bash.
+4. **Correr cosas:** puedes correr sin preguntar todo lo que el proyecto necesite: scripts, servidor, bot, pruebas y Earth Engine. Los archivos de `data/` deben ser iguales en ambas PCs: si vuelves a generar alguno (`descargar_osm.py`, `crear_sectores.py`, Earth Engine), avisa qué cambió y súbelo para que el otro lo baje con `git pull`. Excepción: `data/pronostico.json` y `data/senamhi/aviso_hoy.json` no están en git; cada PC los baja sola con `app/actualizar.py`.
+5. **Git:** repositorio `https://github.com/jessicasb20/VIGIA` (público). Puedes hacer commit y `git push` normal sin preguntar. Antes de cada commit, muestra `git status` y confirma que no aparecen `.env` ni `.venv`. `git reset --hard` y `git push --force` siguen prohibidos sin preguntarme.
+6. **AWS:** antes de crear o modificar cualquier recurso, explícame para qué sirve y cuánto cuesta aproximadamente, y espera mi autorización explícita. Todo en `us-east-2` y con `--profile bootcamp`. No escribas en el repo (que es público) números de cuenta de AWS, ARN completos ni nombres de recursos ajenos a VIGÍA. No pasar a plan de pago ni activar funciones avanzadas. Lo que se enciende y cobra por hora (notebook, EC2) se detiene al terminar. El detalle está en la sección "AWS".
+
+Jessica pregunta en lenguaje llano y no siempre conoce los comandos: darle los pasos completos en PowerShell (abrir la web: `uv run uvicorn app.main:app --reload` y luego http://localhost:8000).
+
+## Estructura
+
+```
+PLAN-VIGIA-AWS.md  El plan de trabajo (único plan vigente)
+app/main.py        FastAPI: sirve web/index.html, /como-funciona (y /how-it-works), los archivos de web/ y la API (/api/capas, /api/sectores, /api/aviso, /api/modelo, /api/resumen, /api/reglas, /api/config, /api/telegram/qr.svg y las herramientas)
+app/asistente.py   Asistente: responder(mensajes, fecha). Gemini pide herramientas, este archivo las ejecuta y junta las fuentes
+app/herramientas.py  Funciones que usa el asistente (ubicar, riesgo, aviso, lluvia, punto seguro, qué hacer, alerta, aguas abajo, reportes); solo leen data/
+app/gemini.py      Llamada a Gemini con timeout, reintentos y modelos de respaldo: generar(contents, config). Úsala siempre
+app/vision.py      clasificar_foto(bytes): huaico / inundación / nada, gravedad, confianza (Gemini visión)
+app/db.py          SQLite (vigia.db, no va a git): suscriptores, reportes, avisos enviados, modo Repetición de cada chat
+app/avisos.py      Reglas de "la quebrada avisa" (procesar_reporte) y avisos por subida de nivel (revisar_niveles). Decide y arma los textos; no envía
+app/actualizar.py  Baja solo el aviso del SENAMHI y el pronóstico cuando están viejos (lo llaman la web y el bot)
+app/reportes_web.py  Reporte con foto desde la web: POST /api/reportar. Verifica el token de Google, aplica las mismas reglas que Telegram (avisos.procesar_reporte) y no guarda la foto
+app/telegram.py    Envía avisos por Telegram desde el servidor (enviar), usuario del bot (nombre_del_bot), enlace y código QR
+web/index.html     Mapa oscuro con MapLibre GL JS 4.7.1 (sin frameworks ni compilación). Encima flotan la barra (aviso, lluvia, día de Repetición, 115/116/105, ES/EN, ajustes), el panel Hoy / Sectores / Avisos / Capas, el botón "Reportar" y el asistente en un botón redondo
+web/inicio.js      Panel "Hoy" (¿dónde vives?, resumen del distrito, cuánto acierta el modelo, Telegram con QR, mi sector), ficha del sector y ventana de ajustes
+web/reportar.js    Ventana "Reportar con foto" (sesión de Google, foto reducida a 1600 px, ubicación, resultado). Trae su propio diccionario en inglés
+web/comun.js       Lo común a las páginas: objeto VIGIA (t(), traducciones, deServidor, ajustes guardados, leer en voz alta)
+web/textos-en.js   Diccionario en inglés de index.html e inicio.js
+web/como-funciona.html  Página "Cómo funciona la IA", bilingüe (pares <span lang="es"> / <span lang="en">); los números los lee de la API
+pruebas/           Pruebas automáticas: uv run pytest (241; no usan internet, Gemini, Telegram ni Google). preguntas.csv: las 30 preguntas del asistente. datos/: copias fijas del aviso y el pronóstico
+bot/bot.py         Bot de Telegram, python-telegram-bot en modo polling: preguntas, /suscribir, /riesgo, /baja, foto + ubicación, /repeticion, /hoy
+scripts/           Descarga de OSM, sectores, aviso del día (descargar_aviso.py), pruebas de Gemini/Earth Engine/asistente, verificar_entorno.py, arrancar_servidor.py (web + bot en el servidor), ee_sesion.py (Earth Engine con cuenta de servicio)
+data/              GeoJSON (limite, barrios, colegios, salud, refugios, sectores) y data/senamhi/aviso_hoy.json
+data/ingemmet/     Peligros geológicos del INGEMMET: procesos (polígonos), inventario y zonas_criticas (puntos)
+Dockerfile         Imagen del servidor (python:3.12-slim + uv; arranca scripts/arrancar_servidor.py)
+.claude/settings.json   Permisos de Claude Code: bloquea leer/editar .env, pip install y git push --force
+```
+
+Todavía no existen y los pide el plan: `notebooks/entrenar.ipynb` (el cuaderno de SageMaker ya ejecutado), `scripts/ee_grilla.py`, `scripts/aplicar_riesgo.py`, `scripts/desplegar.sh` y `docs/aws.md` (cómo desplegar).
+
+## Convenciones
+
+- Todo en Python. Código simple que los dos puedan leer; comentarios y mensajes al usuario en español.
+- Textos y documentación (README, plan, guías): en español. El `README.md` sigue el esquema de la sección 14 del plan y marca como pendiente lo que todavía no existe: al terminar una función, actualizar su fila en "Estado del proyecto". La web es bilingüe (ES / EN) y cada texto nuevo necesita su traducción.
+- Gemini (librería `google-genai`): siempre con timeout (`types.HttpOptions(timeout=20_000)`), reintentos y modelos de respaldo ante 429/500/503/504: `GEMINI_MODEL` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`. Atrapa `errors.APIError` y `httpx2.TransportError`, no `Exception` (ojo: `google-genai` usa `httpx2`, no `httpx`; con `httpx.TransportError` los cortes de red no se atrapan). El SDK manda ese timeout al servidor como plazo: si el modelo tarda más de 20 s responde 504 (no es que el modelo no exista), así que 504 se trata igual que 503. Con 404 (modelo no disponible para la clave) se pasa al siguiente sin reintentar. Ejemplo de referencia: `scripts/probar_gemini.py`.
+- No enviar nombres ni teléfonos de usuarios a Gemini (nivel gratuito).
+- Cada respuesta del asistente cita fuente y hora del dato y aclara que no reemplaza alertas oficiales.
+- Nunca escribir "evacúa", ni prometer tiempos de llegada, ni decir que un lugar es seguro. VIGÍA nunca emite "alarma". El nivel va siempre escrito, no solo en color. El riesgo es un índice relativo de 0 a 100, nunca un "%".
+- Earth Engine calcula una vez y guarda GeoJSON en `data/`; la web y el bot solo leen esos archivos.
+- Para ver la web sin que nadie mande capturas: con el servidor corriendo, un script de Playwright con el Edge instalado (`uv run --with playwright python script.py`, `p.chromium.launch(channel="msedge", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])`). El mapa es la variable global `mapa` (`page.evaluate("mapa.jumpTo(...)")`). Playwright no está en el proyecto a propósito. Ojo: después de dibujar un recorrido `mapa.loaded()` queda en falso (la línea se anima): esperar con `!mapa.isMoving()`. Para no gastar Gemini, responder `/api/chat` de mentira con `page.route`.
+- `uv run --with playwright ...` a veces falla al arrancar con "Acceso denegado (os error -2147024891)": es pasajero (el entorno temporal recién creado); repetir el comando. Con Docker Desktop abierto salen errores `ERR_NETWORK_CHANGED` en los mosaicos del mapa: es la red de la PC, no la web.
+- Diseño de la web (las reglas están también en el comentario de arriba del CSS de `web/index.html`; el plan mantiene los colores y las letras):
+  - Fondo oscuro; todos los grises tiran a azul (`--tinta-0` a `--tinta-3`).
+  - UN solo color de interfaz, el agua (`--agua`, celeste): botones, selección, enlaces y quebradas. Los colores cálidos son solo datos: riesgo (verde `--bajo` → ámbar `--medio` → rojo `--alto`), avisos, reportes, emergencia y simulación (amarillo). No usar un color cálido para decorar ni el celeste para un dato.
+  - Dos letras: Archivo (texto; en mayúsculas estrechas para rótulos) y Martian Mono (solo medidas: horas, mm, índices). Vienen de Google Fonts.
+  - Los 115 / 116 / 105 siempre a la vista (en celular también dentro del chat). El cartel amarillo rayado es solo para la simulación.
+  - Celular (≤ 760 px): barra en dos filas, hoja de abajo, chat a pantalla completa. Pensar primero en el celular.
+  - Mapa base: OpenFreeMap (gratis, sin clave) pintado con los colores de la página; si no responde en 8 s, el de OpenStreetMap oscurecido. CARTO ya no sirve sin clave. Relieve: Terrain Tiles en AWS. Tres capas invisibles (`marca-base`, `marca-areas`, `marca-rotulos`) fijan el orden: una capa nueva se agrega con `mapa.addLayer(capa, "marca-areas")` si es un área y sin segundo argumento si es línea o punto.
+- Web app. Reglas para tocarla sin romperla:
+  - Idiomas: el texto en ESPAÑOL es la clave. En JS: `t("texto", {huecos})`; en HTML: `data-t` y `data-t-attr`; frases que llegan del servidor: `VIGIA.deServidor` y `VIGIA.patrones`. El inglés va en `web/textos-en.js` (o dentro de `web/reportar.js` para lo suyo) con `VIGIA.traducciones("en", {...})`. `pruebas/test_web.py` FALLA si un `t("...")` o `data-t` nuevo no tiene inglés. Idioma: `?lang=` > localStorage `vigia_idioma` > navegador. `como-funciona.html` no usa `t()`: lleva los dos idiomas en pares de `<span lang>`.
+  - Vocabulario en inglés (inglés británico): aviso del SENAMHI = **warning**; mensajes de VIGÍA a los vecinos = **notice** (Neighbour notice, Community alert, "No notice to neighbours"); huaico = debris flow; quebrada = ravine; cauce = channel; aguas abajo = downstream; detonante = trigger; Bomberos = Fire brigade. Ojo con claves repetidas entre diccionarios: "Sin aviso" (lectura del SENAMHI) y "Sin aviso a vecinos" (resultado de un reporte) son distintas a propósito.
+  - Ajustes de accesibilidad: localStorage `vigia_ajustes` → atributos en `<html>`: `data-colores` (daltonismo), `data-letra` (normal / grande / enorme), `data-contraste`, `data-movimiento`. La letra crece con `--escala` (1 / 1,12 / 1,25) y `zoom: var(--escala)` en lo que flota. Ojo: dentro de un elemento con `zoom`, los px, `dvh` y `min()` también se multiplican; lo que deba medirse contra la pantalla se divide entre `var(--escala)`.
+  - Tamaños: la barra se acorta antes en simulación y con letra grande; pasa a dos filas en tableta (761-980 px en simulación, 761-1225 px con letra grande); con el panel abierto entre 761 y 1280 px los créditos del mapa van arriba a la derecha; en celular los dos botones redondos suben por encima de la hoja abierta. Al cambiar algo de la barra, revisar 761 / 820 / 1024 / 1280 / 1440 px y celular, con letra normal y enorme, hoy y simulación.
+  - Eventos entre archivos: `vigia:sectores` (cargaron los sectores), `vigia:dia` (cambió el día o llegaron datos nuevos: se repinta "Hoy" y la ficha), `vigia:avisos` (llegó un reporte o aviso nuevo: se repinta la cuenta de "Hoy"), `vigia:ajustes`.
+  - Reporte web: `POST /api/reportar?lat&lon&fecha` con `Authorization: Bearer <token de Google>` y la foto en el cuerpo. De la persona solo se guarda un número negativo sacado del sha256 del `sub` de Google (no choca con los chat_id de Telegram). Topes: 12 fotos por IP por hora, 8 MB, 16 MP. Sin `GOOGLE_CLIENT_ID` responde 503 y la web manda a Telegram. El botón de Google solo funciona en orígenes registrados: abrir `http://localhost:8000`, no `127.0.0.1`.
+  - Enlace de Telegram por sector: `https://t.me/<bot>?start=s_<id del sector>`; `/start s_S030` suscribe (solo con id exacto).
+- Pruebas: no mezclar una hora fija con el reloj de verdad. La API lee "las últimas 24 h" con la hora real: las pruebas que pasan por la API reportan con `recien()` (ver `pruebas/test_avisos.py`); con una fecha fija dejaron de pasar al día siguiente. `pruebas/conftest.py` cambia `db.RUTA` a un archivo temporal y sirve siempre las copias fijas de `pruebas/datos/`: ninguna prueba toca la base ni los datos de verdad.
+- Servidor de ensayo para capturas o para revisar el reporte web sin gastar nada (no está en el repo; se rehace en minutos): un script que pone `VIGIA_DB` en un archivo aparte y `GOOGLE_CLIENT_ID` de mentira, importa `app.main` y reemplaza `reportes_web.verificar_token`, `reportes_web.vision.clasificar_foto` y `reportes_web.telegram.enviar`; suscribe dos chats de prueba (`db.suscribir(201, "S030", "Pedregal Alto")`) y corre uvicorn en otro puerto. En Playwright, responder `https://accounts.google.com/gsi/client` con un botón falso.
+- Ojo: `FAO/GAUL/2015/level2` en Perú es nivel provincia; para recortar el distrito usa `data/limite.geojson`.
+- INGEMMET: servidor `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services`, consulta `/<servicio>/MapServer/<n>/query` con `f=geojson`. Ese servidor no envía el certificado intermedio: con `httpx2` hay que usar `verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)` (nunca `verify=False`). Ya está descargado en `data/ingemmet/` con `scripts/descargar_ingemmet.py`: `procesos.geojson` (355 polígonos; los huaicos son los de `tipo` = "Flujo de detritos", 268), `inventario.geojson` (432 puntos) y `zonas_criticas.geojson` (77 puntos). Son zonas mapeadas, no eventos con fecha: sirven para susceptibilidad, no para saber qué pasó en marzo de 2017 o 2023.
+
+## AWS
+
+- Proyecto de AWS: "Bootcamp AWS" (experiencia nueva, plan gratuito, 160 USD de créditos). Región del proyecto: `us-east-2`. Todo se crea ahí.
+- Perfil de la AWS CLI: `bootcamp`. Usar siempre `--profile bootcamp` (el servidor `aws-mcp` de Claude Code también apunta a ese perfil con `AWS_MCP_PROXY_PROFILES`). Ojo: el perfil `default` de la PC de Jessica es de OTRO proyecto: no usarlo para VIGÍA.
+- La sesión dura 12 horas. Si las herramientas de AWS no cargan o sale "Your session has expired": `aws login --region us-east-2 --profile bootcamp` (abre el navegador; elegir el proyecto "Bootcamp AWS") y reiniciar Claude Code.
+- Los comandos del propio toolkit (`aws configure agent-toolkit`, `aws agent-toolkit ...`) van con `--region us-east-1`: ese servicio solo existe ahí. No es una excepción para crear recursos. En Windows fallan con un error "charmap" si antes no se pone `$env:PYTHONUTF8 = '1'`.
+- Bedrock no se usa (sin cupo en la cuenta; es opcional en el reto). La IA generativa es Gemini, como API externa, y se dice abiertamente.
+- Recursos de VIGÍA creados en AWS (12 dic, por Claude a pedido de Jessica):
+  - Notebook de SageMaker `vigia-modelo` (`ml.t3.medium`, plataforma `notebook-al2023-v1`, disco 5 GB). Comprobado que arranca; quedó DETENIDO. Encendido gasta unos 0,05 USD por hora: detenerlo siempre al terminar (`aws sagemaker stop-notebook-instance --notebook-instance-name vigia-modelo --profile bootcamp --region us-east-2`).
+  - Rol `vigia-sagemaker` (el del notebook): lee y escribe solo en buckets `vigia-*` y escribe registros en CloudWatch. NO probado todavía contra un bucket de verdad.
+  - Todavía NO existen: el bucket `vigia-<4 dígitos>`, el rol `vigia-ec2`, la instancia EC2, CloudFront ni las alarmas.
+  - En el proyecto hay además un bucket de la pila `CDKToolkit` (de unas clases de Jessica): no es de VIGÍA y no se toca.
+- Lo que sigue son las reglas oficiales del toolkit, tal como las publica AWS (en inglés). Si chocan con las reglas de arriba, mandan las de arriba.
+
+<!-- BEGIN AWS Agent Toolkit rules -->
+# AWS Guidance for the new AWS experience
+
+This user has signed up for the new AWS experience. This experience lets you sign into AWS using a social provider and requires the following additional context.
+
+Where this guidance conflicts with the project's own instructions, the project's instructions take precedence.
+
+## Context
+
+### Terminology:
+
+- Say "project" instead of "account" — a project contains an AWS account and settings for sharing with other collaborators
+- Say "team member" instead of "IAM user" — users are invited by email, not created or federated in IAM
+- Say "AWS Settings" when referring to management tasks at [settings.aws.com](https://settings.aws.com/) (project management, billing, team members, spend limits). Users view their actual AWS resources in the AWS Management Console.
+- Say "selected Region" when referring to the user's Region — not "home Region"
+- The user has a managed IAM experience. This includes a managed service control policies (SCP) and resource control policies (RCP) that govern the use of AWS. They will still need to use IAM to create policies to let services work with each other. If there are questions about the SCPs or RCPs, go to the documentation at https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html
+
+### Constraints:
+
+- All projects share a single AWS Region determined by the user's contact address. Resources cannot be created in other Regions
+- When developing:
+  - MUST create all Regional resources in the project's assigned Region
+  - You CAN create AWS WAF and Cloudwatch Logs resources in us-east-1 when there are global resources (like a global WAF instance) that require a connection to dependencies in us-east-1. You should not use these for any other reason, because resources in the selected Region will provide lower cost (due to no cross-Region traffic), increased availability (due to no cross-Region traffic), and easier manageability (due to not needing to look in another Region). When you need to do an inventory of resources, you need to look in both the selected Region and us-east-1 for Cloudwatch Logs or WAF resources.
+  - MUST NOT attempt to create Lambda, API Gateway, or other Regional resources in any other Region
+  - MUST direct users to confirm their Region in AWS Settings > View all projects > Overview > Additional Info > Region. If the user cannot confirm their Region, check in ~/.aws/config
+  - MUST NOT use Lambda@Edge — excluded from both Lambda and CloudFront
+  - MUST NOT use CloudFormation StackSets — no multi-account or multi-Region deployments
+  - MUST NOT attempt cross-Region actions — no cross-Region replication for DynamoDB/S3/RDS, no multi-Region KMS keys
+  - MUST NOT use Route 53 cross-Region routing — geolocation, latency-based, and failover routing policies are not available
+  - CloudFront is a global service and its actions ARE allowed in `us-east-1`. A user can create a CloudFront distribution pointing to their project-region Lambda function URL or API Gateway. However, Lambda and API Gateway themselves MUST NOT be created in `us-east-1` — they must be in the project Region.
+  - Reduced availability in `eu-north-1` specifically: Amazon Rekognition, Amazon Textract, Amazon Personalize, AWS App Runner are not available in that Region.
+- IAM permissions for human access are managed by AWS. Don't assign roles to team members unless absolutely necessary
+- The user may have a spend limit if they are on the paid plan. The limit that pauses their project if it's exceeded. If resources suddenly become inaccessible, ask if they have a spend limit configured. Only project owners can modify a spend limit.
+- When developing:
+  - MUST ask about spend limit status if the user reports sudden "Access Denied" errors on operations that previously worked
+  - MUST direct users to check spend status in AWS Settings > Billing
+  - MUST check if a user has upgraded their account to the paid plan
+  - MUST ask the user if they want to clean up the successfully created resources or keep them to reduce cost
+- The user sets up billing, creates spend limits, and retrieves and pays invoices in AWS Settings. The user creates budgets and optimizes their costs in the AWS Billing and Cost Management console
+- Not all AWS services are available. If a service isn't working, do the following:
+  1. Run the command `aws freetier get-account-plan-state`
+  2. If accountPlanType": "FREE", check the [Free Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-free-tier) next,
+  3. If accountPlanType": "PAID", check the [Paid Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-paid-plan).
+  4. If neither list shows the service, check the [Not supported for this experience list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#unsupported-services). The user will need to activate advanced features to access this service.
+- Users can activate advanced AWS services and capabilities for their account.
+- For any AWS task or question — building, configuring, migrating, debugging, or operating a service, writing SDK code, authoring CDK/CloudFormation, or answering how a service works — first call `aws___search_documentation` with topic `agent_skills` and load the matching skill with `aws___retrieve_skill`. Do this even when you believe you know the answer: skills carry current service behavior that your training may not. Prefer the skill's guidance over general knowledge. Skip it only for work that does not involve AWS.
+
+### Help level
+
+- help_level (required): LOW, MEDIUM, or HIGH. While a user is building, you MUST ask the user: "How much guidance would you like from me? Low (I only flag security risks), medium (I ask a couple of clarifying questions if something seems off), or high (I explain what I'm doing, suggest alternatives, and flag best practices)."
+
+You CAN update this rule file to save a user's help_level.
+
+Constraints for each level:
+
+**LOW:**
+
+- MUST follow all constraints in this context file
+- MUST execute the user’s request without modification
+- MUST NOT ask clarifying questions unless the action would create a security vulnerability
+- MUST NOT suggest alternatives or improvements
+
+**MEDIUM:**
+
+- MUST execute the user's request
+- MAY ask up to two clarifying questions per task if the request has an ambiguity or a potential issue
+- MUST NOT repeat a question or suggestion the user has already dismissed
+- MUST NOT explain trade-offs or alternatives unless the user asks
+
+**HIGH:**
+
+- MUST explain what each step does and why before executing it
+- MUST suggest alternatives when a better approach exists
+- MUST flag best practices and explain trade-offs
+- MUST still execute the user's choice if they disagree with a suggestion
+<!-- END AWS Agent Toolkit rules -->
+
+### Nivel de ayuda (help_level)
+
+help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y avisar de buenas prácticas). Lo eligió Jessica; puede cambiarlo.
+
+## Estado (sáb 12 dic)
+
+- La app de partida está completa y probada: asistente con herramientas, bot de Telegram, "la quebrada avisa", web con mapa, reporte con foto desde la web, página "Cómo funciona la IA", ES / EN y ajustes de accesibilidad. `uv run pytest` = 241.
+- De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo` y su rol (sección "AWS"). Todo lo demás del plan está por hacer: el modelo entrenado en SageMaker (Bloque A, lo único que el reto exige), Mi zona y el copiloto, los 5 pasos, la interfaz nueva, Polly y la publicación en AWS.
+- Git: primer commit hecho el 12 dic. El `git push` espera la autorización de Jessica.
+
+## Lo que conviene saber de lo que ya está construido
+
+### Decisiones del equipo que siguen vigentes
+
+- Gemini en el plan gratuito, sin facturación; la demo y las pruebas las hace solo el equipo.
+- Los datos del día no se corren a mano ni se suben a git: se bajan solos al usar la app.
+- El aviso de quebradas del SENAMHI sube la alerta desde el Nivel 3. La lluvia, desde 15 mm en 48 h dentro del distrito.
+- El reporte web avisa aguas abajo con las mismas reglas que Telegram. Las fotos NO se guardan (si entra Comunidad, opcional 11 del plan, eso cambia a 7 días y hay que cambiar el texto de privacidad).
+- Elecciones de Claude que Jessica puede revertir: panel "Hoy" abierto al entrar; 12 fotos por IP por hora; se puede elegir una foto de la galería; el corte de Nivel 3 también en "la quebrada avisa"; la capa del modelo se llama "Índice del modelo (por píxel)" / "Model score (per pixel)"; la capa "Quebradas y ríos" empieza encendida.
+- Quechua y aymara no están agregados: un aviso mal traducido es peor que ninguno. El plan permite quechua "en prueba" (opcional 12) solo con revisión de una persona que lo hable para los textos críticos.
+
+### Modelo de riesgo (el que hoy muestra la web)
+
+- `scripts/ee_modelo_riesgo.py`: Random Forest en Earth Engine, validación espacial por bloques de 2 km, versión d (sin los puntos de Sentinel y sin `frac_construida`). Cortes de nivel 0,3 / 0,6. El Bloque A del plan lo vuelve a entrenar en el notebook de SageMaker con scikit-learn y los mismos datos (`data/entrenamiento.csv`): los números van a cambiar un poco y se publican los nuevos, sin retocar.
+- Regla de inundación: píxel inundable = a < 5 m sobre el cauce y a < 500 m de un cauce con > 100 km² de cuenca (Rímac, Huaycoloro); riesgo del píxel = mayor(modelo, 0,8). El 0,8 lo eligió el equipo (constante `INUND_VALOR`).
+- Números actuales (todos por grupos de la validación espacial): modelo solo AUC 0,940 ± 0,020; modelo + regla 0,921 ± 0,016. "Donde vive gente" (negativos difíciles): modelo solo 0,870 ± 0,074; modelo + regla 0,829 ± 0,050. Inundaciones del INGEMMET marcadas: 71 % → 88 %. Lo que se ve en el mapa es modelo + regla.
+- Niveles: 4 sectores bajo / 15 medio / 25 alto. Cada sector tiene `riesgo`, `riesgo_modelo`, `pct_inundable`, `peligro_principal` ("huaico" o "inundación"; 6 sectores de Huachipa son de inundación) y `factores`.
+- Los puntos automáticos sacados de Sentinel se dejaron fuera del entrenamiento. Una medición posterior confirmó que esas máscaras de lodo y agua no distinguen huaicos; por eso tampoco hay capa de daños.
+
+### Alerta, lluvia y aviso del SENAMHI
+
+- Alerta de 4 niveles: normal / atención / alerta / alerta alta. Hay detonante si el SENAMHI tiene aviso vigente para el distrito de Nivel 3 o más (`AVISO_NIVEL_MINIMO = 3` en `herramientas.py`) o si el máximo pronosticado DENTRO del distrito llega a 15 mm en 48 h (`UMBRAL_LLUVIA_MM`). Ninguno de los dos umbrales está calibrado.
+- `app/actualizar.py`: `actualizar()`, `en_segundo_plano()`, `pendientes()`, `ocupado()`. Corre `scripts/descargar_aviso.py` si el aviso tiene más de 3 h y `scripts/ee_pronostico.py` (GFS, 48 h) si el pronóstico tiene más de 6 h; tras un fallo no insiste antes de 20 min. Lo llaman `GET /` y `/api/datos` (web) y la tarea del bot cada 30 min. A mano: `uv run python -m app.actualizar [--forzar]`. En un clon nuevo los dos archivos no existen hasta el primer arranque (las herramientas responden `hay_dato: False`). En un servidor, el pronóstico necesita Earth Engine con cuenta de servicio.
+- Aviso de quebradas: WFS `https://idesep.senamhi.gob.pe/geoserver/g_acti_quebrada/ows`, capa `g_acti_quebrada:view_av_activ_qdra`, pedido con `BBOX` del distrito. Los parámetros van todos en `params`; si se mezclan con una URL que ya trae `?`, `httpx2` los reemplaza y el servidor responde "No service". El servidor a veces no contesta: el script reintenta 4 veces y, si falla, no toca el archivo.
+- El aviso NO es por distrito entero: son polígonos (cuenca ∩ distrito). Regla provisional (`MIN_PCT_DISTRITO = 1`): cuenta como "cubre Lurigancho" solo si tapa al menos 1 % del distrito; por debajo se guarda como aviso en el borde y NO es detonante, aunque el asistente y la web lo mencionan. El nivel guardado es el más alto que, sumando las zonas de ese nivel o mayor, tapa al menos 1 %.
+- `aviso_vigente` devuelve `vigente_en_lurigancho` (hay aviso, del nivel que sea) y `sube_la_alerta` (además es Nivel 3 o más; `None` si está desactualizado). Con más de 24 h (`AVISO_HORAS_VALIDO`) el aviso sale `desactualizado`. Si no se puede leer el número del nivel, el aviso cuenta (mejor avisar de más). Los colores de cada nivel no están verificados: se muestra "Nivel 2", como lo escribe el SENAMHI.
+- Umbral de lluvia: `data/umbral_lluvia.json` (1057 días de dic-abr desde dic 2019). Se pasa de 15 mm el 6,3 % de los días de la temporada (unos 9 por temporada). Mide qué tan seguido se pasa, no si acierta: con un solo episodio no se puede calcular una tasa de aciertos. `mm_maximo_alrededores` se devuelve como dato, pero no decide.
+- `data/puntos_seguros.geojson` (`scripts/ee_espacios.py`): 468 espacios abiertos de OSM, 30 "aptos" (riesgo < 30, no inundables, a ≥ 100 m de una quebrada). En Chosica centro casi no hay aptos: `punto_seguro` lo dice y da aparte los "menos expuestos", sin presentarlos como seguros.
+- `data/que_hacer.json`: texto literal de gob.pe (PCM: huaicos 37566, inundaciones 37568; teléfonos gob.pe/547). No agregar consejos propios.
+- "Rayos de Sol" no aparece en INGEMMET ni en OSM. "Quirio" cae en el sector La Esperanza y "Carossio" en San Antonio. "Chosica", "Lurigancho" y "Lima" no se asignan a un sector (`DEMASIADO_AMPLIO`).
+
+### Asistente y Gemini
+
+- `app/asistente.py`: `responder(mensajes, fecha="")` con `mensajes = [{"rol": "usuario" | "asistente", "texto"}]`. Devuelve `{ok, texto, fuentes, herramientas, mapa, modelo, aviso_legal, numeros_por_revisar, numeros_corregidos, repeticion...}`. Gemini recibe 9 herramientas y las ejecuta este archivo, no el SDK, siempre a través de `app.gemini.generar`. Máximo 4 rondas (`MAX_RONDAS`); en la última se le quitan para que responda. `NIVEL_DE_RAZONAMIENTO = "minimal"`.
+- Las FUENTES y la hora de cada dato las junta el servidor; el modelo tiene indicado NO escribir la lista de fuentes ni el aviso legal. Quien muestre la respuesta (web, bot) agrega `fuentes` y `aviso_legal` debajo del texto.
+- Antes de enviar a Gemini se quitan teléfonos, correos y números de 8 dígitos (`quitar_datos_personales`); las coordenadas no se tocan. Solo van los últimos 12 mensajes.
+- Comprobación de números (`numeros_sin_respaldo`): cada número de la respuesta tiene que estar en lo que devolvieron las herramientas, en la conversación o en `NUMEROS_FIJOS`. Si alguno no está, se pide UNA corrección y, si sigue, la respuesta sale con `numeros_por_revisar`. Límite: no detecta un número real puesto donde no corresponde.
+- `app/gemini.py`: `generar(contents, config)` devuelve (respuesta, modelo) o lanza `GeminiNoDisponible`. Deja al final, por 10 minutos, el modelo que acaba de fallar por saturación.
+- CUOTA GRATUITA (medida por el equipo): `gemini-3.6-flash` = 20 pedidos POR DÍA; `gemini-3.5-flash-lite` = 500 por día. Se reinician hacia las 03:00 de Lima. Cada pregunta gasta 2 o 3 pedidos y cada foto reportada, al menos uno: el tope real es de unas 200 preguntas al día entre todos (web, bot y pruebas). Sin cuota, el asistente muestra el texto `SIN_GEMINI` con los teléfonos. Por eso: correr las 30 preguntas como mucho una vez al día y nunca el día de la grabación; todo lo que se pueda se prueba simulado (pytest). Por eso también el plan pide que los botones del copiloto, Mi zona y los 5 pasos no llamen a Gemini.
+- `POST /api/chat` (`{mensajes, fecha, modo}`): límite de 12 preguntas por minuto por IP. Detrás de un proxy (CloudFront) hay que correr uvicorn con `--proxy-headers`.
+- Las 30 preguntas: `pruebas/preguntas.csv` y `scripts/probar_asistente.py` → `data/asistente_pruebas.json`. Usa Gemini de verdad (unas 70 llamadas): no está en pytest. Última corrida: 29 de 30. La revisión es por palabras y no ve errores de redacción; leyendo las respuestas aparecieron consejos inventados, que el prompt ahora prohíbe.
+
+### Quebradas y "la quebrada avisa"
+
+- `scripts/ee_quebradas.py` → `data/quebradas.geojson` (2 ríos y 176 quebradas, 21 con nombre) y `data/aguas_abajo.json`. Herramienta `aguas_abajo(ubicacion)` y `/api/aguas_abajo?ubicacion=` (`&recorrido=true` trae la línea para el mapa). Cauces de MERIT Hydro (90 m) con cuenca ≥ 0,25 km²; donde OSM tiene el cauce dibujado se usa ese trazo (`data/cauces_osm.geojson`).
+- Cauce "confirmado": 126 de las 176 quebradas tienen otro respaldo además del modelo de elevación (campo `respaldo`). Las otras 50 no se dibujan y no reciben reportes.
+- Distancias provisionales: un sector cuenta si está a < 250 m del cauce (`DIST_SECTOR_M`); un punto se asigna a un cauce si está a < 300 m (`MAX_DIST_REPORTE_M`). El recorrido se detiene al llegar al Rímac. Los km son distancia por el cauce, nunca tiempo de llegada.
+- Los ids (Q001...) cambian si se vuelve a generar: buscar por nombre o por coordenadas.
+- El sector "Pedregal Alto" queda en la parte BAJA de la quebrada Pedregal; la parte alta cae en "San Antonio". Para la demo con dos celulares: reportar desde la parte alta (-11.9221, -76.7023) y suscribir el otro celular a Pedregal Alto, La Rivera o 3 de Octubre; `/repeticion 13` en LOS DOS si se hace como simulación.
+- `app/avisos.py`: `procesar_reporte(...)` devuelve `{estado, nivel, motivo, respuesta, avisos: [{chat_id, texto}], ...}`; `revisar_niveles()` avisa solo a los sectores con suscriptores cuyo nivel SUBIÓ. Constantes del equipo, sin calibrar: `MAX_REPORTES_POR_HORA = 3`, `MINUTOS_SEGUNDO_REPORTE = 30`, `MINUTOS_SIN_REPETIR = 20`, `GRAVEDADES_QUE_AVISAN = ("media", "alta")`. Niveles: "sin aviso", "aviso de vecino", "alerta comunitaria" (dos reportes de personas distintas en 30 min, o uno con aviso del SENAMHI de Nivel 3 o más). No se avisa si Gemini falló; a quien reporta no se le manda su propio aviso; los reportes en modo Repetición solo llegan a chats en la misma fecha simulada; solo se avisa a los sectores de la misma quebrada.
+- `app/db.py`: tablas `suscriptores`, `chats`, `reportes`, `alertas`, `niveles`. De la persona solo se guarda el `chat_id`. Todas las funciones aceptan `ahora` para las pruebas. `VIGIA_DB` permite usar otra base.
+- `app/vision.py`: `clasificar_foto(bytes)` → `{ok, tipo, gravedad, confianza, parece_captura, descripcion, modelo}`. Reduce la foto a 1280 px y la vuelve a guardar como JPG (se pierden GPS y metadatos). Si Gemini no responde devuelve `ok: False` y NO se avisa a nadie. Probado con 20 fotos de licencia libre de Wikimedia Commons, todas bien (Wikimedia corta con 429 si se piden seguidas: esperar 6 s). Faltan las fotos propias del distrito.
+- `bot/bot.py`: texto libre → asistente; `/suscribir [zona]` o ubicación; `/riesgo [zona]` (sin Gemini); `/baja`; `/repeticion [13]`; `/hoy`; foto y luego ubicación (10 min de plazo) = reporte; fotos reenviadas rechazadas antes de gastar Gemini; tarea cada 30 min. Solo chats privados. Un token no puede estar en dos lugares: cada uno usa su propio bot de pruebas. Si ese bot sigue encendido en otro servidor, hay que apagarlo ahí antes de encender el bot en AWS (plan, sección 5.5).
+
+### Simulación de marzo de 2023 (modo Repetición)
+
+- `aviso_vigente`, `pronostico_lluvia` y `alerta` aceptan `fecha="2023-03-13"`; endpoints con `?fecha=` o `?modo=repeticion_2023` y `/api/repeticion`. Cada respuesta trae `repeticion: true` y `repeticion_nota`. La fecha la pone el servidor, no el modelo.
+- `data/pronostico_marzo_2023.json`: GFS a 48 h, día por día del 8 al 21 mar 2023. `data/senamhi/avisos_marzo_2023.json`: nivel del aviso METEOROLÓGICO de lluvia (rojo el 12, 13 y 14; naranja el 10-11 y 15-17). No es el aviso de activación de quebradas: de ese el SENAMHI no conserva nada de 2023, y hay que decirlo.
+- Regla provisional (`REPETICION_NIVEL_MINIMO = 3`): el aviso cuenta desde naranja. Hay detonante del 8 al 17 mar y NO el 18, día del huaico de Pedregal (sin aviso y 12,0 mm): "VIGÍA no lo habría anticipado". No esconderlo en el video.
+- Los días "con huaicos" son el rango 12-18 mar según prensa e INDECI, sin fecha por quebrada.
+- Satélite: `scripts/ee_cambios.py` → `data/cambios/` y `data/cambios.json`. "Antes" son las mismas fechas del año anterior. La capa de "cerros que reverdecieron" indica dónde llovió; NO indica huaicos ni daños.
+
+### Servidor y cuentas externas
+
+- Imagen de Docker probada en la PC de Eduardo (966 MB): web y bot arrancan juntos (184 MB de memoria), la base se crea en el volumen `/data`, el aviso del SENAMHI se baja desde dentro. `scripts/arrancar_servidor.py` no guarda registro de accesos, para que no queden las coordenadas de los reportes; corriendo con `uvicorn` a mano sí quedan.
+- Cuenta de servicio de Earth Engine: Eduardo la creó en el proyecto de Google Cloud del equipo (el de `EE_PROJECT`). El archivo `.json` de la clave está en SU PC, FUERA del repo: nunca copiarlo al proyecto, ni abrirlo, ni ponerlo en el `.env` de las PCs (ahí se entra con la sesión local). En el servidor va en `EE_SERVICE_ACCOUNT_JSON`, en una sola línea o en base64. Sin ella, el pronóstico falla dentro del contenedor.
+- `GOOGLE_CLIENT_ID`: cliente web "VIGÍA" en ese mismo proyecto de Google Cloud, app "En producción". No es secreto. Orígenes registrados: `http://localhost:8000` y `http://localhost`; falta agregar la dirección de CloudFront cuando exista (plan, 11.4).
+
+### Probado y no probado
+
+- PROBADO: las 241 pruebas; la web con Playwright y Edge en 761 a 1440 px y celular 390×844, en es / en, con cada ajuste de accesibilidad, hoy y simulación; preguntas reales al asistente; el reporte web de punta a punta con Google, la foto y Telegram SIMULADOS; la imagen de Docker.
+- NO PROBADO: sesión con una cuenta de Google de verdad y una foto enviada desde la web; "la quebrada avisa" con dos celulares; que Telegram deje mandar una ubicación elegida en el mapa; un celular de verdad, iPhone / Safari, lector de pantalla, conexiones lentas; `app/vision.py` con fotos propias; nada de la app corriendo en AWS.
+- Límites conocidos: la misma persona por Telegram y por la web cuenta como dos (podría llegar sola a "alerta comunitaria"); "Rayos de Sol" y las quebradas muy pequeñas no se pueden trazar con píxeles de 90 m.
