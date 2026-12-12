@@ -211,7 +211,7 @@ git push -u origin main
 ```
 # IA generativa (API externa)
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.6-flash
+GEMINI_MODEL=gemini-3.8-flash
 
 # AWS (en el servidor las credenciales salen del rol; nunca van claves aquí)
 AWS_REGION=us-east-2
