@@ -70,11 +70,14 @@ Las claves (Gemini, Telegram, Earth Engine) no están en el repositorio. En el s
    Copy-Item .env .env.servidor
    ```
 
-2. Si tienes el archivo `.json` de la cuenta de servicio de Earth Engine (lo creó Eduardo), agrégalo en una línea. Este comando lo hace sin mostrar la clave:
+2. Si tienes el archivo `.json` de la cuenta de servicio de Earth Engine (lo creó Eduardo), agrégalo en una línea. Guarda el archivo FUERA de la carpeta del repositorio (por ejemplo en `C:\Users\<tu usuario>\claves\`). Estos comandos lo agregan sin mostrar la clave; el primero asegura que la línea nueva no quede pegada a la última de tu `.env`:
 
    ```powershell
-   "EE_SERVICE_ACCOUNT_JSON=" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\ruta\a\la-clave.json")) | Add-Content .env.servidor -Encoding ascii
+   Add-Content .env.servidor ""
+   "EE_SERVICE_ACCOUNT_JSON=" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\claves\earth-engine.json")) | Add-Content .env.servidor
    ```
+
+   Si Eduardo ya no tiene el archivo, crea una clave nueva: consola de Google Cloud → IAM y administración → Cuentas de servicio → (la cuenta de Earth Engine) → Claves → Agregar clave → Crear clave nueva → JSON. Se pasa por un canal privado (WhatsApp como documento, o un archivo de Drive compartido solo con la otra persona), nunca por git.
 
 3. Súbelo y reinicia la app:
 
