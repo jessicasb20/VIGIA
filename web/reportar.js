@@ -5,7 +5,7 @@
    las mismas que en Telegram: si la IA ve un huaico o una inundación junto a un cauce, se avisa a los
    suscriptores aguas abajo.
 
-   Se carga DESPUÉS del script de index.html y usa lo suyo (mapa, fechaSim, esCelular, abrirPanel, abrirChat,
+   Se carga DESPUÉS del script de index.html y usa lo suyo (mapa, fechaSim, esCelular, abrirPanel, irA,
    margen, esc, cargarAvisos, verReporte) y lo de comun.js (t, VIGIA).
    · Se engancha al botón #reportar-boton y deja window.abrirReporte(punto) para abrirlo desde otro sitio
      (punto = { lat, lon } es opcional: el diálogo sale con el lugar ya marcado).
@@ -447,7 +447,9 @@ VIGIA.traducciones("en", {
     e.eligiendo = true;
     e.antes = e.punto;
     dialogo.close();
-    if (esCelular()) { abrirPanel(null); abrirChat(false); }
+    e.vistaAntes = document.body.dataset.vista;           // si se abrió desde "Mi zona", al terminar se vuelve ahí
+    irA("mapa", { historial: false });
+    if (esCelular()) abrirPanel(null);
     document.querySelectorAll(".maplibregl-popup").forEach(globo => globo.remove());
     const cartel = $("cartel");                           // en simulación, la barra va debajo del cartel amarillo
     barra.style.top = cartel && !cartel.hidden ? `${cartel.offsetTop + cartel.offsetHeight + 8}px` : "";
@@ -477,6 +479,7 @@ VIGIA.traducciones("en", {
     e.marcador = null;
     e.eligiendo = false;
     barra.hidden = true;
+    if (e.vistaAntes && e.vistaAntes !== "mapa") irA(e.vistaAntes, { historial: false });
     dialogo.showModal();
     pintarLugar();
     if (confirmado) { quitarError(); decir(t("Lugar marcado.")); }
@@ -648,6 +651,7 @@ VIGIA.traducciones("en", {
   async function verEnMapa() {
     const d = e.resultado, p = e.enviado;
     dialogo.close();                                       // al cerrarse se limpia el formulario
+    irA("mapa");
     if (esCelular()) abrirPanel(null);
     if (typeof cargarAvisos === "function") await cargarAvisos().catch(() => null);
     mapa.easeTo({ center: [p.lon, p.lat], zoom: Math.max(mapa.getZoom(), 14.5), padding: margen(),

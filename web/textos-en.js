@@ -1,10 +1,10 @@
-/* VIGÍA · textos en inglés de la página principal (index.html e inicio.js). Los de "Reportar" están en reportar.js.
+/* VIGÍA · textos en inglés de la página principal (index.html, inicio.js y zona.js). Los de "Reportar" están en reportar.js.
 
    La clave es el texto en español TAL COMO está escrito en el código: si allá se cambia una letra, aquí hay que
    cambiarla también (pruebas/test_web.py avisa si a algún texto le falta su inglés).
    Vocabulario: huaico = debris flow · quebrada = ravine · cauce = channel · aguas abajo = downstream ·
    aviso del SENAMHI = warning · aviso de VIGÍA (mensaje a los vecinos) = notice · detonante = trigger.
-   Niveles de alerta: normal, attention, alert, high alert.
+   Niveles de alerta: normal, attention, alert, high alert. Mi zona = My area · Copiloto = Copilot.
    Lo que NO se traduce: el texto oficial de "Qué hacer" (gob.pe), los nombres de lugares y lo que escribe la IA
    al describir una foto. Una frase del servidor que no esté aquí se queda en español. */
 VIGIA.traducciones("en", {
@@ -96,7 +96,6 @@ VIGIA.traducciones("en", {
   "Tu ubicación está fuera de Lurigancho-Chosica. Escribe el nombre de un barrio del distrito para ver sus datos.": "Your location is outside Lurigancho-Chosica. Type the name of a neighbourhood in the district to see its data.",
   "No diste permiso para usar tu ubicación. Escribe el nombre de tu barrio.": "You did not allow access to your location. Type the name of your neighbourhood.",
   "No se pudo obtener tu ubicación. Escribe el nombre de tu barrio.": "Your location could not be obtained. Type the name of your neighbourhood.",
-  "Mi sector": "My sector",
   "Ver la ficha": "View details",
   "Alerta el {fecha}:": "Alert on {fecha}:",
   "Alerta hoy:": "Alert today:",
@@ -130,7 +129,7 @@ VIGIA.traducciones("en", {
   "Lo que puedes hacer ahí:": "What you can do there:",
   "Suscribirte a tu sector: te llega un mensaje si sube su nivel de alerta.": "Subscribe to your sector: you get a message if its alert level rises.",
   "Enviar una foto y tu ubicación si ves un huaico o una inundación: VIGÍA avisa a los suscriptores que están aguas abajo.": "Send a photo and your location if you see a debris flow or a flood: VIGÍA notifies the subscribers downstream.",
-  "Preguntar por tu barrio, igual que en el asistente de esta página.": "Ask about your neighbourhood, just like with the assistant on this page.",
+  "Preguntar por tu barrio, igual que al copiloto de esta página.": "Ask about your neighbourhood, just like with the copilot on this page.",
   "Abrir en Telegram": "Open in Telegram",
 
   // ── Sectores (lista, globo del mapa y ficha) ──
@@ -138,7 +137,7 @@ VIGIA.traducciones("en", {
   "Buscar sector": "Search sector",
   "No se pudieron cargar los sectores. Revisa la conexión y vuelve a cargar la página.": "The sectors could not be loaded. Check your connection and reload the page.",
   "Sin sectores. Corre los scripts de data/.": "No sectors. Run the data/ scripts.",
-  "Ningún sector se llama «{texto}». Prueba con otro nombre o pregúntale al asistente por tu barrio.": "No sector is called “{texto}”. Try another name or ask the assistant about your neighbourhood.",
+  "Ningún sector se llama «{texto}». Prueba con otro nombre o pregúntale al copiloto por tu barrio.": "No sector is called “{texto}”. Try another name or ask the copilot about your neighbourhood.",
   "Riesgo {nivel}": "{nivel} risk",
   "riesgo {nivel}": "{nivel} risk",
   "riesgo {nivel} de {peligro}": "{nivel} {peligro} risk",
@@ -189,7 +188,7 @@ VIGIA.traducciones("en", {
   "Verlos en el mapa": "Show them on the map",
   "Reportes de vecinos en 48 h · no verificados": "Neighbour reports in 48 h · unverified",
   "No hay reportes en este sector.": "There are no reports in this sector.",
-  "Preguntar al asistente por este sector": "Ask the assistant about this sector",
+  "Preguntar al copiloto por este sector": "Ask the copilot about this sector",
   "Vivo en {sector}. ¿Qué debo hacer hoy?": "I live in {sector}. What should I do today?",
   "Recibir avisos de este sector en Telegram": "Get notices for this sector on Telegram",
   "Escanea el código con tu celular o abre el enlace. En Telegram toca «Iniciar» y quedas suscrito a {sector}.": "Scan the code with your phone or open the link. In Telegram tap “Start” and you are subscribed to {sector}.",
@@ -199,7 +198,7 @@ VIGIA.traducciones("en", {
   "Riesgo de huaico e inundación en {sector}, según VIGÍA:": "Debris-flow and flood risk in {sector}, according to VIGÍA:",
   "Enviar este sector por WhatsApp": "Send this sector by WhatsApp",
   "Ya no se recuerda este sector.": "This sector is no longer remembered.",
-  "Listo: este es tu sector. Lo verás al entrar, en «Hoy».": "Done: this is your sector. You will see it under “Today” when you open the page.",
+  "Listo: esta es tu zona. La verás al entrar, en «Mi zona».": "Done: this is your area. You will see it under “My area” when you open the page.",
   "Enlace copiado.": "Link copied.",
 
   // ── Avisos y reportes de vecinos ──
@@ -281,17 +280,14 @@ VIGIA.traducciones("en", {
   "({km} km de cauce):": "({km} km of channel):",
   "Distancia por el cauce, no tiempo de llegada.": "Distance along the channel, not arrival time.",
 
-  // ── Asistente ──
-  "Asistente VIGÍA": "VIGÍA assistant",
-  "Responde con datos y te muestra la fuente": "Answers with data and shows you the source",
-  "Cerrar el asistente": "Close the assistant",
-  "Abrir el asistente VIGÍA": "Open the VIGÍA assistant",
+  // ── Copiloto (el asistente) ──
+  "Copiloto VIGÍA": "VIGÍA copilot",
+  "Responde con el modelo y fuentes oficiales": "Answers with the model and official sources",
   "Escribe tu barrio y tu pregunta…": "Type your neighbourhood and your question…",
   "Tu pregunta": "Your question",
   "Enviar": "Send",
   "No escribas tu nombre, teléfono ni dirección exacta. VIGÍA no reemplaza las alertas oficiales.": "Do not type your name, phone number or exact address. VIGÍA does not replace official alerts.",
   "Cómo funciona la IA": "How the AI works",
-  "¿En qué sector vives? Pregúntale a VIGÍA": "Which sector do you live in? Ask VIGÍA",
   "Hola, soy <b>VIGÍA</b>. Dime en qué barrio o sector de Lurigancho-Chosica estás y te digo el riesgo de huaico o inundación, si hay aviso del SENAMHI, la lluvia esperada y qué hacer.":
     "Hi, I am <b>VIGÍA</b>. Tell me which neighbourhood or sector of Lurigancho-Chosica you are in and I will tell you the debris-flow or flood risk, whether there is a SENAMHI warning, the expected rain and what to do.",
   "Respondo solo con datos y te muestro la fuente y la hora de cada uno.": "I answer only with data and show you the source and time of each item.",
@@ -327,10 +323,131 @@ VIGIA.traducciones("en", {
   "Como en mi equipo": "Same as my device",
   "Menos movimiento": "Less motion",
   "Olvidar": "Forget",
-  "Ninguno. Se elige con la estrella, en la ficha de un sector.": "None. Pick one with the star on a sector's details.",
-  "Leer en voz alta: las respuestas del asistente y la ficha de cada sector tienen un botón «Escuchar».": "Read aloud: the assistant's answers and each sector's details have a “Listen” button.",
+  "Ninguna. Se elige en «Mi zona» o con la estrella de la ficha de un sector.": "None. Pick one under “My area” or with the star on a sector's details.",
+  "Leer en voz alta: «Mi zona», las respuestas del copiloto y la ficha de cada sector tienen un botón «Escuchar».": "Read aloud: “My area”, the copilot's answers and each sector's details have a “Listen” button.",
   "Estos ajustes se guardan solo en este navegador.": "These settings are saved only in this browser.",
   "Listo": "Done",
+
+  // ── Las tres vistas y la navegación ──
+  "Secciones": "Sections",
+  "Mi zona": "My area",
+  "Copiloto": "Copilot",
+  "Mapa": "Map",
+  "Cómo funciona": "How it works",
+  "Volver a hoy": "Back to today",
+
+  // ── Mi zona (web/zona.js) ──
+  "Tu zona": "Your area",
+  "Estás viendo": "You are viewing",
+  "Cambiar de zona. Ahora: {sector}": "Change area. Now: {sector}",
+  "Volver a mi zona: {sector}": "Back to my area: {sector}",
+  "Guardar esta como mi zona": "Save this one as my area",
+  "Listo: {sector} es tu zona.": "Done: {sector} is your area.",
+  "Elige tu barrio o sector de Lurigancho-Chosica. Se guarda solo en este navegador.": "Choose your neighbourhood or sector in Lurigancho-Chosica. It is saved only in this browser.",
+  "Elige tu barrio o sector de Lurigancho-Chosica y verás su nivel de alerta de hoy, por qué y qué hacer.": "Choose your neighbourhood or sector in Lurigancho-Chosica to see today's alert level, why, and what to do.",
+  "Tu zona se guarda solo en este navegador.": "Your area is saved only in this browser.",
+  "Ver el mapa de todo el distrito": "See the map of the whole district",
+  "No se pudo consultar tu zona": "Your area could not be checked",
+  "Revisa la conexión y vuelve a intentarlo.": "Check your connection and try again.",
+  "Volver a intentar": "Try again",
+  // El semáforo: nivel, frase principal y el porqué en tres líneas
+  "nivel {n} de {total}": "level {n} of {total}",
+  "Faltan datos para saber el nivel de hoy.": "Data is missing to know today's level.",
+  "Hoy nada sube la alerta en tu zona.": "Nothing is raising the alert in your area today.",
+  "Ese día nada subía la alerta en esta zona.": "Nothing was raising the alert in this area that day.",
+  "Hay aviso o lluvia fuerte prevista en el distrito. El terreno de esta zona es de los menos propensos.": "There is a warning or heavy rain forecast in the district. The terrain in this area is among the least prone.",
+  "En las próximas 48 horas puede bajar un huaico en tu zona.": "In the next 48 hours a debris flow may come down in your area.",
+  "En las próximas 48 horas puede haber una inundación en tu zona.": "In the next 48 hours there may be a flood in your area.",
+  "Terreno muy propenso a {peligro}:": "Terrain highly prone to {peligro}:",
+  "Terreno medianamente propenso a {peligro}:": "Terrain moderately prone to {peligro}:",
+  "Terreno poco propenso a {peligro}:": "Terrain slightly prone to {peligro}:",
+  "inundaciones": "floods",
+  "Todavía no hay pronóstico de lluvia.": "There is no rain forecast yet.",
+  "El pronóstico de lluvia está sin actualizar.": "The rain forecast is out of date.",
+  "Lluvia prevista: hasta {mm} mm en {horas} h en el distrito.": "Rain forecast: up to {mm} mm in {horas} h in the district.",
+  "Pasa el umbral de {umbral} mm.": "It is over the {umbral} mm threshold.",
+  "No llega al umbral de {umbral} mm.": "It is below the {umbral} mm threshold.",
+  "No sube la alerta: cuenta desde el {minimo}.": "It does not raise the alert: it counts from {minimo}.",
+  "nivel naranja": "orange level",
+  "Aviso de lluvia del SENAMHI ese día: {color}.": "SENAMHI rain warning that day: {color}.",
+  "Ese día no había aviso de lluvia del SENAMHI.": "There was no SENAMHI rain warning that day.",
+  "Todavía no se ha consultado el aviso del SENAMHI.": "The SENAMHI warning has not been checked yet.",
+  "El aviso del SENAMHI está sin actualizar: no se sabe si hoy hay aviso.": "The SENAMHI warning is out of date: it is not known whether there is a warning today.",
+  "Sin aviso de quebradas del SENAMHI para el distrito.": "No SENAMHI ravine-activation warning for the district.",
+  "Hay un aviso que toca el borde de este sector, sin llegar a contar para el distrito.": "A warning touches the edge of this sector, without covering enough of the district to count.",
+  "Aviso de quebradas del SENAMHI: {nivel}.": "SENAMHI ravine-activation warning: {nivel}.",
+  "Vigente hasta {fin}.": "In force until {fin}.",
+  "Preguntar al copiloto": "Ask the copilot",
+  // La cadena: índice del modelo → nivel de hoy → acciones
+  "De la predicción a la recomendación": "From prediction to recommendation",
+  "Modelo": "Model",
+  "Nivel de hoy": "Today's level",
+  "Nivel ese día": "Level that day",
+  "Qué hacer": "What to do",
+  "acción para ti": "action for you",
+  "acciones para ti": "actions for you",
+  "faltan datos": "data missing",
+  "sin aviso ni lluvia fuerte": "no warning or heavy rain",
+  "por aviso y por lluvia": "because of warning and rain",
+  "por aviso del SENAMHI": "because of the SENAMHI warning",
+  "por lluvia prevista": "because of forecast rain",
+  "¿De dónde sale esto?": "Where does this come from?",
+  "El modelo mira el terreno": "The model looks at the terrain",
+  "Un modelo entrenado en Amazon SageMaker aprendió de los lugares donde el INGEMMET registró huaicos e inundaciones, y de lugares sin registro. Mira la altura, cuánta agua baja de los cerros, la pendiente y qué tan cerca está el cauce.":
+    "A model trained in Amazon SageMaker learned from the places where INGEMMET recorded debris flows and floods, and from places with no record. It looks at elevation, how much water comes down from the hills, the slope and how close the channel is.",
+  "Con eso le pone a cada sector un índice de 0 a 100. No es una probabilidad: compara los sectores del distrito entre sí.":
+    "With that it gives each sector an index from 0 to 100. It is not a probability: it compares the district's sectors with one another.",
+  "Cuánto acierta: puesto a prueba en zonas que no vio al aprender, de cada 100 lugares con huaico registrado marca {n}.":
+    "How well it does: tested on areas it did not see while learning, it flags {n} of every 100 places with a recorded debris flow.",
+  "El día decide el nivel": "The day decides the level",
+  "El día de hoy decide el nivel": "Today decides the level",
+  "El terreno no cambia de un día a otro; lo que cambia es la lluvia. El nivel sube si el SENAMHI tiene un aviso que cuente (desde el {desde}) o si se esperan {mm} mm o más de lluvia en 48 horas en el distrito.":
+    "The terrain does not change from one day to the next; what changes is the rain. The level rises if SENAMHI has a warning that counts (from {desde}) or if {mm} mm or more of rain is expected in 48 hours in the district.",
+  "Sin ninguno de los dos, el nivel es «normal». Con alguno, depende del terreno:": "With neither, the level is “normal”. With either, it depends on the terrain:",
+  "Los dos umbrales los eligió el equipo: todavía no están calibrados con eventos pasados.": "Both thresholds were chosen by the team: they are not yet calibrated against past events.",
+  "El nivel elige las recomendaciones": "The level picks the recommendations",
+  "Para cada nivel se muestran las recomendaciones oficiales que le corresponden, copiadas de gob.pe. VIGÍA no escribe consejos propios ni emite alarmas.":
+    "For each level, the matching official recommendations are shown, copied from gob.pe. VIGÍA does not write its own advice or issue alarms.",
+  "1 acción para {peligro}": "1 action for {peligro}",
+  "{n} acciones para {peligro}": "{n} actions for {peligro}",
+  // Qué hacer ahora y las próximas 48 horas
+  "Qué hacer ahora": "What to do now",
+  "texto oficial": "official text",
+  "Ver las demás recomendaciones oficiales ({n})": "See the other official recommendations ({n})",
+  "Próximas 48 horas": "Next 48 hours",
+  "hasta el {fecha}": "until {fecha}",
+  "Lluvia máxima en el distrito": "Maximum rain in the district",
+  "es la que decide el nivel": "this is what decides the level",
+  "según el pronóstico": "according to the forecast",
+  "Aviso de lluvia del SENAMHI": "SENAMHI rain warning",
+  // Espacio abierto
+  "Espacio abierto más cercano": "Nearest open space",
+  "Espacio abierto menos expuesto": "Least exposed open space",
+  "hacia el {rumbo}, desde el centro del sector": "to the {rumbo}, from the centre of the sector",
+  "norte": "north",
+  "noreste": "north-east",
+  "este": "east",
+  "sureste": "south-east",
+  "sur": "south",
+  "suroeste": "south-west",
+  "oeste": "west",
+  "noroeste": "north-west",
+  "El que se muestra no cumple el criterio de riesgo bajo: solo es de los menos expuestos de la zona.": "The one shown does not meet the low-risk criterion: it is only one of the least exposed in the area.",
+  // Reportes de vecinos y Telegram
+  "Reportes de vecinos": "Neighbours' reports",
+  "no verificados": "unverified",
+  "Sin reportes en las últimas 24 horas, ni aquí ni aguas arriba": "No reports in the last 24 hours, here or upstream",
+  "1 reporte en las últimas 24 horas, aquí o aguas arriba": "1 report in the last 24 hours, here or upstream",
+  "{n} reportes en las últimas 24 horas, aquí o aguas arriba": "{n} reports in the last 24 hours, here or upstream",
+  "hace {n} min": "{n} min ago",
+  "hace {n} h": "{n} h ago",
+  "Ver los reportes en el mapa": "See the reports on the map",
+  "Que no haya reportes no quiere decir que no esté pasando nada: depende de que algún vecino envíe una foto.": "No reports does not mean nothing is happening: it depends on a neighbour sending a photo.",
+  "Que tu celular te avise": "Let your phone alert you",
+  "Suscríbete a {sector}: te llega un mensaje si sube su nivel de alerta o si un vecino reporta un huaico o una inundación aguas arriba.":
+    "Subscribe to {sector}: you get a message if its alert level rises or if a neighbour reports a debris flow or flood upstream.",
+  "Avísame por Telegram": "Notify me on Telegram",
+  "Datos: modelo de riesgo de VIGÍA (Amazon SageMaker), aviso del SENAMHI y pronóstico de lluvia GFS.": "Data: VIGÍA risk model (Amazon SageMaker), SENAMHI warning and GFS rain forecast.",
 
   // ── Palabras y frases fijas que llegan del servidor ──
   // Niveles de alerta de VIGÍA, niveles de aviso a los vecinos y lo que la IA dice de una foto
@@ -349,8 +466,16 @@ VIGIA.traducciones("en", {
   "aviso del SENAMHI": "the SENAMHI warning",
   "aviso del SENAMHI actualizado": "an up-to-date SENAMHI warning",
   "pronóstico de lluvia actualizado": "an up-to-date rain forecast",
-  "VIGÍA no emite alarmas: no sabe si un huaico ya está ocurriendo. Si ves o escuchas señales de huaico, evacúa y llama a emergencias.":
-    "VIGÍA does not issue alarms: it does not know whether a debris flow is already happening. If you see or hear signs of a debris flow, evacuate and call the emergency services.",
+  "VIGÍA no emite alarmas: no sabe si un huaico ya está ocurriendo. Si ves o escuchas señales de huaico, aléjate del cauce hacia una zona alta y llama al 115, 116 o 105.":
+    "VIGÍA does not issue alarms: it does not know whether a debris flow is already happening. If you see or hear signs of a debris flow, move away from the channel to higher ground and call 115, 116 or 105.",
+  // Mi zona (app/herramientas.py, mi_zona): dónde está cada reporte y los teléfonos de gob.pe
+  "en este sector": "in this sector",
+  "aguas arriba, en una quebrada que pasa por este sector": "upstream, on a ravine that runs through this sector",
+  "Son fotos enviadas por vecinos y clasificadas automáticamente con IA. Ninguna está verificada por una persona ni por una autoridad.":
+    "These are photos sent by neighbours and classified automatically with AI. None has been verified by a person or an authority.",
+  "Reportes de vecinos por Telegram (VIGÍA), clasificados con IA; no verificados": "Neighbours' reports via Telegram (VIGÍA), classified with AI; unverified",
+  "Central policial": "Police",
+  "Sistema de Atención Médica Móvil de Urgencia (SAMU)": "Mobile emergency medical service (SAMU)",
   '"Normal" no significa sin riesgo: es el riesgo del terreno sin lluvia ni aviso que lo active.':
     '"Normal" does not mean no risk: it is the terrain risk with no rain or warning to trigger it.',
   "VIGÍA no reemplaza las alertas oficiales del SENAMHI, INDECI ni de la municipalidad. En una emergencia llama al 115 (Defensa Civil), 116 (Bomberos) o 105 (Policía).":

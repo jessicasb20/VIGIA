@@ -90,21 +90,7 @@ def test_el_recorrido_empieza_en_el_punto_y_baja_hasta_el_rio():
 
 # ------------------------------ alerta y umbral de lluvia ------------------------------
 
-@pytest.fixture
-def datos(monkeypatch):
-    """Permite cambiar el pronóstico y el aviso de hoy sin tocar los archivos de data/."""
-    original, cambiados = h._leer, {}
-    pronostico = copy.deepcopy(original("pronostico.json"))
-    ahora = datetime.now(timezone.utc)
-    pronostico.update({"desde_utc": ahora.isoformat(), "hasta_utc": (ahora + timedelta(hours=48)).isoformat()})
-    pronostico["distrito"] = {"promedio_mm": 1.0, "maximo_mm": 2.0}
-    pronostico["alrededores_maximo_mm"] = 3.0
-    cambiados["pronostico.json"] = pronostico
-    cambiados["senamhi/aviso_hoy.json"] = {"vigente": False, "cubre_lurigancho": False, "fecha_consulta": "hoy",
-                                           "nivel": None, "fin": None, "fuente": "SENAMHI", "url": ""}
-    monkeypatch.setattr(h, "_leer", lambda nombre: cambiados.get(nombre, original(nombre)))
-    return cambiados
-
+# El ayudante "datos" (cambiar el pronóstico y el aviso de hoy sin tocar data/) está en pruebas/conftest.py
 
 def test_sin_detonante_la_alerta_es_normal(datos):
     a = h.alerta("Pedregal")

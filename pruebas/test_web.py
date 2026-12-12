@@ -1,5 +1,6 @@
 """Pruebas de la web: que las páginas y sus archivos se sirvan, que ningún texto se quede sin inglés y que
 los datos que piden "Hoy", la ficha del sector y "Cómo funciona la IA" salgan bien. No usan internet.
+(Los datos de "Mi zona" se prueban en test_mi_zona.py.)
 
 La web no tiene compilación ni pruebas en el navegador dentro de pytest: cómo se ve se revisa con Playwright
 (receta en CLAUDE.md). Aquí se prueba lo que se puede comprobar leyendo los archivos y llamando al API.
@@ -82,10 +83,10 @@ def textos_con_ingles() -> set:
 
 def test_ningun_texto_de_la_pagina_principal_se_queda_sin_ingles():
     con_ingles = textos_con_ingles()
-    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js")
+    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js", "zona.js")
               for texto in textos_usados(archivo) if texto and texto != "…" and texto not in con_ingles}
     assert not faltan, f"Agrega estos textos a web/textos-en.js (o al diccionario de web/reportar.js): {faltan}"
-    assert len(con_ingles) > 300                       # si baja mucho, la prueba dejó de leer los diccionarios
+    assert len(con_ingles) > 400                       # si baja mucho, la prueba dejó de leer los diccionarios
 
 
 def test_como_funciona_trae_cada_parrafo_en_los_dos_idiomas():
@@ -98,7 +99,7 @@ def test_como_funciona_trae_cada_parrafo_en_los_dos_idiomas():
 
 def test_los_textos_publicos_no_llaman_probabilidad_ni_porcentaje_al_indice():
     """Regla del proyecto: el riesgo es un índice relativo de 0 a 100, nunca un "%" ni una probabilidad."""
-    for archivo in ("inicio.js", "textos-en.js"):
+    for archivo in ("inicio.js", "zona.js", "textos-en.js"):
         codigo = (WEB / archivo).read_text(encoding="utf-8")
         assert not re.search(r"\$\{[^}]*riesgo[^}]*\}\s*%", codigo), archivo
         assert not re.search(r"(?i)probability of (a )?(debris|flood)", codigo.replace("not the probability", "")), archivo
@@ -109,10 +110,11 @@ def test_los_textos_publicos_no_llaman_probabilidad_ni_porcentaje_al_indice():
 def test_las_paginas_y_sus_archivos_se_sirven(cliente):
     inicio = cliente.get("/")
     assert inicio.status_code == 200 and 'id="panel-hoy"' in inicio.text and 'id="reportar-boton"' in inicio.text
-    for ruta in re.findall(r'<script src="(/static/[^"]+)"', inicio.text):
+    for ruta in re.findall(r'<(?:script src|link rel="stylesheet" href)="(/static/[^"]+)"', inicio.text):
         assert cliente.get(ruta).status_code == 200, ruta
-    assert {"/static/comun.js", "/static/textos-en.js", "/static/inicio.js", "/static/reportar.js"} <= set(
+    assert {"/static/comun.js", "/static/textos-en.js", "/static/inicio.js", "/static/reportar.js", "/static/zona.js"} <= set(
         re.findall(r'<script src="(/static/[^"]+)"', inicio.text))
+    assert '<link rel="stylesheet" href="/static/zona.css">' in inicio.text
     for ruta in ("/como-funciona", "/how-it-works"):
         pagina = cliente.get(ruta)
         assert pagina.status_code == 200 and "VIGÍA" in pagina.text and "/static/comun.js" in pagina.text
@@ -121,8 +123,22 @@ def test_las_paginas_y_sus_archivos_se_sirven(cliente):
 
 def test_la_pagina_principal_carga_los_textos_antes_que_el_codigo_que_los_usa(cliente):
     orden = [cliente.get("/").text.index(f"/static/{archivo}") for archivo in
-             ("comun.js", "textos-en.js", "inicio.js", "reportar.js")]
+             ("comun.js", "textos-en.js", "inicio.js", "reportar.js", "zona.js")]   # zona.js usa lo de los anteriores
     assert orden == sorted(orden)
+
+
+def test_la_pagina_tiene_las_tres_vistas_y_entra_por_mi_zona(cliente):
+    """Mi zona es la pantalla de entrada; el copiloto y el mapa son las otras dos vistas, cada una con su botón."""
+    pagina = cliente.get("/").text
+    for parte in ('id="vista-zona"', 'id="vista-copiloto"', 'id="mapa"', 'id="nav"'):
+        assert parte in pagina, parte
+    assert re.findall(r'<button type="button" data-vista="(\w+)"', pagina) == ["zona", "copiloto", "mapa"]
+    assert '|| "zona"' in pagina                        # sin #mapa ni #copiloto en el enlace, se entra por Mi zona
+    # Mi zona y sus botones no llaman a Gemini: solo piden /api/mi_zona y datos que ya están en data/
+    zona = (WEB / "zona.js").read_text(encoding="utf-8")
+    assert "/api/mi_zona" in zona and "/api/chat" not in zona
+    # El botón redondo del asistente ya no existe: el copiloto es una vista
+    assert 'id="chat-boton"' not in pagina and 'id="panel-chat"' in pagina
 
 
 # ------------------------------ datos de la instalación y código QR ------------------------------

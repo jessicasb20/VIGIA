@@ -1,0 +1,227 @@
+/* VIGÍA · las tres vistas (Mi zona, Copiloto y Mapa), la navegación entre ellas y la pantalla "Mi zona".
+
+   Se carga después del <style> de index.html: usa sus variables (--tinta-*, --agua, --n0 a --n3, --escala) y sus
+   clases comunes (.tarjeta, .rotulo, .boton, .nota, .dato, .pares, .peldanos, .dialogo…). Las mismas reglas de
+   diseño: un solo color de interfaz (el agua); los colores cálidos son solo datos (nivel, riesgo, aviso).
+
+   · La vista se elige con <body data-vista="zona | copiloto | mapa"> (lo cambia irA(), en index.html).
+   · El mapa está siempre debajo; "Mi zona" y "Copiloto" son hojas opacas que lo tapan (.vista).
+   · La navegación (#nav) va abajo en celular y a la izquierda, en columna, desde 761 px. */
+
+/* ── Rejilla de la página: barra arriba, la escena y la navegación ── */
+body { grid-template: "barra" auto "escena" minmax(0, 1fr) "nav" auto / minmax(0, 1fr); }
+#barra { grid-area:barra; }
+#escena { grid-area:escena; }
+#nav { grid-area:nav; position:relative; z-index:var(--z-barra); display:flex; gap:4px; padding:4px 8px calc(4px + env(safe-area-inset-bottom));
+       background:var(--tinta-1); border-top:1px solid var(--linea); zoom:var(--escala); }
+#nav button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; min-height:50px; padding:4px 6px;
+              border:0; border-radius:11px; background:none; color:var(--suave); font-size:11.5px; font-weight:600; line-height:1.15;
+              transition:background .15s, color .15s, transform .1s; }
+#nav button:hover { background:var(--tinta-3); color:var(--texto); }
+#nav button:active { transform:scale(.96); }
+#nav button[aria-current="page"] { background:var(--agua-fondo); color:var(--agua-fuerte); }
+#nav svg { width:22px; height:22px; flex:none; }
+#nav .nav-pie { display:none; }
+@media (min-width:761px) {
+  body { grid-template: "barra barra" auto "nav escena" minmax(0, 1fr) / auto minmax(0, 1fr); }
+  #nav { flex-direction:column; width:86px; padding:10px 8px; border-top:0; border-right:1px solid var(--linea); }
+  #nav button { flex:none; min-height:62px; font-size:12px; }
+  #nav .nav-pie { display:flex; margin-top:auto; min-height:56px; color:var(--tenue); font-size:11px; font-weight:500; text-align:center; text-decoration:none;
+                  flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:11px; transition:background .15s, color .15s; }
+  #nav .nav-pie:hover { background:var(--tinta-3); color:var(--texto); }
+  #nav .nav-pie svg { width:20px; height:20px; }
+}
+
+/* ── Vistas: hojas que tapan el mapa ── */
+.vista { position:absolute; inset:0; z-index:15; display:none; background:var(--tinta-0); }
+body[data-vista="zona"] #vista-zona { display:block; overflow-y:auto; overscroll-behavior:contain; }
+body[data-vista="copiloto"] #vista-copiloto { display:flex; flex-direction:column; align-items:center; }
+body:not([data-vista="mapa"]) #reportar-boton { display:none; }
+.vista-cuerpo { zoom:var(--escala); max-width:1120px; margin:0 auto; padding:14px 14px 30px; }
+@media (min-width:761px) { .vista-cuerpo { padding:20px 22px 40px; } }
+
+/* Franja de la simulación: la misma cinta amarilla rayada del cartel del mapa, arriba de la vista */
+.sim-franja { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 12px; width:100%;
+              padding:8px 14px 11px; text-align:center; text-wrap:balance; font-size:13px; font-weight:600; color:var(--sobre-simulacion); zoom:var(--escala);
+              background:repeating-linear-gradient(-45deg, var(--sobre-simulacion) 0 6px, transparent 6px 12px) bottom / 100% 3px no-repeat, var(--simulacion); }
+.sim-franja button { flex:none; min-height:28px; padding:0 11px; border:0; border-radius:7px; background:var(--sobre-simulacion); color:var(--simulacion);
+                     font-size:12.5px; font-weight:700; }
+
+/* ── Mi zona ── */
+.zona .hueso { height:120px; margin:0 0 12px; border-radius:14px; }
+.zona-cabeza { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:12px; }
+.zona-elegir { display:flex; align-items:center; gap:10px; min-width:0; max-width:100%; min-height:50px; padding:5px 14px 5px 12px; border:0; border-radius:13px;
+               background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea-2); text-align:left; transition:background .15s, box-shadow .15s; }
+.zona-elegir:hover { background:var(--tinta-3); box-shadow:inset 0 0 0 1px var(--agua); }
+.zona-elegir > svg { flex:none; width:21px; height:21px; color:var(--agua); }
+.zona-elegir > span { display:grid; min-width:0; }
+.zona-elegir b { font-size:18px; font-weight:700; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zona-elegir .giro { width:14px; height:14px; color:var(--tenue); transform:rotate(90deg); }
+.zona-cabeza .enlace { font-size:13px; }
+.zona-nota { margin:-4px 0 12px; }
+.zona-columnas { display:grid; gap:12px; }
+.zona-col { display:grid; gap:12px; min-width:0; align-content:start; }
+@media (min-width:980px) {
+  .zona-columnas { grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr); gap:16px; align-items:start; }
+  .zona-col { gap:16px; }
+}
+.zona .tarjeta { padding:14px 15px 15px; border-radius:14px; font-size:13.5px; }
+.zona .tarjeta > .rotulo { align-items:baseline; }
+.zona .tarjeta h3 { font-size:16px; }
+
+/* El semáforo: nivel de hoy (cuatro peldaños), la frase principal y el porqué en tres líneas */
+.semaforo { --c:var(--n0); padding:15px 16px 16px; border-radius:16px;
+            background:linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, var(--tinta-1)), var(--tinta-1) 150px);
+            box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--c) 62%, var(--linea)); }
+.semaforo-cuando { font-family:var(--mono); font-stretch:80%; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--suave); }
+.semaforo-nivel { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+.chip-nivel { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 15px 0 10px; border-radius:19px; background:var(--c); color:var(--tinta-0);
+              font-size:19px; font-weight:800; font-stretch:112%; letter-spacing:.04em; text-transform:uppercase; line-height:1; }
+.chip-nivel svg { width:21px; height:21px; stroke-width:2.2; }
+.semaforo-nivel small { font-size:12.5px; color:var(--suave); }
+.semaforo .peldanos { margin:12px 0 4px; }
+.semaforo .peldanos i { height:7px; border-radius:4px; }
+.semaforo .peldanos-nombres { margin-bottom:0; }
+.titular { margin:14px 0 5px; font-size:21px; font-weight:800; font-stretch:106%; line-height:1.2; text-wrap:balance; }
+.subtitular { margin:0 0 4px; font-size:13.5px; line-height:1.5; color:var(--suave); text-wrap:pretty; }
+.porque { list-style:none; margin:12px 0 0; padding:0; }
+.porque li { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:11px; padding:8px 0; border-top:1px solid var(--linea);
+             font-size:13.5px; line-height:1.45; color:var(--suave); }
+.porque li svg { width:20px; height:20px; margin-top:1px; color:var(--c, var(--tenue)); }
+.porque li b { font-weight:600; color:var(--texto); }
+.porque li.on { color:var(--texto); }
+.porque li.on svg { color:var(--aviso); }
+.porque li.viejo svg { color:var(--medio); }
+.semaforo-botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; padding-top:12px; border-top:1px solid var(--linea); }
+.semaforo-botones .oir { min-height:40px; margin:0; padding:0 14px; border-radius:10px; font-size:13.5px; }
+.semaforo-botones .oir svg { width:17px; height:17px; }
+
+/* La cadena: del índice del modelo al nivel de hoy y a las acciones */
+.cadena-pasos { display:grid; grid-template-columns:minmax(0, 1fr) 12px minmax(0, 1.12fr) 12px minmax(0, 1fr); align-items:stretch; gap:5px; }
+.cadena-paso { display:grid; align-content:start; gap:3px; min-width:0; padding:9px 9px 10px; border:0; border-radius:10px; background:var(--tinta-1);
+               box-shadow:inset 0 0 0 1px var(--linea); text-align:left; transition:background .15s, box-shadow .15s; }
+.cadena-paso:hover { background:var(--tinta-3); box-shadow:inset 0 0 0 1px var(--linea-2); }
+.cadena-paso small { font-size:10.5px; font-weight:600; font-stretch:80%; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); line-height:1.25; }
+.cadena-paso b { font-size:17px; font-weight:800; line-height:1.15; color:var(--c, var(--texto)); overflow-wrap:anywhere; }
+.cadena-paso b.dato { font-size:21px; font-weight:700; }
+.cadena-paso b.dato small { font-family:var(--mono); font-size:11.5px; font-weight:400; letter-spacing:0; text-transform:none; }
+.cadena-paso b.nivel { font-size:15px; font-stretch:106%; letter-spacing:.03em; text-transform:uppercase; }
+.cadena-paso span { font-size:11.5px; line-height:1.3; color:var(--suave); }
+.cadena-flecha { align-self:center; width:12px; height:12px; color:var(--tenue); }
+.cadena .enlace { display:inline-flex; align-items:center; min-height:32px; margin-top:8px; font-size:13px; }
+
+/* Qué hacer ahora: las primeras recomendaciones oficiales, para ir marcando */
+.hacer-momento { margin:0 0 4px !important; font-size:12.5px; color:var(--tenue) !important; }
+.accion { display:grid; grid-template-columns:24px minmax(0, 1fr); gap:11px; align-items:start; padding:10px 0; border-top:1px solid var(--linea);
+          font-size:14px; line-height:1.45; color:var(--texto); }
+.accion:first-of-type { border-top:0; }
+.accion input { appearance:none; width:22px; height:22px; margin:0; border-radius:7px; cursor:pointer; background:var(--tinta-1);
+                box-shadow:inset 0 0 0 1.5px var(--linea-2); transition:background .15s, box-shadow .15s; }
+.accion input:hover { box-shadow:inset 0 0 0 1.5px var(--agua); }
+.accion input:checked { box-shadow:none;
+  background:var(--agua) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306202b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.accion input:checked + span { color:var(--tenue); }
+.zona details { margin:8px 0; border-radius:10px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); }
+.zona summary { min-height:40px; padding:10px 12px; font-weight:600; line-height:1.35; cursor:pointer; color:var(--agua-fuerte); }
+.zona summary::marker { color:var(--agua); }
+.zona details h4 { margin:6px 12px 4px; font-size:12.5px; font-weight:600; color:var(--suave); }
+.zona details ul { margin:0; padding:0 14px 10px 30px; }
+.zona details li { margin-bottom:5px; }
+
+/* Próximas 48 horas: la lluvia frente al umbral (la raya del medio) y el aviso del SENAMHI */
+.barra-lluvia { position:relative; height:8px; margin:6px 0 5px; border-radius:4px; background:var(--tinta-3); }
+.barra-lluvia i { position:absolute; inset:0 auto 0 0; width:var(--v, 0%); min-width:3px; border-radius:4px; background:var(--agua); }
+.barra-lluvia.on i { background:var(--aviso); }
+.barra-lluvia::after { content:""; position:absolute; left:50%; top:-4px; bottom:-4px; width:2px; margin-left:-1px; border-radius:1px; background:var(--suave); }
+.barra-lluvia-pie { display:grid; grid-template-columns:1fr auto 1fr; font-family:var(--mono); font-stretch:80%; font-size:11px; color:var(--tenue); }
+.barra-lluvia-pie span:last-child { text-align:right; }
+.zona .pares { margin:4px 0 12px; }
+.zona .par.ancho { grid-column:1 / -1; }
+.zona .par[data-estado="viejo"] b { color:var(--medio); }
+
+/* Espacio abierto más cercano */
+.espacio { display:grid; grid-template-columns:44px minmax(0, 1fr); gap:12px; align-items:start; margin-bottom:10px; }
+.espacio-icono { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); color:var(--c); }
+.espacio-icono svg { width:24px; height:24px; }
+.espacio h3 { margin:0 0 2px; }
+.espacio p { margin:0; }
+.espacio .dato { color:var(--texto); }
+
+/* Avisos en el celular (Telegram): tarjeta con el tinte del agua */
+.zona .aviso-tg { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.38); }
+.zona .aviso-tg .telegram { grid-template-columns:92px minmax(0, 1fr); margin-bottom:0; }
+.zona .aviso-tg .qr { width:92px; height:92px; }
+@media (max-width:760px) { .zona .aviso-tg .telegram { display:block; } .zona .aviso-tg .qr { display:none; } }
+
+/* Reportes de vecinos */
+.vecinos-cuenta { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:15px; font-weight:700; line-height:1.3; color:var(--texto); }
+.vecinos-cuenta .cuenta { min-width:26px; height:26px; border-radius:13px; font-size:13px; }
+.vecinos-cuenta .cuenta.cero { background:var(--tinta-3); color:var(--suave); }
+.vecinos { list-style:none; margin:0 0 10px; padding:0 !important; }
+.vecinos li { padding:7px 0; border-top:1px solid var(--linea); line-height:1.45; }
+.vecinos .dato { font-size:12px; color:var(--tenue); }
+
+/* Teléfonos de emergencia, grandes para tocar */
+.telefonos { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:12px; }
+.telefonos a { display:flex; align-items:center; gap:10px; min-height:50px; padding:6px 12px; border-radius:11px; text-decoration:none; line-height:1.25;
+               background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave); font-size:12.5px;
+               transition:background .15s, color .15s; }
+.telefonos a b { flex:none; font-family:var(--mono); font-stretch:80%; font-size:18px; font-weight:700; color:var(--emergencia-texto); transition:color .15s; }
+.telefonos a:hover { background:var(--emergencia-fuerte); color:#fff; }
+.telefonos a:hover b { color:#fff; }
+.zona-pie { margin-top:16px; font-size:12px; line-height:1.5; color:var(--tenue); }
+.zona-pie details { background:none; box-shadow:none; margin:0 0 6px; }
+.zona-pie summary { min-height:32px; padding:6px 0; font-size:12.5px; color:var(--suave); }
+.zona-pie details ul { padding:0 0 6px 18px; }
+.zona-pie a { color:var(--agua-fuerte); text-underline-offset:2px; }
+.zona-pie p { margin:0 0 6px; text-wrap:pretty; }
+
+/* Sin zona elegida: la bienvenida con el buscador. El mismo buscador va en la ventana "Cambiar de zona" */
+.zona-vacia { max-width:520px; margin:6vh auto 0; }
+.zona-vacia > .isotipo { width:46px; height:46px; margin-bottom:14px; }
+.zona-vacia .titulo { font-size:26px; }
+.zona-vacia > .nota { font-size:14px; color:var(--suave); }
+.zona-buscador .buscar { display:flex; gap:8px; margin:12px 0 0; }
+.zona-buscador .buscar input { flex:1; min-width:0; height:46px; font-size:16px; }
+.zona-buscador .buscar .boton { min-height:46px; }
+.zona-buscador .opciones { max-height:min(46vh, 340px); overflow-y:auto; }
+.zona-buscador .opciones button { min-height:44px; }
+.zona-gps { display:inline-flex; align-items:center; gap:7px; min-height:44px; margin-top:6px; padding:0 2px; border:0; background:none;
+            color:var(--agua-fuerte); font-size:14px; font-weight:600; }
+.zona-gps svg { width:18px; height:18px; }
+.zona-gps:hover span { text-decoration:underline; text-underline-offset:2px; }
+.zona-buscador .nota:empty { display:none; }
+.zona-vacia .zona-pie { margin-top:22px; }
+
+/* Ventana "¿De dónde sale esto?": los tres pasos de la cadena, explicados */
+.origen { list-style:none; margin:0; padding:0; counter-reset:paso; }
+.origen > li { position:relative; padding:0 0 16px 40px; counter-increment:paso; }
+.origen > li::before { content:counter(paso); position:absolute; left:0; top:0; display:grid; place-items:center; width:28px; height:28px; border-radius:50%;
+                       background:var(--agua-fondo); color:var(--agua-fuerte); font-family:var(--mono); font-size:13px; font-weight:700; }
+.origen > li::after { content:""; position:absolute; left:13.5px; top:32px; bottom:4px; width:1px; background:var(--linea-2); }
+.origen > li:last-child::after { display:none; }
+.origen h3 { margin:3px 0 6px; font-size:15px; font-weight:700; line-height:1.3; }
+.origen p { color:var(--suave); }
+.origen .resultado { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:6px; margin:2px 0 0; padding:6px 10px; border-radius:8px; background:var(--tinta-2);
+                     box-shadow:inset 0 0 0 1px var(--linea); color:var(--texto); font-weight:600; }
+.origen .resultado b { color:var(--c, var(--texto)); }
+.origen ul { margin:0 0 8px; padding-left:18px; color:var(--suave); }
+
+/* ── Copiloto: el chat ocupa su vista entera, centrado ── */
+#vista-copiloto .chat { position:static; z-index:auto; flex:1; min-height:0; width:100%; max-width:calc(840px * var(--escala)); height:auto; padding-top:0;
+                        border-radius:0; box-shadow:none; opacity:1; transform:none; visibility:visible; pointer-events:auto; transition:none; }
+@media (min-width:761px) { #vista-copiloto .chat { box-shadow:-1px 0 0 var(--linea), 1px 0 0 var(--linea); } }
+#vista-copiloto .msg { max-width:min(90%, 640px); }
+.ver-mapa { display:inline-flex; align-items:center; }
+
+/* ── Mapa: sin el botón redondo del chat, "Reportar" queda en la esquina; en celular la navegación va debajo de las pestañas ── */
+#reportar-boton { right:16px; bottom:16px; }
+.maplibregl-ctrl-bottom-right { right:calc(160px * var(--escala)); max-width:calc(100% - var(--izq) - 414px * var(--escala)); }
+@media (max-width:760px) {
+  #tabs { padding-bottom:5px; }
+  #clave { bottom:66px; }
+  #reportar-boton { right:12px; bottom:68px; }
+  body.panel-abierto #reportar-boton { bottom:calc(min(50dvh, 460px) / var(--escala) + 66px); }
+  .maplibregl-ctrl-bottom-right { right:0; max-width:none; }
+  .dialogo .zona-buscador .opciones { max-height:38vh; }
+}

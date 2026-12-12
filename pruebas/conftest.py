@@ -1,6 +1,7 @@
 """Lo que vale para todas las pruebas."""
 import copy
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -28,3 +29,22 @@ def datos_del_dia_fijos(monkeypatch):
     de_verdad = herramientas._leer
     monkeypatch.setattr(herramientas, "_leer", lambda nombre: copy.deepcopy(DATOS_DEL_DIA[nombre])
                         if nombre in DATOS_DEL_DIA else de_verdad(nombre))
+
+
+@pytest.fixture
+def datos(monkeypatch):
+    """Permite cambiar el pronóstico y el aviso de hoy sin tocar los archivos de data/.
+
+    Deja un día tranquilo y con datos frescos: sin aviso del SENAMHI y con 2 mm de lluvia en el distrito.
+    """
+    original, cambiados = herramientas._leer, {}
+    pronostico = copy.deepcopy(original("pronostico.json"))
+    ahora = datetime.now(timezone.utc)
+    pronostico.update({"desde_utc": ahora.isoformat(), "hasta_utc": (ahora + timedelta(hours=48)).isoformat()})
+    pronostico["distrito"] = {"promedio_mm": 1.0, "maximo_mm": 2.0}
+    pronostico["alrededores_maximo_mm"] = 3.0
+    cambiados["pronostico.json"] = pronostico
+    cambiados["senamhi/aviso_hoy.json"] = {"vigente": False, "cubre_lurigancho": False, "fecha_consulta": "hoy",
+                                           "nivel": None, "fin": None, "fuente": "SENAMHI", "url": ""}
+    monkeypatch.setattr(herramientas, "_leer", lambda nombre: cambiados.get(nombre, original(nombre)))
+    return cambiados

@@ -165,6 +165,16 @@ def alerta(ubicacion: str, modo: str = "", fecha: str = ""):
     return herramientas.alerta(ubicacion, fecha_simulada(modo, fecha))
 
 
+@app.get("/api/mi_zona")
+def mi_zona(sector_id: str, modo: str = "", fecha: str = ""):
+    """Todo lo que muestra la pantalla "Mi zona" de un sector, en una sola respuesta: nivel de hoy, por qué,
+    las próximas 48 horas, qué hacer, el espacio abierto más cercano y los reportes de vecinos.
+
+    sector_id es el id del sector (S030); también vale su nombre o "latitud, longitud". No usa Gemini.
+    """
+    return herramientas.mi_zona(sector_id, fecha_simulada(modo, fecha))
+
+
 @app.get("/api/aguas_abajo")
 def aguas_abajo(ubicacion: str, recorrido: bool = False):
     """ubicacion = "latitud, longitud" o el nombre de una quebrada. Con recorrido=true trae la línea para el mapa."""

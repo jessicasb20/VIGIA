@@ -65,6 +65,9 @@ REPETICION_FECHA_INICIAL = "2023-03-13"   # el día que se muestra si se pide la
 
 AVISO_LEGAL = ("VIGÍA no reemplaza las alertas oficiales del SENAMHI, INDECI ni de la municipalidad. "
                "En una emergencia llama al 115 (Defensa Civil), 116 (Bomberos) o 105 (Policía).")
+# VIGÍA nunca dice "evacúa": no sabe si un huaico ya está bajando. Lo que sí dice es qué hacer si la persona lo ve.
+NOTA_SIN_ALARMAS = ("VIGÍA no emite alarmas: no sabe si un huaico ya está ocurriendo. Si ves o escuchas señales de "
+                    "huaico, aléjate del cauce hacia una zona alta y llama al 115, 116 o 105.")
 RIESGO_EXPLICACION = ("índice relativo de susceptibilidad del terreno (0-100), "
                       "no es la probabilidad de que ocurra un huaico")
 FUENTE_MODELO = ("Modelo de riesgo de VIGÍA: Random Forest entrenado en Amazon SageMaker con zonas de huaico del INGEMMET "
@@ -445,6 +448,10 @@ def pronostico_lluvia(ubicacion: str = "", fecha: str = "") -> dict:
     # Se compara el máximo dentro del distrito. El máximo en los alrededores no se usa para decidir:
     # incluye la sierra, donde llueve casi a diario, y pasaba del umbral la mayoría de los días.
     r["supera_umbral"] = None if r["desactualizado"] else r["mm_distrito_maximo"] >= UMBRAL_LLUVIA_MM
+    # Cómo se reparte esa lluvia en tramos de 12 horas (si el archivo los trae): sirve para mostrar cuándo se
+    # espera más. La alerta se decide con el total de 48 horas, no con un tramo.
+    if pr.get("tramos"):
+        r["tramos"] = pr["tramos"]
     if fecha:
         r.update({"repeticion": True, "fecha_simulada": fecha, "repeticion_nota": REPETICION_NOTA.format(fecha=fecha),
                   "que_es": dia["lluvias"]["que_es"]})
@@ -737,7 +744,137 @@ def alerta(ubicacion: str, fecha: str = "") -> dict:
         "datos_que_faltan": faltan,  # si falta alguno, el nivel "normal" no es seguro: hay que decirlo
         "riesgo": riesgo, "aviso": aviso, "lluvia": lluvia,
         "que_hacer": que_hacer(nivel, riesgo.get("peligro_principal") or "huaico"),
-        "nota": "VIGÍA no emite alarmas: no sabe si un huaico ya está ocurriendo. Si ves o escuchas señales de "
-                "huaico, evacúa y llama a emergencias.",
+        "nota": NOTA_SIN_ALARMAS,
+        "aviso_legal": AVISO_LEGAL,
+    }
+
+
+# ----------------------------------- Mi zona -----------------------------------
+# La pantalla principal de la web. Junta en una sola respuesta lo que antes se pedía por separado (alerta,
+# lluvia, qué hacer, espacio abierto y reportes) y deja a la vista la cadena que pide el reto:
+#     índice del modelo (terreno)  →  nivel de alerta de hoy  →  qué hacer
+# No llama a Gemini: todo sale de data/ y de la base de reportes, así que responde al instante y siempre.
+
+ACCIONES_EN_MI_ZONA = 3      # recomendaciones oficiales que se muestran primero (las demás, al desplegar)
+RUMBOS = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"]
+REGLA_DE_NIVELES = ("Sin aviso del SENAMHI que cuente ni lluvia fuerte prevista, el nivel es «normal». Con alguno de "
+                    "los dos, depende del terreno: "
+                    + ", ".join(f"riesgo {riesgo} → {nivel}" for riesgo, nivel in NIVEL_ALERTA_POR_RIESGO.items()) + ".")
+
+
+def _rumbo(lon1, lat1, lon2, lat2) -> str:
+    """Hacia dónde queda el segundo punto visto desde el primero: "norte", "noreste"..."""
+    angulo = math.degrees(math.atan2((lon2 - lon1) * M_POR_GRADO_LON, (lat2 - lat1) * M_POR_GRADO_LAT)) % 360
+    return RUMBOS[round(angulo / 45) % 8]
+
+
+def _estado_del_aviso(aviso: dict) -> str:
+    """En una palabra, qué pasa hoy con el aviso del SENAMHI (la web lo usa para elegir la frase y el color)."""
+    if not aviso.get("hay_dato"):
+        return "sin dato"
+    if aviso.get("desactualizado"):
+        return "sin actualizar"
+    if aviso.get("sube_la_alerta"):
+        return "sube la alerta"
+    return "no sube la alerta" if aviso.get("vigente_en_lurigancho") else "sin aviso"
+
+
+def _estado_de_la_lluvia(lluvia: dict) -> str:
+    if not lluvia.get("hay_dato"):
+        return "sin dato"
+    if lluvia.get("desactualizado"):
+        return "sin actualizar"
+    return "sube la alerta" if lluvia.get("supera_umbral") else "no sube la alerta"
+
+
+def _espacio_mas_cercano(sector_id: str) -> dict:
+    """El espacio abierto de riesgo bajo más cercano al centro del sector. Si ninguno cumple el criterio, se
+    da el menos expuesto y se dice que NO lo cumple (nunca se presenta como seguro)."""
+    lugares = punto_seguro(sector_id)
+    if not lugares.get("hay_dato"):
+        return {"hay_dato": False, "mensaje": lugares.get("mensaje")}
+    centro = next(g for p, g in _sectores() if p["id"] == sector_id).representative_point()
+    con_rumbo = lambda lugar: {**lugar, "rumbo": _rumbo(centro.x, centro.y, lugar["lon"], lugar["lat"])}
+    aptos = [con_rumbo(x) for x in lugares["puntos"]]
+    otros = [con_rumbo(x) for x in lugares.get("menos_expuestos", [])]
+    cercanos = aptos or otros
+    return {
+        "hay_dato": True, "cumple_el_criterio": bool(aptos),
+        "lugar": cercanos[0] if cercanos else None, "otros": cercanos[1:],
+        "distancias_desde": lugares["distancias_desde"], "mensaje": lugares.get("mensaje"),
+        "menos_expuestos_nota": lugares.get("menos_expuestos_nota"), "criterio": lugares.get("criterio"),
+        "advertencia": lugares["advertencia"], "fuente": lugares.get("fuente"), "hora_dato": lugares.get("hora_dato"),
+    }
+
+
+def _fuentes_de(*datos) -> list:
+    """Las fuentes de varios resultados, con su enlace y la hora del dato, sin repetir."""
+    lista = []
+    for dato in datos:
+        if not dato or not dato.get("fuente"):
+            continue
+        for nombre in dato["fuente"] if isinstance(dato["fuente"], list) else [dato["fuente"]]:
+            if all(f["fuente"] != nombre for f in lista):
+                lista.append({"fuente": nombre, "url": dato.get("url"), "hora_dato": dato.get("hora_dato")})
+    return lista
+
+
+def mi_zona(ubicacion: str, fecha: str = "", ahora=None) -> dict:
+    """Todo lo que muestra la pantalla "Mi zona" de un sector: nivel de hoy, por qué, lluvia y aviso de las
+    próximas 48 horas, qué hacer ahora, el espacio abierto más cercano y los reportes de vecinos.
+
+    "cadena" es el camino de la predicción a la recomendación, paso a paso. Con fecha (modo Repetición)
+    responde como en ese día de marzo de 2023.
+    """
+    a = alerta(ubicacion, fecha)
+    if not a.get("encontrado") or "nivel_alerta" not in a:
+        return a
+    riesgo, aviso, lluvia, guia = a["riesgo"], a["aviso"], a["lluvia"], a["que_hacer"]
+    nivel, peligro = a["nivel_alerta"], riesgo.get("peligro_principal") or "huaico"
+    # Las acciones son las primeras recomendaciones oficiales del momento que toca: no se escribe ninguna propia
+    acciones = guia["recomendaciones"][0]["pasos"][:ACCIONES_EN_MI_ZONA] if guia.get("hay_dato") else []
+    espacio = _espacio_mas_cercano(riesgo["id"])
+    vecinos = reportes_cercanos(riesgo["id"], fecha, ahora)
+    estado_aviso, estado_lluvia = _estado_del_aviso(aviso), _estado_de_la_lluvia(lluvia)
+    return {
+        **{k: a[k] for k in ("repeticion", "fecha_simulada", "repeticion_nota", "hubo_huaicos_en_el_distrito") if k in a},
+        "encontrado": True,
+        "sector": {"id": riesgo["id"], "nombre": riesgo["sector"], "poblacion": riesgo.get("poblacion"),
+                   "colegios": riesgo.get("colegios", 0), "centros_de_salud": riesgo.get("centros_de_salud", 0)},
+        "nivel_alerta": nivel, "numero_de_nivel": NIVELES_ALERTA.index(nivel) + 1, "niveles_posibles": NIVELES_ALERTA,
+        "hay_detonante": a["hay_detonante"], "razones": a["razones"], "datos_que_faltan": a["datos_que_faltan"],
+        "cadena": {
+            "indice": riesgo["indice"], "nivel_de_riesgo": riesgo["nivel"], "peligro": peligro,
+            "hay_detonante": a["hay_detonante"], "aviso": estado_aviso, "lluvia": estado_lluvia,
+            "nivel_alerta": nivel, "acciones": len(acciones),
+            "regla": REGLA_DE_NIVELES, "nivel_por_riesgo": NIVEL_ALERTA_POR_RIESGO,
+            # Desde qué aviso cuenta: hoy, el de quebradas desde el Nivel 3; en la Repetición, el de lluvia desde naranja
+            "aviso_cuenta_desde": "naranja" if fecha else f"Nivel {AVISO_NIVEL_MINIMO}",
+            "lluvia_cuenta_desde_mm": UMBRAL_LLUVIA_MM,
+        },
+        "riesgo": {k: riesgo.get(k) for k in ("nivel", "indice", "indice_explicacion", "peligro_principal",
+                                              "pct_zona_poblada_inundable", "factores", "fuente", "hora_dato")},
+        "aviso": {"estado": estado_aviso,
+                  # ¿El aviso, aunque no cuente para el distrito, pasa por el borde de este sector?
+                  "toca_el_borde_de_este_sector": riesgo["sector"] in (aviso.get("sectores_que_toca") or []),
+                  **{k: aviso.get(k) for k in ("hay_dato", "vigente_en_lurigancho", "sube_la_alerta", "nivel",
+                                               "desactualizado", "inicio", "fin", "nivel_en_el_borde",
+                                               "distritos_vecinos", "regla_de_alerta", "mensaje", "nota",
+                                               "fuente", "url", "hora_dato")}},
+        "lluvia": {"estado": estado_lluvia,
+                   **{k: lluvia.get(k) for k in ("hay_dato", "mm_sector", "mm_distrito_maximo", "umbral_mm",
+                                                 "supera_umbral", "desactualizado", "horas", "tramos",
+                                                 "cubre_hasta_utc", "limites", "mensaje", "fuente", "hora_dato")}},
+        "que_hacer": {**guia, "acciones": acciones},
+        "espacio_abierto": espacio,
+        "reportes": {"cantidad": len(vecinos.get("reportes", [])), "periodo": vecinos.get("periodo"),
+                     "el_mas_reciente_hace_minutos": min((r["hace_minutos"] for r in vecinos.get("reportes", [])),
+                                                         default=None),
+                     "reportes": vecinos.get("reportes", []), "nota": vecinos.get("nota"),
+                     "fuente": vecinos.get("fuente"), "hora_dato": vecinos.get("hora_dato")},
+        "telefonos": guia.get("telefonos", []),
+        "fuentes": _fuentes_de(riesgo, aviso, lluvia, guia, espacio, vecinos),
+        "nota": NOTA_SIN_ALARMAS,
+        "generado": (ahora or datetime.now(LIMA)).astimezone(LIMA).isoformat(timespec="minutes"),
         "aviso_legal": AVISO_LEGAL,
     }

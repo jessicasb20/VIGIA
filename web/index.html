@@ -23,8 +23,9 @@
      · Dos voces de letra: Archivo (texto; angosta y en mayúsculas en los rótulos, como en un plano)
        y Martian Mono (solo medidas: horas, milímetros, índices).
      · Todos los grises llevan el mismo tinte azul (--tinta-*). Nada de negro ni blanco puros.
-     · El asistente vive en el botón redondo de abajo a la derecha (#chat-boton).
-     · Quien entra empieza por la pestaña "Hoy" (¿dónde vives?) y llega a la ficha de su sector.
+     · Tres vistas (web/zona.css): "Mi zona" (la de entrada, web/zona.js), "Copiloto" (el asistente) y "Mapa".
+       El mapa está siempre debajo; las otras dos son hojas que lo tapan. Se cambia con irA("zona" | "copiloto" | "mapa").
+     · En el mapa, el panel de la izquierda trae "Hoy" (el distrito), los sectores con su ficha, los avisos y las capas.
      · Los textos están en español: el inglés sale de web/textos-en.js (ver web/comun.js). */
   :root {
     color-scheme: dark;
@@ -65,7 +66,7 @@
          -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
   body.panel-abierto { --izq:calc(400px * var(--escala)); }
   /* Tamaño de letra: todo lo que flota sobre el mapa crece junto (el mapa no, para no perder vista) */
-  #barra, #lateral, #clave, #cartel, .chat, #chat-boton, .chat-aviso, #reportar-boton, .dialogo, .maplibregl-popup-content { zoom:var(--escala); }
+  #barra, #lateral, #clave, #cartel, .chat, #reportar-boton, .dialogo, .maplibregl-popup-content { zoom:var(--escala); }
   button, input, select, textarea { font:inherit; color:inherit; }
   button, select, label { cursor:pointer; }
   :focus-visible { outline:2px solid var(--agua); outline-offset:2px; }
@@ -440,36 +441,15 @@
   .fila-ajuste b { display:block; font-weight:600; }
   .fila-ajuste .nota { display:block; margin:0; }
 
-  /* ── Reportar con foto: botón alargado a la izquierda del asistente (lo que hace está en web/reportar.js) ── */
-  #reportar-boton { position:absolute; z-index:var(--z-boton); right:88px; bottom:22px; display:flex; align-items:center; gap:9px; height:48px; padding:0 18px 0 14px;
+  /* ── Reportar con foto: botón alargado en la esquina del mapa (lo que hace está en web/reportar.js) ── */
+  #reportar-boton { position:absolute; z-index:var(--z-boton); right:16px; bottom:16px; display:flex; align-items:center; gap:9px; height:48px; padding:0 18px 0 14px;
                     border:0; border-radius:24px; background:var(--tinta-1); color:var(--texto); font-size:13.5px; font-weight:700; white-space:nowrap;
                     box-shadow:var(--aro), var(--sombra); transition:transform .2s var(--salida), background .15s; }
   #reportar-boton svg { width:21px; height:21px; color:var(--agua); }
   #reportar-boton:hover { transform:translateY(-2px); background:var(--tinta-3); }
   #reportar-boton:active { transform:scale(.96); }
 
-  /* ── Asistente: botón redondo que se abre como ventana de chat ── */
-  #chat-boton { position:absolute; z-index:var(--z-boton); right:16px; bottom:16px; width:60px; height:60px; border:0; border-radius:50%;
-                display:grid; place-items:center; background:var(--agua); color:var(--sobre-agua);
-                box-shadow:0 14px 30px -10px rgba(3,34,48,.95), 0 3px 8px rgba(1,6,10,.5);
-                transition:transform .2s var(--salida), background .2s, color .2s; }
-  #chat-boton:hover { transform:translateY(-2px); background:var(--agua-fuerte); }
-  #chat-boton:active { transform:scale(.94); }
-  #chat-boton svg { grid-area:1 / 1; width:27px; height:27px; transition:opacity .18s, transform .3s var(--salida); }
-  #chat-boton .ic-cerrar { opacity:0; transform:rotate(-70deg) scale(.6); }
-  body.chat-abierto #chat-boton { background:var(--tinta-2); color:var(--texto); box-shadow:var(--aro), var(--sombra); }
-  body.chat-abierto #chat-boton:hover { background:var(--tinta-3); }
-  body.chat-abierto #chat-boton .ic-chat { opacity:0; transform:rotate(70deg) scale(.6); }
-  body.chat-abierto #chat-boton .ic-cerrar { opacity:1; transform:none; }
-  /* Onda que sale del botón hasta que se abre el chat por primera vez */
-  #chat-boton.nuevo::before { content:""; position:absolute; inset:0; border-radius:50%; box-shadow:0 0 0 2px var(--agua); animation:onda 3.2s var(--salida) 1.2s infinite; }
-  @keyframes onda { 0% { opacity:.7; transform:scale(1); } 60%, 100% { opacity:0; transform:scale(1.55); } }
-  .chat-aviso { position:absolute; z-index:var(--z-boton); right:16px; bottom:88px; height:38px; padding:0 14px; border:0; border-radius:19px 19px 5px 19px;
-                background:var(--tinta-1); color:var(--texto); font-size:13px; font-weight:500; white-space:nowrap; box-shadow:var(--aro), var(--sombra);
-                transition:background .15s, transform .2s var(--salida); animation:asomar .6s var(--salida) .9s backwards; }
-  .chat-aviso:hover { background:var(--tinta-3); transform:translateY(-2px); }
-  @keyframes asomar { from { opacity:0; transform:translateY(10px); } }
-
+  /* ── Copiloto (el asistente): es una vista entera; web/zona.css lo acomoda dentro de #vista-copiloto ── */
   .chat { position:absolute; z-index:var(--z-chat); right:16px; bottom:92px; width:min(412px, calc(100% - 32px)); height:min(660px, calc(100% - 108px));
           display:flex; flex-direction:column; overflow:hidden; background:var(--tinta-1); border-radius:18px;
           box-shadow:var(--aro), 0 28px 70px -18px rgba(1,6,10,.92);
@@ -477,13 +457,9 @@
           transition:opacity .15s ease, transform .2s ease, visibility 0s .2s; }
   .chat.abierto { opacity:1; transform:none; visibility:visible; pointer-events:auto;
                   transition:opacity .2s ease, transform .34s var(--salida), visibility 0s; }
-  body.chat-abierto .maplibregl-ctrl-top-right { right:calc(436px * var(--escala)); }
   .chat-cabeza { display:flex; align-items:center; gap:11px; padding:12px 10px 12px 16px; border-bottom:1px solid var(--linea); }
   .chat-cabeza strong { display:block; font-size:14.5px; font-weight:700; line-height:1.25; }
   .chat-cabeza span { font-size:12px; color:var(--tenue); }
-  #chat-cerrar { margin-left:auto; display:grid; place-items:center; width:38px; height:38px; border:0; border-radius:10px; background:none; color:var(--suave); transition:background .15s, color .15s; }
-  #chat-cerrar:hover { background:var(--tinta-3); color:var(--texto); }
-  #chat-cerrar svg { width:20px; height:20px; }
   #mensajes { flex:1; overflow-y:auto; padding:16px 14px 6px; display:flex; flex-direction:column; gap:12px;
               background:radial-gradient(rgba(163,179,192,.075) 1px, transparent 1.3px) 0 0 / 18px 18px; }
   .msg { max-width:90%; padding:10px 13px; border-radius:14px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; animation:entrar .3s var(--salida); }
@@ -509,7 +485,7 @@
          background:var(--tinta-3); color:var(--suave); font-size:12.5px; font-weight:600; transition:background .15s, color .15s; }
   .oir:hover, .oir[aria-pressed="true"] { background:var(--agua-fondo); color:var(--agua-fuerte); }
   .oir svg { width:15px; height:15px; }
-  .ver-mapa { display:none; margin-top:10px; height:38px; padding:0 14px; border:0; border-radius:10px; background:var(--agua-fondo); color:var(--agua-fuerte); font-size:13px; font-weight:600; }
+  .ver-mapa { margin-top:10px; height:38px; padding:0 14px; border:0; border-radius:10px; background:var(--agua-fondo); color:var(--agua-fuerte); font-size:13px; font-weight:600; }
   .pensando { color:var(--suave); }
   .puntos { display:inline-flex; gap:3px; margin-left:6px; }
   .puntos i { width:4px; height:4px; border-radius:50%; background:var(--agua); animation:latir 1s ease-in-out infinite; }
@@ -532,7 +508,6 @@
   #chat-form button svg { width:19px; height:19px; stroke-width:2; }
   .chat-nota { margin:0; padding:0 16px 11px; font-size:11.5px; color:var(--tenue); line-height:1.4; }
   .chat-nota a { color:var(--suave); text-underline-offset:2px; }
-  .emergencia-chat { display:none; }
 
   /* ── Pantallas medianas: se acorta la barra ── */
   @media (max-width:1260px) { .sub { display:none; } }
@@ -561,25 +536,21 @@
     html:not([data-letra="normal"]) #barra { flex-wrap:wrap; row-gap:0; }
     html:not([data-letra="normal"]) #lecturas { order:3; flex-basis:100%; height:44px; border-top:1px solid var(--linea); }
     html:not([data-letra="normal"]) .lectura:first-child { border-left:0; }
-    html:not([data-letra="normal"]) body.panel-abierto #clave, html:not([data-letra="normal"]) body.panel-abierto .chat-aviso { display:none; }
+    html:not([data-letra="normal"]) body.panel-abierto #clave { display:none; }
   }
   /* Pantalla mediana con el panel abierto: al mapa le queda poco ancho. Los créditos suben junto a los botones de
-     acercar (abajo se amontonaban entre la clave y "Reportar"); hasta 1000 px "Reportar" queda solo con su icono y
-     la invitación del chat no sale. Con el chat abierto se quitan los botones de acercar (caerían sobre el panel) */
+     acercar (abajo se amontonaban entre la clave y "Reportar"); hasta 1000 px "Reportar" queda solo con su icono */
   @media (min-width:761px) and (max-width:1280px) {
     body.panel-abierto .maplibregl-ctrl-bottom-right { top:0; right:46px; bottom:auto; max-width:calc(100% - var(--izq) - 58px); }
-    body.chat-abierto .maplibregl-ctrl-top-right { display:none; }
     body.panel-abierto #cartel { right:calc(94px / var(--escala)); }     /* a su derecha: el botón "i" de los créditos y los de acercar */
   }
-  @media (min-width:1281px) { body.chat-abierto #cartel { right:486px; } }
   @media (min-width:761px) and (max-width:1000px) {
     body.panel-abierto #reportar-boton { padding:0 14px; }
     body.panel-abierto #reportar-boton span { display:none; }
     body.panel-abierto #clave { width:190px; }
-    body.panel-abierto .chat-aviso { display:none; }
   }
 
-  /* ── Celular: barra en dos filas, hoja de abajo con su barra de pestañas y chat a pantalla completa ── */
+  /* ── Celular: barra en dos filas y hoja de abajo con su barra de pestañas (la navegación va debajo: web/zona.css) ── */
   @media (max-width:760px) {
     body.panel-abierto { --izq:0px; }
     #barra { flex-wrap:wrap; gap:0; padding:0; padding-top:env(safe-area-inset-top); }
@@ -590,14 +561,14 @@
     .emergencia a { justify-content:center; min-width:48px; height:40px; padding:0 8px; }
     .emergencia a b { font-size:14px; }
     #lecturas { order:3; flex-basis:100%; height:48px; border-top:1px solid var(--linea); overflow-x:auto; scrollbar-width:none; }
-    .lectura { flex:none; padding:0 12px; }        /* si no caben (letra grande), la fila se desliza de lado */
+    .lectura { flex:none; padding:0 10px; }        /* si no caben (letra grande), la fila se desliza de lado */
     .lectura:first-child { border-left:0; }
-    #rep-dia { flex:0 1 auto; min-width:76px; margin:0 10px 0 auto; max-width:128px; height:40px; }
+    #rep-dia { flex:0 1 auto; min-width:76px; margin:0 8px 0 auto; max-width:128px; height:40px; }   /* en inglés "Today" entra justo */
     body.simulacion #lluvia-medidor { display:none; }
     #detalle { left:8px !important; right:8px; width:auto; max-height:60dvh; overflow-y:auto; }
     #cartel { top:8px; left:8px; right:44px; width:auto; max-width:none; font-size:12.5px; }   /* a la derecha queda el botón "i" de los créditos */
     .maplibregl-ctrl-top-right { display:none; }
-    .maplibregl-ctrl-bottom-right { top:0; right:0; bottom:auto; max-width:none; }   /* abajo están la clave y el botón del chat */
+    .maplibregl-ctrl-bottom-right { top:0; right:0; bottom:auto; max-width:none; }   /* abajo están la clave y "Reportar" */
     #clave { left:10px; bottom:calc(70px + env(safe-area-inset-bottom)); width:172px; padding:7px 10px 6px; }
     #clave b .largo { display:none; }
     #lateral { top:auto; left:0; right:0; bottom:0; width:auto; flex-direction:column-reverse; gap:0; }
@@ -613,11 +584,7 @@
     .buscar input { font-size:16px; }
     .segmentos button, .acciones .boton { min-height:46px; }
     .icono { width:42px; height:42px; }
-    #reportar-boton { right:78px; bottom:calc(74px + env(safe-area-inset-bottom)); padding:0 15px 0 12px; }
-    body.chat-abierto #reportar-boton { visibility:hidden; }
-    /* Con la hoja abierta, los dos botones suben al borde del mapa para no tapar lo que se lee en la hoja */
-    body.panel-abierto #reportar-boton { bottom:calc(min(50dvh, 460px) / var(--escala) + 72px + env(safe-area-inset-bottom)); }
-    body.panel-abierto #chat-boton { bottom:calc(min(50dvh, 460px) / var(--escala) + 68px + env(safe-area-inset-bottom)); }
+    #reportar-boton { padding:0 15px 0 12px; }      /* dónde va (y con la hoja abierta, más arriba): web/zona.css */
     /* Letra grande en celular: la marca queda en su icono y "Reportar" también, para que todo siga cabiendo */
     html:not([data-letra="normal"]) h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
     html:not([data-letra="normal"]) #reportar-boton { padding:0 14px; }
@@ -627,19 +594,8 @@
     .leyenda label { min-height:46px; }
     .fila { padding:11px 10px 12px; }
     #buscar, #pregunta { font-size:16px; }                         /* con menos de 16 px el iPhone acerca la pantalla al escribir */
-    #chat-boton { right:12px; bottom:calc(70px + env(safe-area-inset-bottom)); width:56px; height:56px; }
-    body.chat-abierto #chat-boton { visibility:hidden; }
-    .chat-aviso { right:12px; bottom:calc(146px + env(safe-area-inset-bottom)); }
-    body.panel-abierto .chat-aviso { display:none; }
-    .chat { position:fixed; z-index:40; inset:0; width:auto; height:auto; border-radius:0; box-shadow:none; transform-origin:bottom right;
-            padding-top:env(safe-area-inset-top); }
-    #chat-cerrar { width:44px; height:44px; }
     #chat-form button { width:42px; height:42px; }
     #sugerencias button { padding:9px 12px; }
-    .ver-mapa { display:inline-block; }
-    .emergencia-chat { display:flex; margin:0; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--linea); }
-    .emergencia-chat a { flex:1; height:44px; }
-    .emergencia-chat a span { display:inline; }
   }
   @media (prefers-reduced-motion:reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
@@ -648,8 +604,12 @@
   html[data-movimiento="poco"] *, html[data-movimiento="poco"] *::before, html[data-movimiento="poco"] *::after {
     animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 </style>
+<!-- Las vistas (Mi zona, Copiloto, Mapa), la navegación y la pantalla "Mi zona" -->
+<link rel="stylesheet" href="/static/zona.css">
 </head>
 <body>
+<!-- La vista se elige antes de pintar, para que no se vea primero el mapa y después "Mi zona" -->
+<script>document.body.dataset.vista = { "#mapa": "mapa", "#copiloto": "copiloto" }[location.hash] || "zona";</script>
 <header id="barra">
   <div class="marca">
     <svg class="isotipo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 16 26l10-14"/><circle cx="16" cy="6.5" r="2.9"/></svg>
@@ -800,35 +760,47 @@
     <span class="tramos"><span data-t>bajo</span><span data-t>medio</span><span data-t>alto</span></span>
   </div>
 
-  <section id="panel-chat" class="chat" aria-label="Asistente VIGÍA" data-t-attr="aria-label" inert>
-    <header class="chat-cabeza">
-      <svg class="isotipo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 16 26l10-14"/><circle cx="16" cy="6.5" r="2.9"/></svg>
-      <div><strong data-t>Asistente VIGÍA</strong><span data-t>Responde con datos y te muestra la fuente</span></div>
-      <button type="button" id="chat-cerrar" aria-label="Cerrar el asistente" data-t-attr="aria-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </header>
-    <div id="mensajes" aria-live="polite"></div>
-    <div id="sugerencias"></div>
-    <form id="chat-form">
-      <textarea id="pregunta" rows="2" maxlength="500" placeholder="Escribe tu barrio y tu pregunta…" aria-label="Tu pregunta" data-t-attr="placeholder aria-label"></textarea>
-      <button type="submit" aria-label="Enviar" title="Enviar" data-t-attr="aria-label title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-    </form>
-    <p class="chat-nota"><span data-t>No escribas tu nombre, teléfono ni dirección exacta. VIGÍA no reemplaza las alertas oficiales.</span>
-      <a href="/como-funciona" data-t>Cómo funciona la IA</a></p>
-    <nav class="emergencia emergencia-chat" aria-label="Teléfonos de emergencia" data-t-attr="aria-label">
-      <a href="tel:115"><b>115</b><span data-t>Defensa Civil</span></a>
-      <a href="tel:116"><b>116</b><span data-t>Bomberos</span></a>
-      <a href="tel:105"><b>105</b><span data-t>Policía</span></a>
-    </nav>
+  <!-- Mi zona: la pantalla con la que se entra. La llena web/zona.js con /api/mi_zona -->
+  <section id="vista-zona" class="vista" aria-label="Mi zona" data-t-attr="aria-label">
+    <div class="sim-franja" role="status" hidden><span></span><button type="button" data-t>Volver a hoy</button></div>
+    <div class="vista-cuerpo zona" id="zona"><div class="hueso"></div><div class="hueso"></div><div class="hueso"></div></div>
   </section>
-  <!-- Reportar con foto desde la web: lo que pasa al tocarlo está en web/reportar.js -->
+
+  <!-- Copiloto: el asistente, en su propia vista -->
+  <section id="vista-copiloto" class="vista">
+    <div class="sim-franja" role="status" hidden><span></span><button type="button" data-t>Volver a hoy</button></div>
+    <section id="panel-chat" class="chat" aria-label="Copiloto VIGÍA" data-t-attr="aria-label">
+      <header class="chat-cabeza">
+        <svg class="isotipo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 16 26l10-14"/><circle cx="16" cy="6.5" r="2.9"/></svg>
+        <div><strong data-t>Copiloto</strong><span data-t>Responde con el modelo y fuentes oficiales</span></div>
+      </header>
+      <div id="mensajes" aria-live="polite"></div>
+      <div id="sugerencias"></div>
+      <form id="chat-form">
+        <textarea id="pregunta" rows="2" maxlength="500" placeholder="Escribe tu barrio y tu pregunta…" aria-label="Tu pregunta" data-t-attr="placeholder aria-label"></textarea>
+        <button type="submit" aria-label="Enviar" title="Enviar" data-t-attr="aria-label title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </form>
+      <p class="chat-nota"><span data-t>No escribas tu nombre, teléfono ni dirección exacta. VIGÍA no reemplaza las alertas oficiales.</span>
+        <a href="/como-funciona" data-t>Cómo funciona la IA</a></p>
+    </section>
+  </section>
+
+  <!-- Reportar con foto desde la web: lo que pasa al tocarlo está en web/reportar.js. Se ve en el mapa; "Mi zona" lo llama -->
   <button type="button" id="reportar-boton" aria-haspopup="dialog" aria-label="Reportar un huaico o una inundación con una foto" data-t-attr="aria-label">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.3" r="3.2"/></svg><span data-t>Reportar</span></button>
-  <button type="button" id="chat-aviso" class="chat-aviso" data-t>¿En qué sector vives? Pregúntale a VIGÍA</button>
-  <button type="button" id="chat-boton" class="nuevo" aria-expanded="false" aria-controls="panel-chat" aria-label="Abrir el asistente VIGÍA" title="Asistente VIGÍA" data-t-attr="aria-label title">
-    <svg class="ic-chat" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3.5L8 20v-4a3 3 0 0 1-3-3z"/><path d="M9 8.5h6M9 11.5h3.5"/></svg>
-    <svg class="ic-cerrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-  </button>
 </main>
+
+<!-- Navegación entre las vistas: abajo en celular, a la izquierda en pantallas grandes -->
+<nav id="nav" aria-label="Secciones" data-t-attr="aria-label">
+  <button type="button" data-vista="zona">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg><span data-t>Mi zona</span></button>
+  <button type="button" data-vista="copiloto">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3.5L8 20v-4a3 3 0 0 1-3-3z"/><path d="M9 8.5h6M9 11.5h3.5"/></svg><span data-t>Copiloto</span></button>
+  <button type="button" data-vista="mapa">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5 9.5 4l5 2.5L20 4v13.5L14.5 20l-5-2.5L4 20z"/><path d="M9.5 4v13.5M14.5 6.5V20"/></svg><span data-t>Mapa</span></button>
+  <a class="nav-pie" href="/como-funciona">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/></svg><span data-t>Cómo funciona</span></a>
+</nav>
 
 <!-- Ajustes: idioma y accesibilidad. Se guardan solo en este navegador (web/comun.js); los botones los enciende web/inicio.js -->
 <dialog id="ajustes" class="dialogo" aria-labelledby="ajustes-titulo">
@@ -860,10 +832,10 @@
       <div class="segmentos"><button type="button" data-valor="auto" data-t>Como en mi equipo</button><button type="button" data-valor="poco" data-t>Menos movimiento</button></div>
     </fieldset>
     <div class="fila-ajuste">
-      <div><b data-t>Mi sector</b><span class="nota" id="ajustes-sector"></span></div>
+      <div><b data-t>Mi zona</b><span class="nota" id="ajustes-sector"></span></div>
       <button type="button" class="boton secundario" id="ajustes-olvidar" data-t>Olvidar</button>
     </div>
-    <p class="nota" id="ajustes-voz" data-t>Leer en voz alta: las respuestas del asistente y la ficha de cada sector tienen un botón «Escuchar».</p>
+    <p class="nota" id="ajustes-voz" data-t>Leer en voz alta: «Mi zona», las respuestas del copiloto y la ficha de cada sector tienen un botón «Escuchar».</p>
     <p class="nota" data-t>Estos ajustes se guardan solo en este navegador.</p>
   </div>
   <footer class="dialogo-pie">
@@ -1000,9 +972,9 @@ document.querySelectorAll("#tabs button[data-panel]").forEach(boton => boton.onc
   abrirPanel(boton.classList.contains("on") && ultimoPanel === boton.dataset.panel ? null : boton.dataset.panel));
 document.getElementById("panel-plegar").onclick = () => abrirPanel(lateral.dataset.abierto === "si" ? null : ultimoPanel);
 document.getElementById("panel-cerrar").onclick = () => abrirPanel(null);
-abrirPanel("panel-hoy");             // quien entra empieza por "¿Dónde vives?"
+abrirPanel(esCelular() ? null : "panel-hoy");   // en celular el mapa empieza despejado; en pantalla grande, con "Hoy"
 
-// Lo que tapan el panel (o la hoja de abajo) y el chat: el mapa encuadra en la parte que queda libre
+// Lo que tapa el panel (o la hoja de abajo): el mapa encuadra en la parte que queda libre
 function margen(base = 60) {
   const escena = document.getElementById("escena").getBoundingClientRect();
   if (esCelular()) base = Math.min(base, 36);
@@ -1011,8 +983,6 @@ function margen(base = 60) {
     const panel = document.getElementById("panel").getBoundingClientRect();
     if (esCelular()) m.bottom += escena.bottom - panel.top; else m.left += panel.right - escena.left;
   } else if (esCelular()) m.bottom += 64;
-  if (!esCelular() && document.body.classList.contains("chat-abierto"))
-    m.right += escena.right - document.getElementById("panel-chat").getBoundingClientRect().left;
   // Si casi no queda sitio, mejor poco margen que un encuadre que MapLibre no puede hacer
   if (m.left + m.right > escena.width - 140) m.left = m.right = 20;
   if (m.top + m.bottom > escena.height - 140) m.top = m.bottom = 20;
@@ -1350,7 +1320,7 @@ function pintarLista(feats) {
     ul.appendChild(li);
   }
   if (!feats.length) ul.innerHTML = `<li class="sin-filas">${t("Sin sectores. Corre los scripts de data/.")}</li>`;
-  else if (!visibles.length) ul.innerHTML = `<li class="sin-filas">${t("Ningún sector se llama «{texto}». Prueba con otro nombre o pregúntale al asistente por tu barrio.", { texto: esc(buscado) })}</li>`;
+  else if (!visibles.length) ul.innerHTML = `<li class="sin-filas">${t("Ningún sector se llama «{texto}». Prueba con otro nombre o pregúntale al copiloto por tu barrio.", { texto: esc(buscado) })}</li>`;
 }
 document.getElementById("buscar").oninput = () => pintarLista(todos);
 
@@ -1411,6 +1381,11 @@ function pintarLluvia() {
 function pintarAviso() {
   const el = document.getElementById("aviso"), cartel = document.getElementById("cartel");
   cartel.hidden = !fechaSim;
+  // La misma cinta amarilla va arriba de "Mi zona" y del copiloto, con un botón para volver a hoy
+  document.querySelectorAll(".sim-franja").forEach(franja => {
+    franja.hidden = !fechaSim;
+    franja.firstElementChild.textContent = fechaSim ? t("SIMULACIÓN · {fecha} · así habría respondido VIGÍA ese día. No es la situación actual.", { fecha: fechaCorta(fechaSim) }) : "";
+  });
   document.body.classList.toggle("simulacion", !!fechaSim);
   // El cartel de la simulación va arriba: los créditos del mapa se pliegan en su botón "i" para no quedar debajo
   if (fechaSim) document.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
@@ -1492,6 +1467,7 @@ fetch("/api/repeticion").then(r => r.json()).then(rep => {
     document.dispatchEvent(new Event("vigia:dia"));   // web/inicio.js vuelve a pintar "Hoy" y la ficha abierta
   };
   elegir.hidden = false;
+  document.querySelectorAll(".sim-franja button").forEach(boton => boton.onclick = () => { elegir.value = ""; elegir.onchange(); });
 }).catch(() => {});
 
 // Si el aviso o el pronóstico estaban viejos, el servidor los está bajando ahora (tarda unos 10 segundos):
@@ -1647,31 +1623,47 @@ addEventListener("vigia:ajustes", e => {
   if (e.detail.clave === "movimiento" && sinMovimiento()) { cancelAnimationFrame(fluyendo); fluyendo = 0; }
 });
 
-// ----- Asistente (chat) -----
-// Vive en el botón redondo de abajo a la derecha: al tocarlo se abre la ventana (pantalla completa en celular).
-// La conversación vive solo en esta página: al recargar se borra. Al servidor van los últimos mensajes.
-const chat = document.getElementById("panel-chat"), chatBoton = document.getElementById("chat-boton");
-function abrirChat(abrir) {
-  chat.classList.toggle("abierto", abrir);
-  chat.inert = !abrir;
-  document.body.classList.toggle("chat-abierto", abrir);
-  chatBoton.setAttribute("aria-expanded", abrir);
-  chatBoton.setAttribute("aria-label", abrir ? t("Cerrar el asistente") : t("Abrir el asistente VIGÍA"));
-  chatBoton.classList.remove("nuevo");                     // la onda y la invitación solo salen hasta la primera vez
-  document.getElementById("chat-aviso").hidden = true;
-  if (!abrir) return;
-  if (esCelular()) abrirPanel(null);
+// ----- Las tres vistas: Mi zona, Copiloto y Mapa -----
+// El mapa está siempre debajo; "Mi zona" y "Copiloto" son hojas que lo tapan (web/zona.css). La vista va en
+// <body data-vista> y en el enlace (#mapa, #copiloto; sin nada es "Mi zona"), así el botón Atrás del celular funciona.
+const VISTAS = ["zona", "copiloto", "mapa"];
+const vistaDelEnlace = () => VISTAS.find(v => location.hash === "#" + v) || "zona";
+function irA(vista, { historial = true } = {}) {
+  if (!VISTAS.includes(vista)) vista = "zona";
+  const antes = document.body.dataset.vista;
+  document.body.dataset.vista = vista;
+  // Lo que no se ve tampoco recibe el teclado ni el lector de pantalla
+  document.getElementById("vista-zona").inert = vista !== "zona";
+  document.getElementById("vista-copiloto").inert = vista !== "copiloto";
+  ["mapa", "lateral", "reportar-boton"].forEach(id => document.getElementById(id).inert = vista !== "mapa");
+  document.querySelectorAll("#nav [data-vista]").forEach(b => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
+  if (antes !== vista) {
+    VIGIA.callar();
+    abrirDetalle(false);
+    if (historial) {
+      const enlace = new URL(location.href);
+      if (vista !== "mapa") enlace.searchParams.delete("sector");      // ?sector=… es de la ficha abierta en el mapa
+      enlace.hash = vista === "zona" ? "" : vista;
+      history.pushState(null, "", enlace);
+    }
+  }
+  if (vista === "mapa") mapa.resize();
   // Con ratón se puede escribir de frente; en pantalla táctil no se abre el teclado sin que lo pidan
-  if (matchMedia("(pointer: fine)").matches) setTimeout(() => document.getElementById("pregunta").focus(), 120);
+  if (vista === "copiloto" && antes !== vista && matchMedia("(pointer: fine)").matches) setTimeout(() => document.getElementById("pregunta").focus(), 120);
+  document.dispatchEvent(new CustomEvent("vigia:vista", { detail: { vista } }));
 }
-chatBoton.onclick = () => abrirChat(!chat.classList.contains("abierto"));
-document.getElementById("chat-aviso").onclick = () => abrirChat(true);
-document.getElementById("chat-cerrar").onclick = () => { abrirChat(false); chatBoton.focus(); };
-document.addEventListener("keydown", e => {
-  if (e.key !== "Escape") return;
-  if (!detalle.hidden) abrirDetalle(false);
-  else if (chat.classList.contains("abierto")) { abrirChat(false); chatBoton.focus(); }
-});
+document.querySelectorAll("#nav [data-vista]").forEach(boton => boton.onclick = () => irA(boton.dataset.vista));
+addEventListener("popstate", () => irA(vistaDelEnlace(), { historial: false }));
+irA(vistaDelEnlace(), { historial: false });
+
+// ----- Copiloto (el asistente) -----
+// Es una de las tres vistas. La conversación vive solo en esta página: al recargar se borra. Al servidor van los
+// últimos mensajes. abrirChat se conserva porque lo llaman la ficha del sector y "Reportar".
+function abrirChat(abrir) {
+  if (abrir) irA("copiloto");
+  else if (document.body.dataset.vista === "copiloto") irA("mapa");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !detalle.hidden) abrirDetalle(false); });
 
 const conversacion = [];   // [{rol: "usuario" | "asistente", texto}]
 const PREGUNTAS_DE_EJEMPLO = [t("Vivo en Pedregal, ¿qué hago esta noche?"), t("¿Hay aviso del SENAMHI hoy?"),
@@ -1781,11 +1773,11 @@ async function preguntar(texto) {
       conversacion.push({ rol: "asistente", texto: r.texto });
       mostrarEnMapa(r.mapa);
       if (VIGIA.hayVoz) espera.appendChild(botonOir(() => r.texto));
-      // En celular el chat tapa el mapa: un botón lo cierra para ver lo que se acaba de marcar
+      // El copiloto tapa el mapa: un botón lleva a ver lo que se acaba de marcar
       if (hayAlgoEnElMapa(r.mapa)) {
         const ver = document.createElement("button");
         ver.type = "button"; ver.className = "ver-mapa"; ver.textContent = t("Ver en el mapa");
-        ver.onclick = () => abrirChat(false);
+        ver.onclick = () => { irA("mapa"); if (esCelular()) abrirPanel(null); };
         espera.appendChild(ver);
       }
     }
@@ -1824,9 +1816,11 @@ document.getElementById("pregunta").onkeydown = e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("chat-form").requestSubmit(); }
 };
 </script>
-<!-- Pestaña "Hoy", ficha del sector, ajustes y compartir -->
+<!-- Pestaña "Hoy" del mapa, ficha del sector, ajustes y compartir -->
 <script src="/static/inicio.js"></script>
 <!-- Reportar con foto y sesión de Google (se engancha al botón #reportar-boton) -->
 <script src="/static/reportar.js"></script>
+<!-- Mi zona: la pantalla de entrada -->
+<script src="/static/zona.js"></script>
 </body>
 </html>

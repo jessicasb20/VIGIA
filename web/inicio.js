@@ -1,14 +1,16 @@
-/* VIGÍA · lo que encuentra quien entra: la pestaña "Hoy", la ficha de cada sector, los ajustes y compartir.
+/* VIGÍA · el panel del mapa: la pestaña "Hoy" (el distrito), la ficha de cada sector, los ajustes y compartir.
+   (La pantalla con la que se entra es "Mi zona": web/zona.js.)
 
    Se carga DESPUÉS del script de index.html y usa lo suyo (mapa, todos, fechaSim, reportes, seleccionar, abrirPanel,
-   margen, cajaDe, colorRiesgo, colorNivel, textoRiesgo, resultadoReporte, botonOir, abrirChat, esc, ds, mm…) y lo
+   margen, cajaDe, colorRiesgo, colorNivel, textoRiesgo, resultadoReporte, botonOir, abrirChat, irA, esc, ds, mm…) y lo
    de comun.js (t, VIGIA). Los textos en inglés están en textos-en.js.
 
    · Hoy: "¿Dónde vives?" (nombre del barrio o ubicación del celular), cómo está hoy el distrito (/api/resumen),
      cuánto acierta el modelo (/api/modelo/resumen) y cómo recibir avisos por Telegram (/api/config y su código QR).
    · Ficha: abrirFicha(id) junta /api/alerta y /api/punto_seguro del sector. El enlace de la página queda con
-     ?sector=Nombre, así se puede compartir.
-   · "Mi sector" y los ajustes se guardan solo en este navegador (localStorage). Al servidor no va nada de eso.
+     ?sector=Nombre#mapa; el que se comparte va sin #mapa y abre "Mi zona" de ese sector.
+   · "Mi zona" (el sector de la estrella) y los ajustes se guardan solo en este navegador (localStorage). Al
+     servidor no va nada de eso. Al cambiarla se lanza el evento "vigia:zona".
    · El texto de "Qué hacer" es el oficial de gob.pe y se muestra tal cual, en español, en cualquier idioma. */
 
 const ICONO_TELEGRAM = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 5-17 6.5 5.5 2L10.5 19l3-3.5 4 3z"/><path d="m8.5 13.5 8-6"/></svg>`;
@@ -42,20 +44,20 @@ function avisar(texto) {
 let telegram = {};
 const pedirTelegram = fetch("/api/config").then(r => r.json()).then(c => { telegram = c; }).catch(() => {});
 
-// ----- "Mi sector": el que la persona marcó con la estrella. Se guarda solo en este navegador -----
+// ----- "Mi zona": el sector que la persona eligió en "Mi zona" o marcó con la estrella. Se guarda solo en este navegador -----
 const miSector = () => VIGIA.leer("vigia_mi_sector");
 function recordarSector(f) {            // f = el sector (o null para olvidarlo)
   VIGIA.guardar("vigia_mi_sector", f ? { id: f.properties.id, nombre: f.properties.nombre } : null);
-  pintarMiSector();
-  marcarFijado();
+  document.dispatchEvent(new Event("vigia:zona"));     // se repintan la tarjeta de "Hoy", la estrella y "Mi zona" (web/zona.js)
 }
+document.addEventListener("vigia:zona", () => { pintarMiSector(); marcarFijado(); });
 
 async function pintarMiSector() {
   const caja = document.getElementById("mi-sector"), mio = miSector(), dia = fechaSim;
   caja.hidden = !mio;
   if (!mio) return;
   const pintar = nivel => {
-    caja.innerHTML = `<div class="mi-sector"><span class="rotulo">${t("Mi sector")}</span>
+    caja.innerHTML = `<div class="mi-sector"><span class="rotulo">${t("Mi zona")}</span>
       <div><h3>${esc(mio.nombre)}</h3>
         ${nivel ? `<p class="estado" style="--c:${colorNivel(nivel)}">${dia ? t("Alerta el {fecha}:", { fecha: fechaCorta(dia) }) : t("Alerta hoy:")} ${esc(ds(nivel))}</p>` : ""}</div>
       <button type="button" class="boton secundario">${t("Ver la ficha")}</button></div>`;
@@ -212,7 +214,7 @@ async function pintarTelegram() {
     <ul>
       <li>${t("Suscribirte a tu sector: te llega un mensaje si sube su nivel de alerta.")}</li>
       <li>${t("Enviar una foto y tu ubicación si ves un huaico o una inundación: VIGÍA avisa a los suscriptores que están aguas abajo.")}</li>
-      <li>${t("Preguntar por tu barrio, igual que en el asistente de esta página.")}</li>
+      <li>${t("Preguntar por tu barrio, igual que al copiloto de esta página.")}</li>
     </ul>
     <a class="boton" href="${esc(telegram.telegram_enlace)}" target="_blank" rel="noopener">${ICONO_TELEGRAM}${t("Abrir en Telegram")}</a>`;
 }
@@ -221,6 +223,7 @@ async function pintarTelegram() {
 let fichaId = null;                      // el sector que muestra la ficha (aunque el panel esté en otra pestaña)
 
 // El enlace de la página con ?sector=Nombre (o sin él). No lleva el idioma: quien lo abra lo verá en el suyo.
+// Así, sin #mapa, es el que se comparte: abre "Mi zona" de ese sector. En la barra del navegador se le agrega #mapa.
 function enlaceDe(nombre) {
   const enlace = new URL(location.origin + location.pathname);
   if (nombre) enlace.searchParams.set("sector", nombre);
@@ -247,7 +250,7 @@ async function abrirFicha(id, { volar = true, nota = "" } = {}) {
   if (volar) document.querySelectorAll(".maplibregl-popup").forEach(g => g.remove());
   document.getElementById("ficha-nombre").textContent = f.properties.nombre;
   marcarFijado();
-  history.replaceState(null, "", enlaceDe(f.properties.nombre));
+  history.replaceState(null, "", enlaceDe(f.properties.nombre) + location.hash);
   cuerpo.innerHTML = `<div class="hueso"></div><div class="hueso"></div><div class="hueso"></div>`;
   cuerpo.scrollTop = 0;
   const [a, lugares] = await Promise.all([pedirAlerta(id),
@@ -262,7 +265,7 @@ async function abrirFicha(id, { volar = true, nota = "" } = {}) {
 function cerrarFicha() {
   fichaId = null;
   VIGIA.callar();
-  history.replaceState(null, "", enlaceDe(""));
+  history.replaceState(null, "", enlaceDe("") + location.hash);
 }
 
 // Lo que se lee en voz alta: lo principal de la ficha, en el idioma de la página
@@ -349,7 +352,7 @@ function pintarFicha(f, a, lugares, nota) {
                    : `<p>${t("No hay reportes en este sector.")}</p>`}
   </section>
   <section class="bloque acciones">
-    <button type="button" class="boton" id="ficha-preguntar">${ICONO_CHAT}${t("Preguntar al asistente por este sector")}</button>
+    <button type="button" class="boton" id="ficha-preguntar">${ICONO_CHAT}${t("Preguntar al copiloto por este sector")}</button>
     <button type="button" class="boton secundario" id="ficha-avisos" aria-expanded="false" aria-controls="ficha-telegram" hidden>${ICONO_TELEGRAM}${t("Recibir avisos de este sector en Telegram")}</button>
     <div id="ficha-telegram" hidden></div>
     <button type="button" class="boton secundario" id="ficha-reportar">${ICONO_CAMARA}${t("Reportar con una foto lo que está pasando")}</button>
@@ -398,7 +401,7 @@ document.getElementById("ficha-volver").onclick = () => { cerrarFicha(); abrirPa
 document.getElementById("ficha-fijar").onclick = () => {
   const mio = miSector(), fijado = mio && mio.id === fichaId;
   recordarSector(fijado ? null : sectorDe(fichaId));
-  avisar(fijado ? t("Ya no se recuerda este sector.") : t("Listo: este es tu sector. Lo verás al entrar, en «Hoy»."));
+  avisar(fijado ? t("Ya no se recuerda este sector.") : t("Listo: esta es tu zona. La verás al entrar, en «Mi zona»."));
 };
 document.getElementById("ficha-compartir").onclick = async () => {
   const f = sectorDe(fichaId);
@@ -418,7 +421,7 @@ function marcarAjustes() {
     grupo.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.valor === elegido));
   });
   const mio = miSector();
-  document.getElementById("ajustes-sector").textContent = mio ? mio.nombre : t("Ninguno. Se elige con la estrella, en la ficha de un sector.");
+  document.getElementById("ajustes-sector").textContent = mio ? mio.nombre : t("Ninguna. Se elige en «Mi zona» o con la estrella de la ficha de un sector.");
   document.getElementById("ajustes-olvidar").hidden = !mio;
 }
 ajustes.querySelectorAll("[data-ajuste] button").forEach(boton => boton.onclick = () => {
@@ -450,10 +453,11 @@ document.addEventListener("vigia:dia", () => {
 });
 document.addEventListener("vigia:avisos", pintarResumen);   // llegó un reporte o un aviso nuevo: cambia la cuenta de "Hoy"
 setInterval(() => { pintarResumen(); pintarMiSector(); }, 5 * 60 * 1000);
-// Un enlace con ?sector=Pedregal Alto abre de frente la ficha de ese sector (hay que esperar a que carguen)
+// Un enlace con ?sector=Pedregal Alto#mapa abre de frente la ficha de ese sector (hay que esperar a que carguen).
+// Sin #mapa, ese mismo sector se muestra en "Mi zona" (web/zona.js) y aquí no se abre nada.
 function abrirSectorDelEnlace() {
   const pedido = new URLSearchParams(location.search).get("sector");
-  if (!pedido) return;
+  if (!pedido || document.body.dataset.vista !== "mapa") return;
   const f = todos.find(f => f.properties.nombre === pedido || f.properties.id === pedido)
          || todos.find(f => sinTildes(f.properties.nombre) === sinTildes(pedido));
   if (f) abrirFicha(f.properties.id);
