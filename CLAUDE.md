@@ -12,7 +12,7 @@ Proyecto para el **Reto 1 · Copilotos inteligentes** (AWS): pide un modelo pred
 2. **Entorno idéntico en las dos PCs.** Usa solo `uv`:
    - Correr: `uv run python ...` / `uv run uvicorn app.main:app --reload`
    - Agregar librería: `uv add nombre` (nunca `pip install`, nunca editar `uv.lock` a mano).
-   - Pruebas: `uv run pytest` antes de cada push (297 pruebas, entre 15 y 30 s).
+   - Pruebas: `uv run pytest` antes de cada push (323 pruebas, entre 15 y 30 s).
    - Python fijado en 3.12 (`.python-version`). No lo cambies.
    - No subas `.venv/`. No cambies `.gitignore` para incluir `.env` o `.venv`.
 3. **Terminal:** Windows PowerShell. Da comandos para PowerShell, no para bash.
@@ -26,10 +26,12 @@ Jessica pregunta en lenguaje llano y no siempre conoce los comandos: darle los p
 
 ```
 PLAN-VIGIA-AWS.md  El plan de trabajo (único plan vigente)
-app/main.py        FastAPI: sirve web/index.html, /como-funciona (y /how-it-works), los archivos de web/ y la API (/api/mi_zona, /api/copiloto, /api/chat, /api/capas, /api/sectores, /api/aviso, /api/modelo, /api/resumen, /api/reglas, /api/config, /api/telegram/qr.svg y las herramientas)
+app/main.py        FastAPI: sirve web/index.html, /como-funciona (y /how-it-works), los archivos de web/ y la API (/api/mi_zona, /api/copiloto, /api/chat, /api/voz, /api/capas, /api/sectores, /api/aviso, /api/modelo, /api/resumen, /api/reglas, /api/config, /api/telegram/qr.svg y las herramientas)
 app/asistente.py   Asistente: responder(mensajes, fecha, zona). Gemini pide herramientas, este archivo las ejecuta y junta las fuentes y las tarjetas
 app/copiloto.py    Lo que el copiloto responde SIN Gemini: preguntas con botón según el nivel de la zona, tarjetas de cada respuesta y respaldo con datos si Gemini falla
 app/herramientas.py  Funciones que usa el asistente (ubicar, riesgo, aviso, lluvia, punto seguro, qué hacer, alerta, aguas abajo, reportes) y mi_zona, que las junta para la pantalla principal; solo leen data/
+app/voz.py         Voz con Amazon Polly: audio(texto, idioma, guardar) devuelve el MP3 y lo guarda en el bucket (audios/). Lo usa POST /api/voz
+app/red.py         direccion_de(request): la dirección IP que cuenta para los límites por persona (detrás de CloudFront, la que pone CloudFront)
 app/gemini.py      Llamada a Gemini con timeout, reintentos y modelos de respaldo: generar(contents, config). Úsala siempre
 app/vision.py      clasificar_foto(bytes): huaico / inundación / nada, gravedad, confianza (Gemini visión)
 app/db.py          SQLite (vigia.db, no va a git): suscriptores, reportes, avisos enviados, modo Repetición de cada chat
@@ -43,12 +45,12 @@ web/zona.css       Estilos de las tres vistas, la navegación, Mi zona y las tar
 web/copiloto.js    Copiloto: preguntas con botón (GET /api/copiloto, sin Gemini), tarjetas en cada respuesta, "Escuchar" y "Enviar a mi familia"
 web/inicio.js      Del mapa: panel "Hoy" (¿dónde vives?, resumen del distrito, cuánto acierta el modelo, Telegram con QR, mi zona), ficha del sector y ventana de ajustes
 web/reportar.js    Ventana "Reportar con foto" (sesión de Google, foto reducida a 1600 px, ubicación, resultado). Trae su propio diccionario en inglés
-web/comun.js       Lo común a las páginas: objeto VIGIA (t(), traducciones, deServidor, ajustes guardados, leer en voz alta)
+web/comun.js       Lo común a las páginas: objeto VIGIA (t(), traducciones, deServidor, ajustes guardados, leer en voz alta: VIGIA.decir pide el audio a /api/voz y, si falla, lee el navegador)
 web/textos-en.js   Diccionario en inglés de index.html, inicio.js, zona.js y copiloto.js
 web/como-funciona.html  Página "Cómo funciona la IA", bilingüe (pares <span lang="es"> / <span lang="en">); los números los lee de la API
-pruebas/           Pruebas automáticas: uv run pytest (297; no usan internet, Gemini, Telegram ni Google). test_mi_zona.py y test_copiloto.py son las del Bloque B. preguntas.csv: las 30 preguntas del asistente. datos/: copias fijas del aviso y el pronóstico
+pruebas/           Pruebas automáticas: uv run pytest (323; no usan internet, Gemini, Telegram, Google ni AWS). test_mi_zona.py y test_copiloto.py son las del Bloque B; test_voz.py usa un Polly y un bucket de mentira. preguntas.csv: las 30 preguntas del asistente. datos/: copias fijas del aviso y el pronóstico
 bot/bot.py         Bot de Telegram, python-telegram-bot en modo polling: preguntas, /suscribir, /riesgo, /baja, foto + ubicación, /repeticion, /hoy
-scripts/           Descarga de OSM, sectores, aviso del día (descargar_aviso.py), pruebas de Gemini/Earth Engine/asistente, verificar_entorno.py, arrancar_servidor.py (web + bot en el servidor), ee_sesion.py (Earth Engine con cuenta de servicio)
+scripts/           Descarga de OSM, sectores, aviso del día (descargar_aviso.py), pruebas de Gemini/Earth Engine/asistente, verificar_entorno.py, arrancar_servidor.py (web + bot en el servidor), desplegar.sh (enciende el contenedor en el servidor de AWS), ee_sesion.py (Earth Engine con cuenta de servicio)
 scripts/ee_grilla.py     Saca de Earth Engine data/grilla.csv (un punto cada 60 m con las variables del terreno) y agrega "inundable" a data/entrenamiento.csv
 notebooks/entrenar.ipynb El cuaderno de SageMaker, YA EJECUTADO (es la evidencia del entrenamiento): entrena, valida y predice la grilla
 scripts/aplicar_riesgo.py  Pasa a la app los resultados del cuaderno (data/sagemaker/): escribe sectores.geojson, modelo_metricas.json, riesgo.png y el índice de puntos_seguros.geojson
@@ -56,10 +58,9 @@ data/              GeoJSON (limite, barrios, colegios, salud, refugios, sectores
 data/sagemaker/    Los resultados tal como salieron de SageMaker: metricas.json, riesgo_sectores.json y riesgo_grilla.csv. No editar a mano
 data/ingemmet/     Peligros geológicos del INGEMMET: procesos (polígonos), inventario y zonas_criticas (puntos)
 Dockerfile         Imagen del servidor (python:3.12-slim + uv; arranca scripts/arrancar_servidor.py)
+docs/aws.md        Cómo está publicada en AWS y cómo se actualiza, se suben las claves, se ven los registros y se apaga
 .claude/settings.json   Permisos de Claude Code: bloquea leer/editar .env, pip install y git push --force
 ```
-
-Todavía no existen y los pide el plan: `scripts/desplegar.sh` y `docs/aws.md` (cómo desplegar).
 
 ## Convenciones
 
@@ -70,6 +71,9 @@ Todavía no existen y los pide el plan: `scripts/desplegar.sh` y `docs/aws.md` (
 - Cada respuesta del asistente cita fuente y hora del dato y aclara que no reemplaza alertas oficiales.
 - Nunca escribir "evacúa", ni prometer tiempos de llegada, ni decir que un lugar es seguro. VIGÍA nunca emite "alarma". El nivel va siempre escrito, no solo en color. El riesgo es un índice relativo de 0 a 100, nunca un "%".
 - Earth Engine calcula una vez y guarda GeoJSON en `data/`; la web y el bot solo leen esos archivos.
+- Voz: `app/voz.py` usa boto3 con el perfil `bootcamp` en las PCs (si existe) y con el rol de la instancia en el servidor. La sesión de `aws login` necesita `boto3[crt]` (por eso está así en `pyproject.toml`). Las pruebas no usan AWS: `pruebas/conftest.py` deja la voz sin clientes. Si se cambia `MAX_CARACTERES`, cambiar también `VOZ_MAX` en `web/comun.js` (lo vigila `test_voz.py`). El registro nunca lleva el texto leído. "Escuchar" llama a `VIGIA.decir(texto, alTerminar, { guardar })`; con `guardar: false` (respuestas a preguntas escritas) el audio no va al bucket.
+- AWS CLI desde Git Bash (lo que usa Claude): poner `MSYS_NO_PATHCONV=1`, o `/vigia/app` se convierte en una ruta de Windows; un archivo creado con `aws ... --output text > archivo` sale con finales de línea de Windows (la llave `.pem` dio "invalid format" hasta quitárselos).
+- `.env`: Claude tampoco puede leerlo a través de `python-dotenv` (el clasificador de permisos lo bloquea, y está bien así). Para saber si una variable está bien puesta se prueba la función que la usa.
 - Para ver la web sin que nadie mande capturas: con el servidor corriendo, un script de Playwright con el Edge instalado (`uv run --with playwright python script.py`, `p.chromium.launch(channel="msedge", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])`). La página entra por Mi zona: el mapa se ve en `/#mapa` y el copiloto en `/#copiloto`. El mapa es la variable global `mapa` (`page.evaluate("mapa.jumpTo(...)")`). Playwright no está en el proyecto a propósito. Ojo: después de dibujar un recorrido `mapa.loaded()` queda en falso (la línea se anima): esperar con `!mapa.isMoving()`. Para no gastar Gemini, responder `/api/chat` de mentira con `page.route`.
 - `uv run --with playwright ...` a veces falla al arrancar con "Acceso denegado (os error -2147024891)" o "El sistema no puede abrir el dispositivo o archivo especificado (os error -2147024786)": es pasajero (el entorno temporal recién creado); repetir el comando. Con Docker Desktop abierto salen errores `ERR_NETWORK_CHANGED` en los mosaicos del mapa: es la red de la PC, no la web.
 - Diseño de la web (las reglas están también en el comentario de arriba del CSS de `web/index.html`; el plan mantiene los colores y las letras):
@@ -104,8 +108,10 @@ Todavía no existen y los pide el plan: `scripts/desplegar.sh` y `docs/aws.md` (
 - Recursos de VIGÍA creados en AWS (12 dic, por Claude a pedido de Jessica):
   - Notebook de SageMaker `vigia-modelo` (`ml.t3.medium`, plataforma `notebook-al2023-v1`, disco 5 GB). Ahí corrió el cuaderno del modelo el 12 dic; quedó DETENIDO. Encendido gasta unos 0,05 USD por hora: detenerlo siempre al terminar (`aws sagemaker stop-notebook-instance --notebook-instance-name vigia-modelo --profile bootcamp --region us-east-2`). El cuaderno ejecutado quedó también dentro de la instancia (`/home/ec2-user/SageMaker/entrenar.ipynb`).
   - Rol `vigia-sagemaker` (el del notebook): lee y escribe solo en buckets `vigia-*` y escribe registros en CloudWatch. Probado contra el bucket.
-  - Bucket `vigia-6664` (es el valor de `VIGIA_BUCKET`): privado, cifrado (SSE-S3) y con una política que solo deja entrar por HTTPS. Sin versiones ni registro de accesos. Carpetas: `entrenamiento/`, `grilla/`, `modelo/` (`model.joblib`, `metricas.json`), `predicciones/`, `notebooks/` y `audios/` (vacía, para Polly).
-  - Todavía NO existen: el rol `vigia-ec2`, la instancia EC2, CloudFront ni las alarmas.
+  - Bucket `vigia-6664` (es el valor de `VIGIA_BUCKET`): privado, cifrado (SSE-S3) y con una política que solo deja entrar por HTTPS. Sin versiones ni registro de accesos. Carpetas: `entrenamiento/`, `grilla/`, `modelo/` (`model.joblib`, `metricas.json`), `predicciones/`, `notebooks/` y `audios/` (los MP3 de Polly, en `audios/<voz>/<hash>.mp3`).
+  - Publicación (12 dic, por Claude con la autorización de Jessica; el detalle y los comandos están en `docs/aws.md`): instancia EC2 `vigia-web` (`t3.small`, Ubuntu 24.04, disco cifrado de 20 GB, IMDSv2 obligatorio con salto 2, créditos de CPU en modo standard) con IP fija; rol y perfil de instancia `vigia-ec2` (Polly, `audios/` del bucket y escribir en `/vigia/app`; nada más); grupo de seguridad `vigia-sg` (80 solo desde la lista de CloudFront, 22 solo desde la IP de la PC de Jessica); par de claves `vigia-key` (el `.pem` está en `C:\Users\USUARIO\.ssh\`, fuera del repo); distribución de CloudFront `d1dojy03jfet5w.cloudfront.net` (sin caché, con `SecurityHeadersPolicy`); grupo de registros `/vigia/app` (7 días); alarma `vigia-servidor-caido` y tema `vigia-alarmas` (correo de Jessica, pendiente de confirmar). Cuesta unos 0,70 USD al día encendido.
+  - En el servidor: el repo está en `~/vigia`, las claves van en `~/vigia.env` (lo sube Jessica con `scp`; Claude no puede leer ni copiar `.env`) y la app se enciende con `bash scripts/desplegar.sh`. Actualizar: `git pull && docker build -t vigia . && bash scripts/desplegar.sh`. La IP del servidor no se escribe en el repo: se saca con `aws ec2 describe-addresses` (ver `docs/aws.md`).
+  - Todavía NO existen: DynamoDB (Comunidad) ni Cognito, que son opcionales.
   - En el proyecto hay además un bucket de la pila `CDKToolkit` (de unas clases de Jessica): no es de VIGÍA y no se toca.
 - Lo que sigue son las reglas oficiales del toolkit, tal como las publica AWS (en inglés). Si chocan con las reglas de arriba, mandan las de arriba.
 
@@ -192,10 +198,11 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 
 ## Estado (sáb 12 dic)
 
-- La app de partida está completa y probada: asistente con herramientas, bot de Telegram, "la quebrada avisa", web con mapa, reporte con foto desde la web, página "Cómo funciona la IA", ES / EN y ajustes de accesibilidad. `uv run pytest` = 297.
+- La app de partida está completa y probada: asistente con herramientas, bot de Telegram, "la quebrada avisa", web con mapa, reporte con foto desde la web, página "Cómo funciona la IA", ES / EN y ajustes de accesibilidad. `uv run pytest` = 323.
 - **Bloque B hecho (12 dic):** Mi zona es la pantalla de entrada (`/api/mi_zona`) y el copiloto tiene su pestaña, con preguntas con botón que no usan Gemini (`/api/copiloto`), tarjetas en cada respuesta, la zona elegida, respaldo con datos si Gemini falla y "Enviar a mi familia". Lo que no quedó como decía el plan está anotado en su sección 7 (el avance de los 5 pasos espera al Bloque C; las 48 horas muestran el total, no un detalle por horas).
 - **Bloque A hecho (12 dic):** el modelo se entrenó y validó en el notebook de SageMaker y la app ya muestra sus resultados. Falta solo que Jessica tome las capturas del cuaderno para el video (plan, sección 6, paso 7).
-- De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo`, su rol y el bucket (sección "AWS"). Lo que sigue del plan: los 5 pasos (Bloque C), el resto de la interfaz (D), Polly (E) y la publicación en AWS (F).
+- **Bloques E y F hechos (12 dic):** "Escuchar" usa Amazon Polly (`/api/voz`, con la voz del navegador de respaldo) y la app está publicada en https://d1dojy03jfet5w.cloudfront.net (sección "AWS" y `docs/aws.md`). En el servidor faltan las claves: sin ellas no hay pregunta escrita con Gemini, ni fotos, ni bot, y el pronóstico de lluvia es una copia de la PC de Jessica que vale hasta el lunes 14 a las 07:00 (falta la clave de Earth Engine, que tiene Eduardo). Lo pendiente está listado en la sección 11 del plan.
+- De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo`, el bucket y toda la publicación (sección "AWS"). Lo que sigue del plan: los 5 pasos (Bloque C) y el resto de la interfaz (D).
 - Git: el repositorio está subido a GitHub desde el 12 dic (rama `main`).
 
 ## Lo que conviene saber de lo que ya está construido
@@ -277,6 +284,6 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 
 ### Probado y no probado
 
-- PROBADO: las 297 pruebas; la web con Playwright y Edge en 761 a 1440 px y celular 390×844, en es / en, con cada ajuste de accesibilidad, hoy y simulación; Mi zona y el copiloto (preguntas con botón, tarjetas, sin Gemini, enviar a la familia) en celular, 820, 1280 y 1440 px, es / en, letra enorme, hoy y simulación, con `/api/chat` simulado; preguntas reales al asistente; el reporte web de punta a punta con Google, la foto y Telegram SIMULADOS; la imagen de Docker; el cuaderno del modelo corriendo completo en SageMaker (12 dic) y la página "Cómo funciona" con sus números, en es / en.
-- NO PROBADO: Mi zona y el copiloto en un celular de verdad; una pregunta escrita con Gemini de verdad desde la interfaz nueva (con la zona elegida y las tarjetas); el menú de compartir de "Enviar a mi familia" en un celular; sesión con una cuenta de Google de verdad y una foto enviada desde la web; "la quebrada avisa" con dos celulares; que Telegram deje mandar una ubicación elegida en el mapa; un celular de verdad, iPhone / Safari, lector de pantalla, conexiones lentas; `app/vision.py` con fotos propias; la app (web y bot) corriendo en AWS; `scripts/aplicar_riesgo.py --descargar` (los archivos se bajaron con la AWS CLI a mano; el script se corrió sin esa opción).
+- PROBADO: las 323 pruebas; la voz con Polly de verdad desde la PC y desde el servidor (audio guardado en el bucket, "Escuchar" y "Detener" en el navegador de prueba, en es / en, y la voz del navegador cuando Polly no responde); la web publicada por CloudFront a tamaño de celular (Mi zona, Escuchar, copiloto con botones, mapa; 0 errores), que el servidor no responde si no es por CloudFront y que el límite por persona aguanta direcciones inventadas; la web con Playwright y Edge en 761 a 1440 px y celular 390×844, en es / en, con cada ajuste de accesibilidad, hoy y simulación; Mi zona y el copiloto (preguntas con botón, tarjetas, sin Gemini, enviar a la familia) en celular, 820, 1280 y 1440 px, es / en, letra enorme, hoy y simulación, con `/api/chat` simulado; preguntas reales al asistente; el reporte web de punta a punta con Google, la foto y Telegram SIMULADOS; la imagen de Docker; el cuaderno del modelo corriendo completo en SageMaker (12 dic) y la página "Cómo funciona" con sus números, en es / en.
+- NO PROBADO: Mi zona y el copiloto en un celular de verdad; una pregunta escrita con Gemini de verdad desde la interfaz nueva (con la zona elegida y las tarjetas); el menú de compartir de "Enviar a mi familia" en un celular; sesión con una cuenta de Google de verdad y una foto enviada desde la web; "la quebrada avisa" con dos celulares; que Telegram deje mandar una ubicación elegida en el mapa; un celular de verdad, iPhone / Safari, lector de pantalla, conexiones lentas; `app/vision.py` con fotos propias; en AWS, todo lo que necesita las claves (pregunta escrita con Gemini, fotos, bot, pronóstico automático con Earth Engine) y la web publicada en un celular de verdad; el audio de Polly en un celular (iPhone sobre todo); que la alarma mande el correo; `scripts/aplicar_riesgo.py --descargar` (los archivos se bajaron con la AWS CLI a mano; el script se corrió sin esa opción).
 - Límites conocidos: la misma persona por Telegram y por la web cuenta como dos (podría llegar sola a "alerta comunitaria"); "Rayos de Sol" y las quebradas muy pequeñas no se pueden trazar con píxeles de 90 m.

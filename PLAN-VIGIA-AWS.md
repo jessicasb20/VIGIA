@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.4, sábado 12 dic. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.5, sábado 12 dic. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -163,15 +163,15 @@ Las líneas punteadas son los opcionales.
 
 ### 5.1 Discord y cuenta
 
-- [ ] Confirmar que los dos están en el **Reto 1** en el Discord.
+- [x] Confirmar que los dos están en el **Reto 1** en el Discord.
 - [x] **Instancia `vigia-modelo` creada** en "Bootcamp AWS" (12 dic), con el rol `vigia-sagemaker`. Quedó detenida.
 - [ ] **Detener la instancia `vigia-modelo`** cada vez que no se use: *Actions* → *Stop*. No borrarla. Encendida gasta unos 0,05 USD por hora.
 - [x] Bucket de práctica borrado (12 dic; estaba vacío). El bucket de la pila `CDKToolkit` se dejó: no es de VIGÍA y no gasta.
-- [ ] **Invitar a Eduardo a AWS:** settings.aws.com → *Team* → *Invite new team member* → su correo → marcar el proyecto → *Send invitation*. Tiene 14 días para aceptar.
+- [x] **Invitar a Eduardo a AWS:** settings.aws.com → *Team* → *Invite new team member* → su correo → marcar el proyecto → *Send invitation*. Tiene 14 días para aceptar.
   - Queda con acceso de administrador a los servicios del proyecto.
   - No puede invitar gente, ver la facturación ni cambiar límites de gasto.
   - Lo que él cree gasta los créditos de Jessica.
-- [ ] **Presupuesto:** Billing and Cost Management → *Budgets* → costo mensual de 25 USD con avisos al 50, 80 y 100 %. En opciones avanzadas, **desmarcar "Credits"**; si no, el gasto siempre sale en 0 y el aviso nunca llega.
+- [x] **Presupuesto:** Billing and Cost Management → *Budgets* → costo mensual de 25 USD con avisos al 50, 80 y 100 %. En opciones avanzadas, **desmarcar "Credits"**; si no, el gasto siempre sale en 0 y el aviso nunca llega.
 
 ### 5.2 Prueba de Polly (1 minuto)
 
@@ -452,6 +452,16 @@ Se mantienen los colores y las letras actuales. Pensar primero en el celular. Na
 
 ## 10. Bloque E · Voz con Polly (imprescindible 9)
 
+**Estado (12 dic): hecho.** `app/voz.py` y `POST /api/voz`, probados con Polly de verdad desde la PC y desde el servidor. Cómo quedó:
+
+- Voz `Lupe` en español y `Amy` (inglés británico) con la página en inglés.
+- El audio se guarda en `audios/<voz>/<hash del texto>.mp3`. El de la respuesta a una pregunta escrita no se guarda: no se repite y puede nombrar el lugar por el que alguien preguntó.
+- Topes para cuidar el gasto: 15 lecturas por minuto por persona, 6000 caracteres por lectura y 200 000 caracteres nuevos por día.
+- "Escuchar" está en Mi zona, en cada respuesta del copiloto y en la ficha de cada sector. Falta ponerlo en los 5 pasos cuando existan (Bloque C).
+- No probado: el audio en un celular de verdad. En iPhone un sonido solo arranca dentro de un toque; el código lo tiene previsto, pero nadie lo oyó todavía.
+
+Lo que pedía el plan:
+
 - Endpoint nuevo `/api/voz`: recibe un texto, pide el audio a Polly y lo devuelve en MP3.
 - Voz `Lupe`, español de EE. UU., con `Engine="standard"` (en Ohio no hay neuronales).
 - Cada audio se guarda en S3 (`audios/`) con el hash del texto, para no pedirlo dos veces.
@@ -472,6 +482,22 @@ Se mantienen los colores y las letras actuales. Pensar primero en el celular. Na
 ## 11. Bloque F · Publicación en AWS (imprescindible 10)
 
 Conviene publicar **el sábado**, aunque la interfaz no esté terminada. Después solo se actualiza.
+
+**Estado (12 dic): publicada en https://d1dojy03jfet5w.cloudfront.net.** La creó Claude desde la PC de Jessica, con su autorización. Cómo actualizar la app, subir las claves, ver los registros y apagar el servidor está en [`docs/aws.md`](docs/aws.md). Lo que NO quedó como dicen los pasos de abajo:
+
+- El puerto 80 nunca estuvo abierto a todo internet: se creó ya limitado a CloudFront.
+- El rol `vigia-ec2` tiene menos permisos que la política de 11.1: del bucket solo toca `audios/`, no tiene DynamoDB y no crea grupos de registros (el grupo `/vigia/app` se creó aparte).
+- Docker, la memoria de intercambio y la imagen se instalaron solos en el primer arranque de la instancia, no a mano.
+- Las claves no van con `--env-file`: van en `~/vigia.env`, que el contenedor lee como su `.env`. El comando está en `scripts/desplegar.sh`.
+- Se agregó: IMDSv2 obligatorio, disco cifrado, créditos de CPU en modo standard, las cabeceras de seguridad de CloudFront y el límite por persona con la dirección que pone CloudFront (`app/red.py`).
+
+**Falta, y lo hacen Jessica y Eduardo:**
+
+- [ ] Subir las claves al servidor (`docs/aws.md`, "Las claves del servidor"). Hasta entonces la web publicada no tiene pregunta escrita con Gemini, ni revisión de fotos, ni bot.
+- [ ] La clave de Earth Engine para el servidor (la tiene Eduardo). Hasta entonces el pronóstico de lluvia es una copia de la PC de Jessica que vale hasta el lunes 14 a las 07:00: hay que poner la clave o renovar la copia antes.
+- [ ] Confirmar la suscripción del correo de la alarma (llega un mensaje de AWS con un enlace).
+- [ ] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar.
+- [ ] Probar desde un celular con datos móviles.
 
 Con el toolkit conectado (sección 5.6), los pasos 11.1, 11.2, 11.4 y 11.5 se le pueden pedir al agente, uno por uno. Los valores son los mismos que aparecen aquí.
 
@@ -500,12 +526,12 @@ Si la consola ofrece crear el rol automáticamente, aceptarlo y agregarle esta p
 
 ### 11.2 Instancia EC2
 
-- [ ] Ubuntu Server 24.04, tipo **`t3.small`**, disco de 20 GB.
-- [ ] Par de claves `vigia-key` (se descarga un archivo `.pem`; guardarlo fuera del repo).
-- [ ] Rol: `vigia-ec2`.
-- [ ] En *Advanced details*: **Metadata response hop limit = 2**. Sin esto, el contenedor no puede usar el rol y Polly falla.
-- [ ] Grupo de seguridad `vigia-sg`: puerto 22 solo desde "My IP"; puerto 80 abierto por ahora (se cierra en 11.4).
-- [ ] Reservar una **Elastic IP** y asociarla a la instancia.
+- [x] Ubuntu Server 24.04, tipo **`t3.small`**, disco de 20 GB.
+- [x] Par de claves `vigia-key` (se descarga un archivo `.pem`; guardarlo fuera del repo).
+- [x] Rol: `vigia-ec2`.
+- [x] En *Advanced details*: **Metadata response hop limit = 2**. Sin esto, el contenedor no puede usar el rol y Polly falla.
+- [x] Grupo de seguridad `vigia-sg`: puerto 22 solo desde "My IP"; puerto 80 abierto por ahora (se cierra en 11.4).
+- [x] Reservar una **Elastic IP** y asociarla a la instancia.
 
 Si `t3.small` no arranca por cupo, probar `t3.micro`.
 
@@ -559,14 +585,14 @@ Tarda unos 10 minutos. La dirección queda como `https://dxxxxxxxx.cloudfront.ne
 
 Después:
 
-- [ ] En `vigia-sg`, cambiar el puerto 80 para que solo acepte la lista `com.amazonaws.global.cloudfront.origin-facing`.
+- [x] En `vigia-sg`, cambiar el puerto 80 para que solo acepte la lista `com.amazonaws.global.cloudfront.origin-facing`.
 - [ ] Agregar la dirección de CloudFront en "Orígenes autorizados de JavaScript" del identificador de Google (para el inicio de sesión al reportar).
 - [ ] Probar desde un celular con datos móviles: `/api/salud`, Mi zona, una pregunta al copiloto, "Escuchar" y el bot.
 
 ### 11.5 CloudWatch
 
-- [ ] Grupo de registros `/vigia/app`: retención de 7 días.
-- [ ] Alarma `StatusCheckFailed` de la instancia con aviso por correo (tema de SNS).
+- [x] Grupo de registros `/vigia/app`: retención de 7 días.
+- [x] Alarma `StatusCheckFailed` de la instancia con aviso por correo (tema de SNS). Falta confirmar la suscripción desde el correo.
 
 **Listo cuando:** el enlace abre con candado desde otro celular, Mi zona y el copiloto funcionan, el bot contesta y los registros se ven en CloudWatch.
 
@@ -624,6 +650,7 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 | **Sáb 12 · 22:00** | **Control:** el enlace público funciona, el riesgo sale de SageMaker y Mi zona muestra datos reales | |
 | **Nota del 12 dic** | El Bloque A completo (grilla, notebook de SageMaker y resultados en la app) quedó hecho en la madrugada del sábado desde la PC de Jessica. Las tareas de Eduardo de "Antes de empezar" (la grilla), sábado en la mañana (notebook) y la primera mitad de la tarde (resultados) ya no hacen falta: puede empezar por el rol, EC2 y CloudFront | Primero `git pull`: bajan `data/grilla.csv`, `data/sagemaker/` y el cuaderno |
 | **Nota del 12 dic (tarde)** | El Bloque B completo (Mi zona, la cadena, el copiloto con botones sin IA, las tarjetas, `/api/mi_zona` y el respaldo si Gemini falla) quedó hecho desde la PC de Jessica | De la noche del sábado solo le queda `/api/voz` con Polly (Bloque E), además del rol, EC2 y CloudFront. Primero `git pull` |
+| **Nota del 12 dic (tarde, 2)** | `/api/voz` con Polly (Bloque E) y la publicación en AWS (Bloque F: rol, EC2, CloudFront y CloudWatch) también quedaron hechos desde la PC de Jessica. El control de las 22:00 ya se cumple | Le queda pasar la clave de Earth Engine para el servidor (`docs/aws.md`) y hacer `git pull` antes de seguir |
 | **Dom 13 · mañana** | 5 pasos: estructura, avance guardado y plan familiar | Simulación guiada |
 | **Dom 13 · tarde** | 5 pasos: avisos y práctica de reporte. Bienvenida | Reporte guiado, mapa de 3 capas, página "Cómo funciona", CloudWatch, traducciones al inglés |
 | **Dom 13 · 18:00** | **Decisión:** qué opcionales entran (sección 12) | |

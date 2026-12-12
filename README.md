@@ -4,7 +4,7 @@
 
 Funciona para Lurigancho-Chosica (Lima, Perú), desde la web y desde Telegram.
 
-- **Demo en línea:** pendiente (se publica en AWS).
+- **Demo en línea:** https://d1dojy03jfet5w.cloudfront.net (publicada en AWS el 12 dic).
 - **Plan de trabajo:** [PLAN-VIGIA-AWS.md](PLAN-VIGIA-AWS.md).
 
 > VIGÍA es un prototipo. No reemplaza las alertas oficiales del SENAMHI, del INDECI ni de la municipalidad. Emergencias en el Perú: 115 (Defensa Civil), 116 (Bomberos), 105 (Policía).
@@ -53,6 +53,8 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 
 **El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice.
 
+**La voz.** El botón "Escuchar" de Mi zona, de cada respuesta del copiloto y de la ficha de un sector lee el texto con Amazon Polly (voz Lupe; con la página en inglés, Amy). El audio de cada texto se guarda en S3 para no pedirlo dos veces; el de la respuesta a una pregunta escrita no se guarda. Si Polly no responde, lee la voz del navegador.
+
 **La prueba con marzo de 2023.** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
 
 Capturas de pantalla: pendientes (se toman con la interfaz nueva).
@@ -75,8 +77,8 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | "Prepárate en 5 pasos" y plan familiar | **Pendiente** |
 | Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
 | Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
-| Lectura en voz alta con Amazon Polly | **Pendiente.** Hoy se usa la voz del navegador |
-| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Pendiente** |
+| Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
+| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto con botones, el mapa y la voz. La pregunta escrita con Gemini, el bot y el pronóstico automático esperan las claves en el servidor ([docs/aws.md](docs/aws.md)) |
 
 ## El modelo de riesgo
 
@@ -138,11 +140,11 @@ flowchart LR
 | Servicio de AWS | Para qué lo usa VIGÍA | Estado |
 |---|---|---|
 | Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Hecho (12 dic) |
-| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. Audios: pendiente |
-| Amazon EC2 | Corre el contenedor con la web y el bot | Pendiente |
-| Amazon CloudFront | Da HTTPS y la dirección pública | Pendiente |
-| Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Pendiente |
-| Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Pendiente |
+| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. La app guarda ahí los audios de Polly |
+| Amazon EC2 | Corre el contenedor con la web y el bot | Funciona (12 dic): `t3.small` con Ubuntu y Docker. El bot espera su token en el servidor |
+| Amazon CloudFront | Da HTTPS y la dirección pública | Funciona (12 dic). El servidor solo acepta visitas que llegan por CloudFront |
+| Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Funciona (12 dic), con el rol de la instancia y tope de gasto diario |
+| Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Funciona (12 dic): registros por 7 días y alarma con aviso por correo |
 | Amazon DynamoDB y Amazon Cognito | Comunidad y cuentas | Opcionales |
 
 **IA generativa: Gemini, como API externa.** Redacta las respuestas del asistente y clasifica las fotos. Amazon Bedrock no se usa porque no tenía cupo en la cuenta gratuita del proyecto.
@@ -176,30 +178,33 @@ copy .env.example .env        # llena tus claves (.env nunca se sube)
 uv run python scripts/verificar_entorno.py
 ```
 
-`.env.example` lista las variables: una clave de la API de Gemini (nivel gratuito), el token de un bot de Telegram y un proyecto de Google Earth Engine. De las variables de AWS, hoy solo se usa `VIGIA_BUCKET` (para bajar los resultados del modelo con `scripts/aplicar_riesgo.py --descargar`); las demás se usarán cuando la app se publique. Para correr la app no hace falta AWS: los resultados del modelo ya están en `data/`.
+`.env.example` lista las variables: una clave de la API de Gemini (nivel gratuito), el token de un bot de Telegram y un proyecto de Google Earth Engine. Las variables de AWS (`AWS_REGION`, `VIGIA_BUCKET`, `POLLY_VOZ`) sirven para la voz con Polly y para bajar los resultados del modelo con `scripts/aplicar_riesgo.py --descargar`. Para correr la app no hace falta AWS: los resultados del modelo ya están en `data/` y, sin sesión de AWS, "Escuchar" usa la voz del navegador.
 
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 297 pruebas, sin internet y sin claves
+uv run pytest                              # 323 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
 
 El aviso del SENAMHI y el pronóstico de lluvia se descargan solos al abrir la web o encender el bot, y se renuevan mientras la app corre. No están en git. Si una descarga falla, se conserva la copia anterior y cada respuesta la marca como desactualizada.
 
-**Cómo desplegarlo en AWS:** pendiente (`docs/aws.md`). Los pasos previstos están en la sección 11 del [plan](PLAN-VIGIA-AWS.md).
+**Cómo está desplegado en AWS y cómo se actualiza:** [docs/aws.md](docs/aws.md).
 
 ### Estructura
 
 ```
 app/        Backend en FastAPI: páginas y API, asistente, copiloto sin IA (preguntas con botón y tarjetas),
-            herramientas y reglas de alerta, llamadas a Gemini, clasificador de fotos, reglas de los avisos, base SQLite
+            herramientas y reglas de alerta, llamadas a Gemini, voz con Polly, clasificador de fotos,
+            reglas de los avisos, base SQLite
 web/        Web sin frameworks: Mi zona, copiloto, mapa con sus paneles, reporte con foto, "Cómo funciona la IA"
 bot/        Bot de Telegram
 notebooks/  El cuaderno de SageMaker que entrena el modelo, ya ejecutado
 scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pronóstico),
-            aplicar_riesgo.py (pasa a la app los resultados de SageMaker), verificaciones
+            aplicar_riesgo.py (pasa a la app los resultados de SageMaker), desplegar.sh (enciende la app
+            en el servidor), verificaciones
+docs/       aws.md: cómo está publicada en AWS y cómo se actualiza
 pruebas/    Pruebas automáticas (pytest) y las 30 preguntas de prueba del asistente
 data/       Capas GeoJSON, tablas del modelo, sus resultados (data/sagemaker/) y archivos de marzo de 2023
 ```

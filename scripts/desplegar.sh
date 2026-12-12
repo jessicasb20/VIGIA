@@ -25,6 +25,14 @@ docker run -d --name vigia --restart unless-stopped -p 80:8000 \
   --log-driver awslogs --log-opt awslogs-region=us-east-2 --log-opt awslogs-group=/vigia/app \
   vigia
 
+# Provisional: mientras el servidor no tenga la clave de Earth Engine no puede bajar el pronóstico de lluvia.
+# Si alguien dejó una copia en ~/pronostico.json (docs/aws.md), se usa esa. Con la clave puesta, se ignora.
+if [ -f "$HOME/pronostico.json" ] && ! grep -q '^EE_SERVICE_ACCOUNT_JSON=' "$CLAVES"; then
+  docker cp -q "$HOME/pronostico.json" vigia:/app/data/pronostico.json
+  docker exec -u root vigia chown vigia:vigia /app/data/pronostico.json
+  echo "Pronóstico de lluvia: se usa la copia de ~/pronostico.json (falta la clave de Earth Engine)."
+fi
+
 sleep 6
 if curl -fsS http://localhost/api/salud > /dev/null; then
   echo "VIGÍA está en marcha."
