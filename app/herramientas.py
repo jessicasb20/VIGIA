@@ -67,8 +67,8 @@ AVISO_LEGAL = ("VIGÍA no reemplaza las alertas oficiales del SENAMHI, INDECI ni
                "En una emergencia llama al 115 (Defensa Civil), 116 (Bomberos) o 105 (Policía).")
 RIESGO_EXPLICACION = ("índice relativo de susceptibilidad del terreno (0-100), "
                       "no es la probabilidad de que ocurra un huaico")
-FUENTE_MODELO = ("Modelo de riesgo de VIGÍA: Random Forest entrenado con zonas de huaico del INGEMMET y variables "
-                 "del terreno, más una regla fija de inundación junto al Rímac y al Huaycoloro")
+FUENTE_MODELO = ("Modelo de riesgo de VIGÍA: Random Forest entrenado en Amazon SageMaker con zonas de huaico del INGEMMET "
+                 "y variables del terreno, más una regla fija de inundación junto al Rímac y al Huaycoloro")
 TIPOS_LUGAR = {"park": "parque", "pitch": "losa deportiva", "stadium": "estadio", "sports_centre": "complejo deportivo",
                "playground": "juegos infantiles", "square": "plaza", "assembly_point": "punto de reunión",
                "shelter": "refugio"}

@@ -1,5 +1,12 @@
 """Día 3: entrena en Earth Engine el modelo de riesgo (Random Forest) y pinta los sectores.
 
+OJO (12 dic): el modelo que muestra la app YA NO sale de este script. Se entrena en el notebook de
+Amazon SageMaker (notebooks/entrenar.ipynb) y se pasa a la app con scripts/aplicar_riesgo.py. Este
+script queda como la versión anterior, hecha en Earth Engine, y porque de aquí se reutilizan la regla
+de inundación, los textos de los factores y los niveles. Si lo corres completo, pisa
+data/sectores.geojson, data/modelo_metricas.json y data/riesgo.png con el modelo de Earth Engine:
+después hay que volver a correr scripts/aplicar_riesgo.py.
+
 Qué hace:
   1. Lee data/entrenamiento.csv y quita los puntos repetidos (mismo píxel de 30 m).
   2. Validación cruzada ESPACIAL: bloques de ~2 km repartidos en 5 grupos. Se entrena con

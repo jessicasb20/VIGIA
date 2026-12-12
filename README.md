@@ -59,8 +59,8 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 
 | Parte | Estado |
 |---|---|
-| Modelo de riesgo y riesgo por sector | Funciona. Hoy está entrenado en Google Earth Engine |
-| Modelo entrenado y validado en Amazon SageMaker | **Pendiente.** La instancia de notebook ya existe |
+| Modelo de riesgo y riesgo por sector | Funciona |
+| Modelo entrenado y validado en Amazon SageMaker | Hecho (12 dic). Cuaderno ejecutado: [notebooks/entrenar.ipynb](notebooks/entrenar.ipynb) |
 | Alerta de 4 niveles con aviso del SENAMHI y lluvia prevista | Funciona |
 | Asistente con fuentes y hora de cada dato | Funciona |
 | Reporte con foto y avisos aguas abajo (web y Telegram) | Funciona. Falta la prueba con dos celulares |
@@ -82,26 +82,35 @@ El modelo ordena el terreno por susceptibilidad. No predice cuándo ocurrirá un
 
 - **Datos.** 2.327 puntos dentro del distrito: 840 positivos del INGEMMET (su inventario de peligros y las zonas de flujo de detritos e inundación que mapeó en 2022) y 1.487 negativos al azar, a más de 300 m de cualquier positivo.
 - **Variables.** Elevación y pendiente (SRTM), área de drenaje, altura sobre el cauce y distancia a la quebrada (MERIT Hydro), distancia al río (HydroSHEDS), lluvia de enero a marzo (CHIRPS) y agua superficial histórica (JRC).
-- **Algoritmo.** Random Forest de 200 árboles, con al menos 3 puntos por hoja y semilla fija.
+- **Algoritmo.** Random Forest de 200 árboles (`RandomForestClassifier` de scikit-learn), con al menos 3 puntos por hoja y semilla fija.
+- **Dónde se entrena.** En un notebook de Amazon SageMaker (instancia `ml.t3.medium`, región `us-east-2`). El cuaderno ya ejecutado, con sus resultados a la vista, es [notebooks/entrenar.ipynb](notebooks/entrenar.ipynb).
 - **Validación espacial.** Un modelo puede sacar buena nota solo por reconocer el barrio. Por eso el distrito se parte en bloques de 2 km repartidos en 5 grupos: el modelo se entrena con cuatro y se prueba con el quinto, que nunca vio.
 
-| Prueba | AUC (0,5 es azar; 1 es perfecto) |
+| Prueba (corrida del 12 dic en SageMaker) | AUC (0,5 es azar; 1 es perfecto) |
 |---|---|
-| Lo que muestra el mapa (modelo + regla de inundación), por bloques | **0,921 ± 0,016** |
-| Modelo solo, por bloques | 0,940 ± 0,020 |
-| Prueba difícil: peligro mapeado contra 300 lugares habitados sin peligro mapeado, modelo + regla | 0,829 ± 0,050 |
+| Lo que muestra el mapa (modelo + regla de inundación), por bloques | **0,929 ± 0,012** |
+| Modelo solo, por bloques | 0,945 ± 0,007 |
+| Prueba difícil: peligro mapeado contra 300 lugares habitados sin peligro mapeado, modelo + regla | 0,855 ± 0,029 |
 
-- **Regla de inundación.** El INGEMMET mapeó solo seis zonas de inundación, así que el modelo aprendió bien las quebradas y mal el desborde del río. Encima se aplica una regla fija: un punto a menos de 5 m sobre el cauce y a menos de 500 m de un cauce que drena más de 100 km² recibe al menos 0,8. Ese 0,8 lo eligió el equipo; no sale de los datos.
-- **De punto a sector.** El índice de un sector es el promedio donde vive gente. Con cortes en 30 y 60 quedan 4 sectores de riesgo bajo, 15 de riesgo medio y 25 de riesgo alto.
+- **Regla de inundación.** El INGEMMET mapeó solo seis zonas de inundación, así que el modelo aprende bien las quebradas y mal el desborde del río. Encima se aplica una regla fija: un punto a menos de 5 m sobre el cauce y a menos de 500 m de un cauce que drena más de 100 km² recibe al menos 0,8. Ese 0,8 lo eligió el equipo; no sale de los datos.
+- **De punto a sector.** El modelo predice un punto cada 60 m en todo el distrito (68.184 puntos). El índice de un sector es el promedio de sus puntos donde vive gente. Con cortes en 30 y 60 quedan 4 sectores de riesgo bajo, 16 de riesgo medio y 24 de riesgo alto.
 
 **Límites.**
 
 - El índice compara lugares del distrito entre sí. No es la probabilidad de que ocurra un huaico.
 - Los ejemplos son zonas mapeadas por geólogos, no eventos con fecha: dicen dónde, no cuándo.
 - Los negativos están lejos de los positivos, así que el modelo no vio casos difíciles en el borde de las zonas de peligro y sus notas son algo optimistas. Por eso se muestra la prueba difícil junto a la principal.
+- El índice de un sector sale de puntos cada 60 m. El sector con menos puntos donde vive gente tiene solo 5: ahí el índice es menos firme.
 - Los umbrales de la alerta (Nivel 3, 15 mm) y las reglas de los avisos entre vecinos son decisiones del equipo y no están calibrados con eventos reales.
 
-**En Amazon SageMaker (pendiente).** Los números de arriba son del modelo actual, entrenado en Google Earth Engine (`scripts/ee_modelo_riesgo.py`; resultados completos en `data/modelo_metricas.json`). El plan es volver a entrenarlo y validarlo en un notebook de SageMaker con los mismos datos, publicar las métricas nuevas sin retocar y guardar aquí el cuaderno ya ejecutado. Enlace al cuaderno: pendiente.
+**Cómo se entrena, paso a paso.**
+
+1. `scripts/ee_tabla_entrenamiento.py` y `scripts/ee_grilla.py` leen las variables del terreno en Google Earth Engine y dejan dos tablas: `data/entrenamiento.csv` (los puntos de ejemplo) y `data/grilla.csv` (un punto cada 60 m).
+2. Las dos tablas se suben al bucket de S3 del proyecto.
+3. El notebook de SageMaker ([notebooks/entrenar.ipynb](notebooks/entrenar.ipynb)) las lee de S3, compara cuatro versiones del modelo con la validación espacial, entrena la elegida, predice la grilla y guarda en S3 el modelo (`model.joblib`), las métricas y el riesgo de cada sector.
+4. `scripts/aplicar_riesgo.py` baja esos resultados (quedan en `data/sagemaker/`, tal como salieron) y los pasa a los archivos que lee la app: `data/sectores.geojson`, `data/modelo_metricas.json` y `data/riesgo.png`.
+
+La app no carga el archivo del modelo; solo lee los resultados. Los números se publican como salieron, sin retocar. La versión anterior del modelo se hizo en Earth Engine (`scripts/ee_modelo_riesgo.py`) con los mismos datos: el orden de los sectores casi no cambió (correlación de 0,98) y un solo sector cambió de nivel.
 
 ## Arquitectura
 
@@ -126,8 +135,8 @@ flowchart LR
 
 | Servicio de AWS | Para qué lo usa VIGÍA | Estado |
 |---|---|---|
-| Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Instancia creada; entrenamiento pendiente |
-| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Pendiente |
+| Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Hecho (12 dic) |
+| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. Audios: pendiente |
 | Amazon EC2 | Corre el contenedor con la web y el bot | Pendiente |
 | Amazon CloudFront | Da HTTPS y la dirección pública | Pendiente |
 | Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Pendiente |
@@ -165,7 +174,7 @@ copy .env.example .env        # llena tus claves (.env nunca se sube)
 uv run python scripts/verificar_entorno.py
 ```
 
-`.env.example` lista las variables: una clave de la API de Gemini (nivel gratuito), el token de un bot de Telegram y un proyecto de Google Earth Engine. Las variables de AWS se usarán cuando la app se publique.
+`.env.example` lista las variables: una clave de la API de Gemini (nivel gratuito), el token de un bot de Telegram y un proyecto de Google Earth Engine. De las variables de AWS, hoy solo se usa `VIGIA_BUCKET` (para bajar los resultados del modelo con `scripts/aplicar_riesgo.py --descargar`); las demás se usarán cuando la app se publique. Para correr la app no hace falta AWS: los resultados del modelo ya están en `data/`.
 
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
@@ -186,9 +195,11 @@ app/        Backend en FastAPI: páginas y API, asistente, herramientas y reglas
             llamadas a Gemini, clasificador de fotos, reglas de los avisos, base SQLite
 web/        Web sin frameworks: mapa, paneles, asistente, reporte con foto, "Cómo funciona la IA"
 bot/        Bot de Telegram
-scripts/    Descarga de datos, Earth Engine (modelo, quebradas, pronóstico), verificaciones
+notebooks/  El cuaderno de SageMaker que entrena el modelo, ya ejecutado
+scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pronóstico),
+            aplicar_riesgo.py (pasa a la app los resultados de SageMaker), verificaciones
 pruebas/    Pruebas automáticas (pytest) y las 30 preguntas de prueba del asistente
-data/       Capas GeoJSON, métricas del modelo y archivos de marzo de 2023
+data/       Capas GeoJSON, tablas del modelo, sus resultados (data/sagemaker/) y archivos de marzo de 2023
 ```
 
 ## Fuentes de datos y créditos
@@ -222,6 +233,7 @@ El modelo, las quebradas y las imágenes de satélite:
 
 IA, mensajería y tipografía:
 
+- Amazon SageMaker (notebook) y scikit-learn: entrenamiento y validación del modelo de riesgo.
 - API de Gemini (Google, nivel gratuito): redacta las respuestas del asistente y clasifica las fotos.
 - Google Identity Services: inicio de sesión para los reportes desde la web.
 - Telegram Bot API.

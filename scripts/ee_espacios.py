@@ -14,8 +14,14 @@ Ojo: no son puntos de evacuación oficiales. OpenStreetMap casi no tiene puntos 
 distrito, así que VIGÍA sugiere el espacio abierto apto más cercano y pide confirmarlo con la
 municipalidad. Tampoco se revisa si para llegar hay que cruzar una quebrada o el río.
 
-Correr desde la raíz del repo, después de scripts/ee_modelo_riesgo.py:
+Correr desde la raíz del repo:
     uv run python scripts/ee_espacios.py
+    uv run python scripts/aplicar_riesgo.py
+
+Ojo: este script lee el riesgo del modelo hecho en Earth Engine. El modelo que muestra la app se
+entrena en SageMaker, así que después hay que correr scripts/aplicar_riesgo.py, que vuelve a
+calcular el índice de cada lugar con ese modelo (lo demás, inundable y distancia a la quebrada,
+no cambia).
 """
 import json
 import os

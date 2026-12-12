@@ -262,11 +262,17 @@ def test_numeros_que_no_salen_de_los_datos(texto, raros):
     assert asistente.numeros_sin_respaldo(texto, DATOS) == raros
 
 
+def indice_de_quirio():
+    """El índice de La Esperanza (ahí cae Quirio) sale de los datos: cambia cada vez que se vuelve a entrenar el modelo."""
+    return asistente.herramientas.riesgo_sector("Quirio")["indice"]
+
+
 def test_un_numero_inventado_se_manda_a_corregir(falso_gemini):
     guion, pedidos = falso_gemini
-    guion += [[pide("riesgo_sector", ubicacion="Quirio")], "La Esperanza: índice 78 de 10100.", "La Esperanza: índice 78 de 100."]
+    n = indice_de_quirio()
+    guion += [[pide("riesgo_sector", ubicacion="Quirio")], f"La Esperanza: índice {n} de 10100.", f"La Esperanza: índice {n} de 100."]
     r = asistente.responder(pregunta("¿Qué riesgo tiene Quirio?"))
-    assert r["texto"] == "La Esperanza: índice 78 de 100."
+    assert r["texto"] == f"La Esperanza: índice {n} de 100."
     assert r["numeros_por_revisar"] == [] and r["numeros_corregidos"] == ["10100"]
     # La corrección se pide sin herramientas y nombrando el número
     assert "10100" in pedidos[2][0][-1].parts[0].text and pedidos[2][1].tool_config is not None
@@ -274,17 +280,19 @@ def test_un_numero_inventado_se_manda_a_corregir(falso_gemini):
 
 def test_si_la_correccion_no_mejora_queda_el_aviso(falso_gemini):
     guion, _ = falso_gemini
-    guion += [[pide("riesgo_sector", ubicacion="Quirio")], "Índice 78 de 10100.", "Índice 78 de 10100, sí."]
+    n = indice_de_quirio()
+    guion += [[pide("riesgo_sector", ubicacion="Quirio")], f"Índice {n} de 10100.", f"Índice {n} de 10100, sí."]
     r = asistente.responder(pregunta("¿Qué riesgo tiene Quirio?"))
-    assert r["ok"] and r["texto"] == "Índice 78 de 10100." and r["numeros_por_revisar"] == ["10100"]
+    assert r["ok"] and r["texto"] == f"Índice {n} de 10100." and r["numeros_por_revisar"] == ["10100"]
     assert r["numeros_corregidos"] == []
 
 
 def test_si_gemini_no_responde_a_la_correccion_queda_la_respuesta_con_aviso(falso_gemini):
     guion, _ = falso_gemini
-    guion += [[pide("riesgo_sector", ubicacion="Quirio")], "Índice 78 de 10100.", gemini.GeminiNoDisponible("503")]
+    n = indice_de_quirio()
+    guion += [[pide("riesgo_sector", ubicacion="Quirio")], f"Índice {n} de 10100.", gemini.GeminiNoDisponible("503")]
     r = asistente.responder(pregunta("¿Qué riesgo tiene Quirio?"))
-    assert r["ok"] and r["texto"] == "Índice 78 de 10100." and r["numeros_por_revisar"] == ["10100"]
+    assert r["ok"] and r["texto"] == f"Índice {n} de 10100." and r["numeros_por_revisar"] == ["10100"]
 
 
 def test_los_numeros_que_escribio_la_persona_valen(falso_gemini):

@@ -495,8 +495,8 @@
     <!-- ============ c. Cómo se hizo el modelo ============ -->
     <section id="modelo" aria-labelledby="t-modelo">
       <h2 id="t-modelo"><span lang="es">Cómo se hizo el modelo</span><span lang="en">How the model was built</span></h2>
-      <p lang="es">Es un <b>Random Forest</b> (bosque aleatorio): <span data-v="arboles">200</span> árboles de decisión que miran las características de cada punto del terreno y votan si se parece a los lugares con peligro mapeado. El índice es la parte de los árboles que vota «peligro», llevada a una escala de 0 a 100. Se calcula una sola vez en Google Earth Engine, en cuadros de <span data-v="pixel_m">30</span> m. La web y el bot solo leen el resultado.</p>
-      <p lang="en">It is a <b>Random Forest</b>: <span data-v="arboles">200</span> decision trees that look at the features of each spot of terrain and vote on whether it resembles the places with a mapped hazard. The index is the share of trees voting “hazard”, put on a 0 to 100 scale. It is computed once in Google Earth Engine, on <span data-v="pixel_m">30</span> m cells. The website and the bot only read the result.</p>
+      <p lang="es">Es un <b>Random Forest</b> (bosque aleatorio): <span data-v="arboles">200</span> árboles de decisión que miran las características de cada punto del terreno y estiman si se parece a los lugares con peligro mapeado. El índice es el promedio de lo que estiman los árboles, llevado a una escala de 0 a 100. El modelo se entrena y se prueba en un notebook de <b>Amazon SageMaker</b>, que también calcula el índice en un punto cada <span data-v="grilla_m">60</span> m de todo el distrito. Las características del terreno se leen antes en Google Earth Engine, en cuadros de <span data-v="pixel_m">30</span> m. La web y el bot solo leen el resultado. El cuaderno, con sus resultados a la vista, está publicado: <a href="https://github.com/jessicasb20/VIGIA/blob/main/notebooks/entrenar.ipynb" rel="noopener">notebooks/entrenar.ipynb</a>.</p>
+      <p lang="en">It is a <b>Random Forest</b>: <span data-v="arboles">200</span> decision trees that look at the features of each spot of terrain and estimate whether it resembles the places with a mapped hazard. The index is the average of the trees’ estimates, put on a 0 to 100 scale. The model is trained and tested in an <b>Amazon SageMaker</b> notebook, which also computes the index at one point every <span data-v="grilla_m">60</span> m across the district. The terrain features are read beforehand in Google Earth Engine, on <span data-v="pixel_m">30</span> m cells. The website and the bot only read the result. The notebook, with its results on show, is published: <a href="https://github.com/jessicasb20/VIGIA/blob/main/notebooks/entrenar.ipynb" rel="noopener">notebooks/entrenar.ipynb</a>.</p>
 
       <h3><span lang="es">De qué aprendió</span><span lang="en">What it learned from</span></h3>
       <p lang="es">De <span data-v="puntos">2327</span> puntos de ejemplo: <span data-v="pos_ingemmet">840</span> donde los geólogos del INGEMMET registraron o mapearon huaicos e inundaciones, y <span data-v="neg_azar">1487</span> puntos al azar a más de 300 m de cualquiera de ellos.</p>
@@ -510,8 +510,8 @@
           <span lang="en">Weight of each variable in the model (together they add up to 100%).</span>
         </figcaption>
       </figure>
-      <p lang="es">Dos advertencias. La lluvia pesa <span data-v="peso_lluvia">8,4</span>&nbsp;%, pero el dato viene en cuadros de unos 5 km: más que lluvia, puede estar marcando en qué parte del distrito está el punto. Y el agua vista por satélite no aporta nada.</p>
-      <p lang="en">Two caveats. Rain weighs <span data-v="peso_lluvia">8.4</span>%, but the data comes in cells of about 5 km: rather than rain, it may be marking which part of the district the point is in. And water seen by satellite adds nothing.</p>
+      <p lang="es">Dos advertencias. La lluvia pesa <span data-v="peso_lluvia">8,4</span>&nbsp;%, pero el dato viene en cuadros de unos 5 km: más que lluvia, puede estar marcando en qué parte del distrito está el punto. Y el agua vista por satélite casi no aporta.</p>
+      <p lang="en">Two caveats. Rain weighs <span data-v="peso_lluvia">8.4</span>%, but the data comes in cells of about 5 km: rather than rain, it may be marking which part of the district the point is in. And water seen by satellite adds almost nothing.</p>
 
       <h3><span lang="es">Por qué esta versión</span><span lang="en">Why this version</span></h3>
       <p lang="es">Probamos cuatro versiones y elegimos la más sencilla. Deja fuera los ejemplos detectados automáticamente por satélite, que resultaron poco confiables (ver <a href="#satelite">Qué vio el satélite</a>), y la variable de zona construida, que podía enseñarle al modelo dónde mapea el INGEMMET (donde vive gente) en vez de dónde hay peligro. El acierto no bajó.</p>
@@ -928,7 +928,8 @@
         <li>Los datos vienen en cuadros de 30 m o más: el modelo no ve muros, canales ni defensas ribereñas recientes.</li>
         <li>La zona inundable es una regla fija nuestra, con un valor que elegimos nosotros. No considera defensas ribereñas ni el caudal de cada crecida.</li>
         <li>La lluvia promedio (CHIRPS) viene en cuadros de unos 5 km y solo tiene 21 valores distintos en el distrito: puede estar marcando la ubicación más que la lluvia.</li>
-        <li>La variable de agua vista por satélite desde 1984 no aporta: casi no cambia entre los lugares de ejemplo.</li>
+        <li>La variable de agua vista por satélite desde 1984 casi no aporta: casi no cambia entre los lugares de ejemplo.</li>
+        <li>El índice de cada sector sale de un punto cada <span data-v="grilla_m">60</span> m, no de todo el terreno. El sector con menos puntos donde vive gente tiene solo <span data-v="min_puntos">5</span>: ahí el índice es menos firme.</li>
         <li>La población y la zona construida son estimaciones por satélite (GHSL 2020), no un censo.</li>
       </ul>
       <ul lang="en">
@@ -939,7 +940,8 @@
         <li>The data comes in cells of 30 m or more: the model does not see walls, channels or recent river defences.</li>
         <li>The flood-prone zone is a fixed rule of ours, with a value we chose ourselves. It does not account for river defences or the discharge of each flood.</li>
         <li>Average rain (CHIRPS) comes in cells of about 5 km and has only 21 distinct values in the district: it may be marking location rather than rain.</li>
-        <li>The variable for water seen by satellite since 1984 adds nothing: it barely changes across the example places.</li>
+        <li>The variable for water seen by satellite since 1984 adds almost nothing: it barely changes across the example places.</li>
+        <li>Each sector’s index comes from one point every <span data-v="grilla_m">60</span> m, not from all the terrain. The sector with the fewest points where people live has only <span data-v="min_puntos">5</span>: there the index is less reliable.</li>
         <li>Population and built-up area are satellite estimates (GHSL 2020), not a census.</li>
       </ul>
       <h3><span lang="es">De la alerta</span><span lang="en">Of the alert</span></h3>
@@ -1021,11 +1023,13 @@
         <li><span class="quien"><a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" rel="noopener">NOAA GFS</a><small><span lang="es">Dominio público</span><span lang="en">Public domain</span></small></span>
           <span class="uso"><span lang="es">Pronóstico de lluvia a 48 horas, de hoy y de marzo de 2023.</span><span lang="en">48-hour rain forecast, for today and for March 2023.</span></span></li>
         <li><span class="quien"><a href="https://earthengine.google.com" rel="noopener">Google Earth Engine</a><small><span lang="es">Uso no comercial</span><span lang="en">Non-commercial use</span></small></span>
-          <span class="uso"><span lang="es">Donde se calculan el modelo, el pronóstico y las imágenes. La web y el bot solo leen los archivos que deja.</span><span lang="en">Where the model, the forecast and the images are computed. The website and the bot only read the files it leaves.</span></span></li>
+          <span class="uso"><span lang="es">Donde se leen las variables del terreno y se calculan el pronóstico y las imágenes. La web y el bot solo leen los archivos que deja.</span><span lang="en">Where the terrain variables are read and the forecast and the images are computed. The website and the bot only read the files it leaves.</span></span></li>
       </ul>
 
       <h3><span lang="es">IA, mensajes y letras</span><span lang="en">AI, messaging and type</span></h3>
       <ul class="creditos">
+        <li><span class="quien"><a href="https://aws.amazon.com/sagemaker/" rel="noopener">Amazon SageMaker</a><small>AWS · notebook · scikit-learn</small></span>
+          <span class="uso"><span lang="es">Donde se entrena y se prueba el modelo de riesgo, y donde se calcula el índice de cada sector.</span><span lang="en">Where the risk model is trained and tested, and where each sector’s index is computed.</span></span></li>
         <li><span class="quien"><a href="https://ai.google.dev/gemini-api/docs" rel="noopener">Gemini</a><small>Google · <span lang="es">nivel gratuito</span><span lang="en">free tier</span></small></span>
           <span class="uso"><span lang="es">Redacta las respuestas del asistente y revisa las fotos de los reportes. Modelos de la última prueba: <span data-v="pruebas_modelos">gemini-3.5-flash-lite, gemini-3.6-flash</span>.</span><span lang="en">Writes the assistant’s answers and reviews the report photos. Models in the latest test: <span data-v="pruebas_modelos">gemini-3.5-flash-lite, gemini-3.6-flash</span>.</span></span></li>
         <li><span class="quien"><a href="https://telegram.org" rel="noopener">Telegram</a><small>Bot API</small></span>
@@ -1165,7 +1169,8 @@
       pct_inund: num(gente.pct_inundaciones_ingemmet_marcadas), pct_inund_solo: num(dificil.pct_inundaciones_ingemmet_marcadas),
       pct_sin: num(gente.pct_lugares_sin_peligro_mapeado_marcados), pct_sin_solo: num(dificil.pct_dificiles_marcados_riesgo),
       lugares_probados: gente.lugares_probados, bloque_km: num(m.bloque_km), grupos: m.grupos,
-      arboles: m.arboles, pixel_m: completo.modelo.pixel_m, puntos: m.puntos_de_ejemplo,
+      arboles: m.arboles, pixel_m: completo.modelo.pixel_m, grilla_m: completo.modelo.grilla_m,
+      min_puntos: completo.grilla.menos_puntos_en_un_sector, puntos: m.puntos_de_ejemplo,
       pos_ingemmet: fuentes["INGEMMET inventario"] + fuentes["INGEMMET zonas"], neg_azar: fuentes.aleatorio,
       peso_lluvia: num(m.importancia_variables.lluvia_ene_mar),
       inund_altura: num(inund.max_altura_m), inund_dist: inund.max_dist_m, inund_cuenca: inund.min_cuenca_km2,

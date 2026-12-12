@@ -156,7 +156,7 @@ def test_el_resumen_del_distrito_cuenta_cada_sector_una_sola_vez(cliente):
     for reparto in (r["por_nivel_de_alerta"], r["por_riesgo_del_terreno"]):
         assert sum(n["sectores"] for n in reparto.values()) == 44
         assert sum(n["personas"] for n in reparto.values()) == r["personas"] > 200_000
-    assert [r["por_riesgo_del_terreno"][n]["sectores"] for n in ("bajo", "medio", "alto")] == [4, 15, 25]
+    assert [r["por_riesgo_del_terreno"][n]["sectores"] for n in ("bajo", "medio", "alto")] == [4, 16, 24]
     assert list(r["por_nivel_de_alerta"]) == ["normal", "atención", "alerta", "alerta alta"]
     assert "no significa sin riesgo" in r["nota"] and "no reemplaza" in r["aviso_legal"].lower()
     assert "chat" not in str(r).lower()                 # es un resumen: no lleva nada de las personas
@@ -165,7 +165,7 @@ def test_el_resumen_del_distrito_cuenta_cada_sector_una_sola_vez(cliente):
 def test_el_resumen_en_la_repeticion_sube_el_13_de_marzo_y_no_el_18(cliente):
     dia_13 = cliente.get("/api/resumen?fecha=2023-03-13").json()
     assert dia_13["repeticion"] and dia_13["fecha_simulada"] == "2023-03-13" and dia_13["hay_detonante"]
-    assert [dia_13["por_nivel_de_alerta"][n]["sectores"] for n in ("normal", "atención", "alerta", "alerta alta")] == [0, 4, 15, 25]
+    assert [dia_13["por_nivel_de_alerta"][n]["sectores"] for n in ("normal", "atención", "alerta", "alerta alta")] == [0, 4, 16, 24]
     assert dia_13["hubo_huaicos_en_el_distrito"] and len(dia_13["razones"]) == 2
     assert "nivel Nivel" not in " ".join(dia_13["razones"])
     # El 18 de marzo hubo huaicos y VIGÍA no habría tenido detonante: se muestra tal cual
@@ -189,9 +189,11 @@ def test_las_reglas_salen_del_codigo_y_no_copiadas_a_mano(cliente):
 def test_el_resumen_del_modelo_trae_la_prueba_exigente_y_dice_que_no_es_probabilidad(cliente):
     m = cliente.get("/api/modelo/resumen").json()
     assert m["bloque_km"] == 2 and m["algoritmo"]
-    # Lo que se ve en el mapa (modelo + regla de inundación) y la prueba difícil, donde vive gente
-    assert m["en_el_mapa"]["auc"] == pytest.approx(0.921, abs=0.001) and m["modelo_solo"]["auc"] == pytest.approx(0.940, abs=0.001)
-    assert m["donde_vive_gente"]["auc"] == pytest.approx(0.829, abs=0.001) and m["donde_vive_gente"]["lugares_probados"] == 300
+    assert "SageMaker" in m["algoritmo"]                 # el modelo se entrena en el notebook de SageMaker
+    # Lo que se ve en el mapa (modelo + regla de inundación) y la prueba difícil, donde vive gente.
+    # Son los números de la corrida del 12 dic en SageMaker: si se vuelve a entrenar, se actualizan aquí.
+    assert m["en_el_mapa"]["auc"] == pytest.approx(0.9295, abs=0.001) and m["modelo_solo"]["auc"] == pytest.approx(0.945, abs=0.001)
+    assert m["donde_vive_gente"]["auc"] == pytest.approx(0.8545, abs=0.001) and m["donde_vive_gente"]["lugares_probados"] == 300
     # El modelo al azar da más alto que la validación por bloques: por eso se muestra la exigente
     assert m["al_azar"]["auc"] > m["en_el_mapa"]["auc"]
     assert 80 < m["donde_vive_gente"]["pct_huaicos_ingemmet_marcados"] < m["donde_vive_gente"]["pct_inundaciones_ingemmet_marcadas"] < 100

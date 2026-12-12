@@ -371,7 +371,7 @@ def modelo():
     """Métricas, importancia de variables y limitaciones del modelo (página "Cómo funciona la IA")."""
     ruta = DATA / "modelo_metricas.json"
     if not ruta.exists():
-        raise HTTPException(404, "Modelo aún no entrenado: corre scripts/ee_modelo_riesgo.py")
+        raise HTTPException(404, "Faltan los resultados del modelo: corre scripts/aplicar_riesgo.py")
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 

@@ -408,8 +408,8 @@ VIGIA.traducciones("en", {
   "punto de reunión": "assembly point",
   "refugio": "shelter",
   // Fuentes que cita el asistente
-  "Modelo de riesgo de VIGÍA: Random Forest entrenado con zonas de huaico del INGEMMET y variables del terreno, más una regla fija de inundación junto al Rímac y al Huaycoloro":
-    "VIGÍA risk model: Random Forest trained on INGEMMET debris-flow zones and terrain variables, plus a fixed flood rule along the Rímac and the Huaycoloro",
+  "Modelo de riesgo de VIGÍA: Random Forest entrenado en Amazon SageMaker con zonas de huaico del INGEMMET y variables del terreno, más una regla fija de inundación junto al Rímac y al Huaycoloro":
+    "VIGÍA risk model: Random Forest trained in Amazon SageMaker on INGEMMET debris-flow zones and terrain variables, plus a fixed flood rule along the Rímac and the Huaycoloro",
   "SENAMHI - Aviso de corto plazo ante posible activación de quebradas": "SENAMHI – Short-term warning of possible ravine activation",
   "SENAMHI, avisos meteorológicos de 2023": "SENAMHI, 2023 weather warnings",
   "NOAA GFS 0,25° (Google Earth Engine, NOAA/GFS0P25)": "NOAA GFS 0.25° (Google Earth Engine, NOAA/GFS0P25)",

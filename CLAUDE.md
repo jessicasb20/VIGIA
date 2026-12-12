@@ -45,13 +45,17 @@ web/como-funciona.html  Página "Cómo funciona la IA", bilingüe (pares <span l
 pruebas/           Pruebas automáticas: uv run pytest (241; no usan internet, Gemini, Telegram ni Google). preguntas.csv: las 30 preguntas del asistente. datos/: copias fijas del aviso y el pronóstico
 bot/bot.py         Bot de Telegram, python-telegram-bot en modo polling: preguntas, /suscribir, /riesgo, /baja, foto + ubicación, /repeticion, /hoy
 scripts/           Descarga de OSM, sectores, aviso del día (descargar_aviso.py), pruebas de Gemini/Earth Engine/asistente, verificar_entorno.py, arrancar_servidor.py (web + bot en el servidor), ee_sesion.py (Earth Engine con cuenta de servicio)
-data/              GeoJSON (limite, barrios, colegios, salud, refugios, sectores) y data/senamhi/aviso_hoy.json
+scripts/ee_grilla.py     Saca de Earth Engine data/grilla.csv (un punto cada 60 m con las variables del terreno) y agrega "inundable" a data/entrenamiento.csv
+notebooks/entrenar.ipynb El cuaderno de SageMaker, YA EJECUTADO (es la evidencia del entrenamiento): entrena, valida y predice la grilla
+scripts/aplicar_riesgo.py  Pasa a la app los resultados del cuaderno (data/sagemaker/): escribe sectores.geojson, modelo_metricas.json, riesgo.png y el índice de puntos_seguros.geojson
+data/              GeoJSON (limite, barrios, colegios, salud, refugios, sectores), tablas del modelo (entrenamiento.csv, grilla.csv) y data/senamhi/aviso_hoy.json
+data/sagemaker/    Los resultados tal como salieron de SageMaker: metricas.json, riesgo_sectores.json y riesgo_grilla.csv. No editar a mano
 data/ingemmet/     Peligros geológicos del INGEMMET: procesos (polígonos), inventario y zonas_criticas (puntos)
 Dockerfile         Imagen del servidor (python:3.12-slim + uv; arranca scripts/arrancar_servidor.py)
 .claude/settings.json   Permisos de Claude Code: bloquea leer/editar .env, pip install y git push --force
 ```
 
-Todavía no existen y los pide el plan: `notebooks/entrenar.ipynb` (el cuaderno de SageMaker ya ejecutado), `scripts/ee_grilla.py`, `scripts/aplicar_riesgo.py`, `scripts/desplegar.sh` y `docs/aws.md` (cómo desplegar).
+Todavía no existen y los pide el plan: `scripts/desplegar.sh` y `docs/aws.md` (cómo desplegar).
 
 ## Convenciones
 
@@ -92,9 +96,10 @@ Todavía no existen y los pide el plan: `notebooks/entrenar.ipynb` (el cuaderno 
 - Los comandos del propio toolkit (`aws configure agent-toolkit`, `aws agent-toolkit ...`) van con `--region us-east-1`: ese servicio solo existe ahí. No es una excepción para crear recursos. En Windows fallan con un error "charmap" si antes no se pone `$env:PYTHONUTF8 = '1'`.
 - Bedrock no se usa (sin cupo en la cuenta; es opcional en el reto). La IA generativa es Gemini, como API externa, y se dice abiertamente.
 - Recursos de VIGÍA creados en AWS (12 dic, por Claude a pedido de Jessica):
-  - Notebook de SageMaker `vigia-modelo` (`ml.t3.medium`, plataforma `notebook-al2023-v1`, disco 5 GB). Comprobado que arranca; quedó DETENIDO. Encendido gasta unos 0,05 USD por hora: detenerlo siempre al terminar (`aws sagemaker stop-notebook-instance --notebook-instance-name vigia-modelo --profile bootcamp --region us-east-2`).
-  - Rol `vigia-sagemaker` (el del notebook): lee y escribe solo en buckets `vigia-*` y escribe registros en CloudWatch. NO probado todavía contra un bucket de verdad.
-  - Todavía NO existen: el bucket `vigia-<4 dígitos>`, el rol `vigia-ec2`, la instancia EC2, CloudFront ni las alarmas.
+  - Notebook de SageMaker `vigia-modelo` (`ml.t3.medium`, plataforma `notebook-al2023-v1`, disco 5 GB). Ahí corrió el cuaderno del modelo el 12 dic; quedó DETENIDO. Encendido gasta unos 0,05 USD por hora: detenerlo siempre al terminar (`aws sagemaker stop-notebook-instance --notebook-instance-name vigia-modelo --profile bootcamp --region us-east-2`). El cuaderno ejecutado quedó también dentro de la instancia (`/home/ec2-user/SageMaker/entrenar.ipynb`).
+  - Rol `vigia-sagemaker` (el del notebook): lee y escribe solo en buckets `vigia-*` y escribe registros en CloudWatch. Probado contra el bucket.
+  - Bucket `vigia-6664` (es el valor de `VIGIA_BUCKET`): privado, cifrado (SSE-S3) y con una política que solo deja entrar por HTTPS. Sin versiones ni registro de accesos. Carpetas: `entrenamiento/`, `grilla/`, `modelo/` (`model.joblib`, `metricas.json`), `predicciones/`, `notebooks/` y `audios/` (vacía, para Polly).
+  - Todavía NO existen: el rol `vigia-ec2`, la instancia EC2, CloudFront ni las alarmas.
   - En el proyecto hay además un bucket de la pila `CDKToolkit` (de unas clases de Jessica): no es de VIGÍA y no se toca.
 - Lo que sigue son las reglas oficiales del toolkit, tal como las publica AWS (en inglés). Si chocan con las reglas de arriba, mandan las de arriba.
 
@@ -182,7 +187,8 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 ## Estado (sáb 12 dic)
 
 - La app de partida está completa y probada: asistente con herramientas, bot de Telegram, "la quebrada avisa", web con mapa, reporte con foto desde la web, página "Cómo funciona la IA", ES / EN y ajustes de accesibilidad. `uv run pytest` = 241.
-- De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo` y su rol (sección "AWS"). Todo lo demás del plan está por hacer: el modelo entrenado en SageMaker (Bloque A, lo único que el reto exige), Mi zona y el copiloto, los 5 pasos, la interfaz nueva, Polly y la publicación en AWS.
+- **Bloque A hecho (12 dic):** el modelo se entrenó y validó en el notebook de SageMaker y la app ya muestra sus resultados. Falta solo que Jessica tome las capturas del cuaderno para el video (plan, sección 6, paso 7).
+- De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo`, su rol y el bucket (sección "AWS"). Lo que sigue del plan: Mi zona y el copiloto, los 5 pasos, la interfaz nueva, Polly y la publicación en AWS.
 - Git: el repositorio está subido a GitHub desde el 12 dic (rama `main`).
 
 ## Lo que conviene saber de lo que ya está construido
@@ -198,10 +204,16 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 
 ### Modelo de riesgo (el que hoy muestra la web)
 
-- `scripts/ee_modelo_riesgo.py`: Random Forest en Earth Engine, validación espacial por bloques de 2 km, versión d (sin los puntos de Sentinel y sin `frac_construida`). Cortes de nivel 0,3 / 0,6. El Bloque A del plan lo vuelve a entrenar en el notebook de SageMaker con scikit-learn y los mismos datos (`data/entrenamiento.csv`): los números van a cambiar un poco y se publican los nuevos, sin retocar.
-- Regla de inundación: píxel inundable = a < 5 m sobre el cauce y a < 500 m de un cauce con > 100 km² de cuenca (Rímac, Huaycoloro); riesgo del píxel = mayor(modelo, 0,8). El 0,8 lo eligió el equipo (constante `INUND_VALOR`).
-- Números actuales (todos por grupos de la validación espacial): modelo solo AUC 0,940 ± 0,020; modelo + regla 0,921 ± 0,016. "Donde vive gente" (negativos difíciles): modelo solo 0,870 ± 0,074; modelo + regla 0,829 ± 0,050. Inundaciones del INGEMMET marcadas: 71 % → 88 %. Lo que se ve en el mapa es modelo + regla.
-- Niveles: 4 sectores bajo / 15 medio / 25 alto. Cada sector tiene `riesgo`, `riesgo_modelo`, `pct_inundable`, `peligro_principal` ("huaico" o "inundación"; 6 sectores de Huachipa son de inundación) y `factores`.
+- Se entrena en el notebook de SageMaker (`notebooks/entrenar.ipynb`, corrida del 12 dic: Python 3.10, scikit-learn 1.7.2): `RandomForestClassifier` de 200 árboles, validación espacial por bloques de 2 km en 5 grupos, versión d (sin los puntos de Sentinel y sin `frac_construida`). Cortes de nivel 0,3 / 0,6. Los números se publican como salen, sin retocar.
+- El camino completo: `scripts/ee_tabla_entrenamiento.py` y `scripts/ee_grilla.py` (Earth Engine) → `data/entrenamiento.csv` y `data/grilla.csv` → bucket → cuaderno → bucket (`modelo/`, `predicciones/`) → `uv run python scripts/aplicar_riesgo.py --descargar` → `data/sagemaker/` y los archivos que lee la app. La app nunca carga `model.joblib`.
+- `scripts/ee_modelo_riesgo.py` es la versión ANTERIOR, hecha en Earth Engine. Se conserva porque de ahí se reutilizan la regla de inundación, las frases de los factores y los niveles. NO correrlo completo: pisa `sectores.geojson`, `modelo_metricas.json` y `riesgo.png` con el modelo viejo (si pasa, volver a correr `aplicar_riesgo.py`).
+- Regla de inundación: punto inundable = a < 5 m sobre el cauce y a < 500 m de un cauce con > 100 km² de cuenca (Rímac, Huaycoloro); riesgo del punto = mayor(modelo, 0,8). El 0,8 lo eligió el equipo (constante `INUND_VALOR`). La regla se calcula en Earth Engine (`ee_grilla.py`) y llega al cuaderno como la columna `inundable`.
+- Números actuales (todos por grupos de la validación espacial): modelo solo AUC 0,945 ± 0,007; modelo + regla 0,929 ± 0,012. "Donde vive gente" (negativos difíciles): modelo solo 0,888 ± 0,031; modelo + regla 0,855 ± 0,029. Al azar, solo para comparar: 0,959. Inundaciones del INGEMMET marcadas: 77,5 % → 91 %. Lo que se ve en el mapa es modelo + regla.
+- Niveles: 4 sectores bajo / 16 medio / 24 alto. Cada sector tiene `riesgo`, `riesgo_modelo`, `pct_inundable`, `peligro_principal` ("huaico" o "inundación"; 7 sectores, casi todos de Huachipa, son de inundación) y `factores`. Frente al modelo de Earth Engine el orden casi no cambió (correlación 0,98); un solo sector cambió de nivel (Virgen de Guadalupe, de alto a medio).
+- Límite de la grilla: el índice de un sector es el promedio de sus puntos (uno cada 60 m) con `frac_construida > 0,05`. Virgen de Guadalupe tiene solo 5: su índice es poco firme. Está dicho en la página y en `modelo_metricas.json` → `limites`.
+- `data/riesgo.png` ya no viene de Earth Engine: `aplicar_riesgo.py` lo pinta con los puntos de la grilla (cuadritos de 60 m), con las mismas medidas (1600 × 752) y esquinas.
+- Para repetir la corrida sin abrir JupyterLab: subir el cuaderno a `s3://<bucket>/notebooks/`, pedir un enlace temporal con `aws sagemaker create-presigned-notebook-instance-url`, abrir una terminal por la API de Jupyter (`POST /api/terminals` y el websocket `/terminals/websocket/<n>`, con las cookies de esa sesión) y correr `jupyter nbconvert --execute --inplace` con el `jupyter` de `/home/ec2-user/anaconda3/envs/JupyterSystemEnv/bin/`. El núcleo `conda_python3` no existe para esa orden: antes hay que registrar el entorno con `/home/ec2-user/anaconda3/envs/python3/bin/python -m ipykernel install --user --name <nombre>` y borrarlo al final. A mano es más simple: abrir el cuaderno en JupyterLab y "Run All Cells".
+- Ojo con las versiones: el reparto en grupos de `StratifiedGroupKFold` cambia entre scikit-learn 1.7 (SageMaker) y 1.9 (el proyecto), así que una corrida en la PC da otros números (0,941 en vez de 0,945). Los que valen son los de SageMaker. `pruebas/test_web.py` tiene escritos los AUC y el reparto 4 / 16 / 24: si se vuelve a entrenar, se actualizan ahí.
 - Los puntos automáticos sacados de Sentinel se dejaron fuera del entrenamiento. Una medición posterior confirmó que esas máscaras de lodo y agua no distinguen huaicos; por eso tampoco hay capa de daños.
 
 ### Alerta, lluvia y aviso del SENAMHI
@@ -212,7 +224,7 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 - El aviso NO es por distrito entero: son polígonos (cuenca ∩ distrito). Regla provisional (`MIN_PCT_DISTRITO = 1`): cuenta como "cubre Lurigancho" solo si tapa al menos 1 % del distrito; por debajo se guarda como aviso en el borde y NO es detonante, aunque el asistente y la web lo mencionan. El nivel guardado es el más alto que, sumando las zonas de ese nivel o mayor, tapa al menos 1 %.
 - `aviso_vigente` devuelve `vigente_en_lurigancho` (hay aviso, del nivel que sea) y `sube_la_alerta` (además es Nivel 3 o más; `None` si está desactualizado). Con más de 24 h (`AVISO_HORAS_VALIDO`) el aviso sale `desactualizado`. Si no se puede leer el número del nivel, el aviso cuenta (mejor avisar de más). Los colores de cada nivel no están verificados: se muestra "Nivel 2", como lo escribe el SENAMHI.
 - Umbral de lluvia: `data/umbral_lluvia.json` (1057 días de dic-abr desde dic 2019). Se pasa de 15 mm el 6,3 % de los días de la temporada (unos 9 por temporada). Mide qué tan seguido se pasa, no si acierta: con un solo episodio no se puede calcular una tasa de aciertos. `mm_maximo_alrededores` se devuelve como dato, pero no decide.
-- `data/puntos_seguros.geojson` (`scripts/ee_espacios.py`): 468 espacios abiertos de OSM, 30 "aptos" (riesgo < 30, no inundables, a ≥ 100 m de una quebrada). En Chosica centro casi no hay aptos: `punto_seguro` lo dice y da aparte los "menos expuestos", sin presentarlos como seguros.
+- `data/puntos_seguros.geojson` (`scripts/ee_espacios.py`): 468 espacios abiertos de OSM, 29 "aptos" (riesgo < 30, no inundables, a ≥ 100 m de una quebrada). El índice de cada espacio lo recalcula `scripts/aplicar_riesgo.py` con el modelo de SageMaker (promedio de los puntos de la grilla a menos de 100 m); `ee_espacios.py` solo aporta lo que no depende del modelo, así que después de correrlo hay que correr `aplicar_riesgo.py`. En Chosica centro casi no hay aptos: `punto_seguro` lo dice y da aparte los "menos expuestos", sin presentarlos como seguros.
 - `data/que_hacer.json`: texto literal de gob.pe (PCM: huaicos 37566, inundaciones 37568; teléfonos gob.pe/547). No agregar consejos propios.
 - "Rayos de Sol" no aparece en INGEMMET ni en OSM. "Quirio" cae en el sector La Esperanza y "Carossio" en San Antonio. "Chosica", "Lurigancho" y "Lima" no se asignan a un sector (`DEMASIADO_AMPLIO`).
 
@@ -255,6 +267,6 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 
 ### Probado y no probado
 
-- PROBADO: las 241 pruebas; la web con Playwright y Edge en 761 a 1440 px y celular 390×844, en es / en, con cada ajuste de accesibilidad, hoy y simulación; preguntas reales al asistente; el reporte web de punta a punta con Google, la foto y Telegram SIMULADOS; la imagen de Docker.
-- NO PROBADO: sesión con una cuenta de Google de verdad y una foto enviada desde la web; "la quebrada avisa" con dos celulares; que Telegram deje mandar una ubicación elegida en el mapa; un celular de verdad, iPhone / Safari, lector de pantalla, conexiones lentas; `app/vision.py` con fotos propias; nada de la app corriendo en AWS.
+- PROBADO: las 241 pruebas; la web con Playwright y Edge en 761 a 1440 px y celular 390×844, en es / en, con cada ajuste de accesibilidad, hoy y simulación; preguntas reales al asistente; el reporte web de punta a punta con Google, la foto y Telegram SIMULADOS; la imagen de Docker; el cuaderno del modelo corriendo completo en SageMaker (12 dic) y la página "Cómo funciona" con sus números, en es / en.
+- NO PROBADO: sesión con una cuenta de Google de verdad y una foto enviada desde la web; "la quebrada avisa" con dos celulares; que Telegram deje mandar una ubicación elegida en el mapa; un celular de verdad, iPhone / Safari, lector de pantalla, conexiones lentas; `app/vision.py` con fotos propias; la app (web y bot) corriendo en AWS; `scripts/aplicar_riesgo.py --descargar` (los archivos se bajaron con la AWS CLI a mano; el script se corrió sin esa opción).
 - Límites conocidos: la misma persona por Telegram y por la web cuenta como dos (podría llegar sola a "alerta comunitaria"); "Rayos de Sol" y las quebradas muy pequeñas no se pueden trazar con píxeles de 90 m.

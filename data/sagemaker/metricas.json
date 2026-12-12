@@ -1,0 +1,640 @@
+{
+  "fecha": "2026-12-12T02:52",
+  "entorno": {
+    "servicio": "Amazon SageMaker (notebook)",
+    "instancia": "vigia-modelo",
+    "region": "us-east-2",
+    "python": "3.10.20",
+    "scikit_learn": "1.7.2",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6"
+  },
+  "parametros": {
+    "arboles": 200,
+    "min_puntos_por_hoja": 3,
+    "semilla": 42,
+    "bloque_km": 2,
+    "grupos": 5,
+    "max_caida_auc": 0.03,
+    "umbral_construida": 0.05,
+    "radio_exclusion_m": 300,
+    "cortes": [
+      0.3,
+      0.6
+    ],
+    "inund_valor": 0.8
+  },
+  "version_elegida": {
+    "clave": "d",
+    "nombre": "Sin Sentinel y sin frac_construida",
+    "variables": [
+      "elevacion",
+      "pendiente",
+      "log_area_drenaje",
+      "altura_sobre_cauce",
+      "dist_quebrada",
+      "dist_rio",
+      "agua_historica",
+      "lluvia_ene_mar"
+    ],
+    "entrena_con_sentinel": false,
+    "por_que": "Se eligió la versión d (sin sentinel y sin frac_construida): frente a la versión a (AUC espacial 0.938), el AUC no bajó (cambió +0.007) y quedó en 0.945, dentro del máximo de 0.03 que aceptamos. Preferimos el modelo más sencillo y menos expuesto a atajos: frac_construida puede enseñar al modelo dónde mapea el INGEMMET (donde vive gente) en vez de dónde hay peligro, y los puntos de Sentinel son automáticos y menos confiables."
+  },
+  "validacion_espacial": {
+    "por_grupo": [
+      {
+        "auc": 0.9466,
+        "exactitud": 0.8848,
+        "precision": 0.9062,
+        "exhaustividad": 0.7311,
+        "n": 356,
+        "n_positivos": 119,
+        "grupo": 0
+      },
+      {
+        "auc": 0.9363,
+        "exactitud": 0.8756,
+        "precision": 0.8489,
+        "exhaustividad": 0.8341,
+        "n": 579,
+        "n_positivos": 229,
+        "grupo": 1
+      },
+      {
+        "auc": 0.9378,
+        "exactitud": 0.8619,
+        "precision": 0.8481,
+        "exhaustividad": 0.7571,
+        "n": 485,
+        "n_positivos": 177,
+        "grupo": 2
+      },
+      {
+        "auc": 0.9553,
+        "exactitud": 0.8882,
+        "precision": 0.8676,
+        "exhaustividad": 0.8756,
+        "n": 501,
+        "n_positivos": 217,
+        "grupo": 3
+      },
+      {
+        "auc": 0.9484,
+        "exactitud": 0.8941,
+        "precision": 0.7236,
+        "exhaustividad": 0.9082,
+        "n": 406,
+        "n_positivos": 98,
+        "grupo": 4
+      }
+    ],
+    "promedio": {
+      "auc": 0.9449,
+      "exactitud": 0.8809,
+      "precision": 0.8389,
+      "exhaustividad": 0.8212
+    },
+    "desviacion": {
+      "auc": 0.0071,
+      "exactitud": 0.0113,
+      "precision": 0.0614,
+      "exhaustividad": 0.0677
+    }
+  },
+  "validacion_espacial_con_inundacion": {
+    "por_grupo": [
+      {
+        "auc": 0.9343,
+        "exactitud": 0.8708,
+        "precision": 0.8067,
+        "exhaustividad": 0.8067,
+        "n": 356,
+        "n_positivos": 119,
+        "grupo": 0
+      },
+      {
+        "auc": 0.9254,
+        "exactitud": 0.8601,
+        "precision": 0.8136,
+        "exhaustividad": 0.8384,
+        "n": 579,
+        "n_positivos": 229,
+        "grupo": 1
+      },
+      {
+        "auc": 0.9092,
+        "exactitud": 0.8144,
+        "precision": 0.7377,
+        "exhaustividad": 0.7627,
+        "n": 485,
+        "n_positivos": 177,
+        "grupo": 2
+      },
+      {
+        "auc": 0.9435,
+        "exactitud": 0.8643,
+        "precision": 0.8143,
+        "exhaustividad": 0.8894,
+        "n": 501,
+        "n_positivos": 217,
+        "grupo": 3
+      },
+      {
+        "auc": 0.9349,
+        "exactitud": 0.8596,
+        "precision": 0.6454,
+        "exhaustividad": 0.9286,
+        "n": 406,
+        "n_positivos": 98,
+        "grupo": 4
+      }
+    ],
+    "promedio": {
+      "auc": 0.9295,
+      "exactitud": 0.8538,
+      "precision": 0.7635,
+      "exhaustividad": 0.8452
+    },
+    "desviacion": {
+      "auc": 0.0116,
+      "exactitud": 0.0201,
+      "precision": 0.0657,
+      "exhaustividad": 0.0587
+    }
+  },
+  "validacion_al_azar": {
+    "por_grupo": [
+      {
+        "auc": 0.9478,
+        "exactitud": 0.883,
+        "precision": 0.8352,
+        "exhaustividad": 0.8497,
+        "n": 470,
+        "n_positivos": 173,
+        "grupo": 0
+      },
+      {
+        "auc": 0.9665,
+        "exactitud": 0.9019,
+        "precision": 0.9257,
+        "exhaustividad": 0.7965,
+        "n": 469,
+        "n_positivos": 172,
+        "grupo": 1
+      },
+      {
+        "auc": 0.9639,
+        "exactitud": 0.912,
+        "precision": 0.8994,
+        "exhaustividad": 0.8512,
+        "n": 466,
+        "n_positivos": 168,
+        "grupo": 2
+      },
+      {
+        "auc": 0.9605,
+        "exactitud": 0.914,
+        "precision": 0.9045,
+        "exhaustividad": 0.8503,
+        "n": 465,
+        "n_positivos": 167,
+        "grupo": 3
+      },
+      {
+        "auc": 0.9537,
+        "exactitud": 0.9059,
+        "precision": 0.8726,
+        "exhaustividad": 0.8562,
+        "n": 457,
+        "n_positivos": 160,
+        "grupo": 4
+      }
+    ],
+    "promedio": {
+      "auc": 0.9585,
+      "exactitud": 0.9034,
+      "precision": 0.8875,
+      "exhaustividad": 0.8408
+    },
+    "desviacion": {
+      "auc": 0.0069,
+      "exactitud": 0.0111,
+      "precision": 0.0311,
+      "exhaustividad": 0.0223
+    }
+  },
+  "comparacion_versiones": {
+    "a": {
+      "nombre": "Todas las variables y todos los puntos",
+      "variables": [
+        "elevacion",
+        "pendiente",
+        "log_area_drenaje",
+        "altura_sobre_cauce",
+        "dist_quebrada",
+        "dist_rio",
+        "frac_construida",
+        "agua_historica",
+        "lluvia_ene_mar"
+      ],
+      "entrena_con_sentinel": true,
+      "por_grupo": [
+        {
+          "auc": 0.9636,
+          "exactitud": 0.9101,
+          "precision": 0.8783,
+          "exhaustividad": 0.8487,
+          "n": 356,
+          "n_positivos": 119,
+          "grupo": 0
+        },
+        {
+          "auc": 0.9218,
+          "exactitud": 0.8515,
+          "precision": 0.7871,
+          "exhaustividad": 0.8559,
+          "n": 579,
+          "n_positivos": 229,
+          "grupo": 1
+        },
+        {
+          "auc": 0.909,
+          "exactitud": 0.8309,
+          "precision": 0.7654,
+          "exhaustividad": 0.774,
+          "n": 485,
+          "n_positivos": 177,
+          "grupo": 2
+        },
+        {
+          "auc": 0.9462,
+          "exactitud": 0.8683,
+          "precision": 0.8057,
+          "exhaustividad": 0.9171,
+          "n": 501,
+          "n_positivos": 217,
+          "grupo": 3
+        },
+        {
+          "auc": 0.9472,
+          "exactitud": 0.8645,
+          "precision": 0.6569,
+          "exhaustividad": 0.9184,
+          "n": 406,
+          "n_positivos": 98,
+          "grupo": 4
+        }
+      ],
+      "promedio": {
+        "auc": 0.9375,
+        "exactitud": 0.8651,
+        "precision": 0.7787,
+        "exhaustividad": 0.8628
+      },
+      "desviacion": {
+        "auc": 0.0196,
+        "exactitud": 0.026,
+        "precision": 0.0717,
+        "exhaustividad": 0.0532
+      }
+    },
+    "b": {
+      "nombre": "Sin los puntos de Sentinel-1 y Sentinel-2",
+      "variables": [
+        "elevacion",
+        "pendiente",
+        "log_area_drenaje",
+        "altura_sobre_cauce",
+        "dist_quebrada",
+        "dist_rio",
+        "frac_construida",
+        "agua_historica",
+        "lluvia_ene_mar"
+      ],
+      "entrena_con_sentinel": false,
+      "por_grupo": [
+        {
+          "auc": 0.9456,
+          "exactitud": 0.8876,
+          "precision": 0.9072,
+          "exhaustividad": 0.7395,
+          "n": 356,
+          "n_positivos": 119,
+          "grupo": 0
+        },
+        {
+          "auc": 0.9391,
+          "exactitud": 0.8722,
+          "precision": 0.8414,
+          "exhaustividad": 0.8341,
+          "n": 579,
+          "n_positivos": 229,
+          "grupo": 1
+        },
+        {
+          "auc": 0.9372,
+          "exactitud": 0.8701,
+          "precision": 0.8519,
+          "exhaustividad": 0.7797,
+          "n": 485,
+          "n_positivos": 177,
+          "grupo": 2
+        },
+        {
+          "auc": 0.9519,
+          "exactitud": 0.8902,
+          "precision": 0.8616,
+          "exhaustividad": 0.8894,
+          "n": 501,
+          "n_positivos": 217,
+          "grupo": 3
+        },
+        {
+          "auc": 0.952,
+          "exactitud": 0.8916,
+          "precision": 0.7213,
+          "exhaustividad": 0.898,
+          "n": 406,
+          "n_positivos": 98,
+          "grupo": 4
+        }
+      ],
+      "promedio": {
+        "auc": 0.9452,
+        "exactitud": 0.8824,
+        "precision": 0.8367,
+        "exhaustividad": 0.8281
+      },
+      "desviacion": {
+        "auc": 0.0062,
+        "exactitud": 0.0093,
+        "precision": 0.0619,
+        "exhaustividad": 0.0614
+      }
+    },
+    "c": {
+      "nombre": "Sin la variable frac_construida",
+      "variables": [
+        "elevacion",
+        "pendiente",
+        "log_area_drenaje",
+        "altura_sobre_cauce",
+        "dist_quebrada",
+        "dist_rio",
+        "agua_historica",
+        "lluvia_ene_mar"
+      ],
+      "entrena_con_sentinel": true,
+      "por_grupo": [
+        {
+          "auc": 0.9598,
+          "exactitud": 0.8961,
+          "precision": 0.8417,
+          "exhaustividad": 0.8487,
+          "n": 356,
+          "n_positivos": 119,
+          "grupo": 0
+        },
+        {
+          "auc": 0.9164,
+          "exactitud": 0.8394,
+          "precision": 0.7742,
+          "exhaustividad": 0.8384,
+          "n": 579,
+          "n_positivos": 229,
+          "grupo": 1
+        },
+        {
+          "auc": 0.9051,
+          "exactitud": 0.8206,
+          "precision": 0.75,
+          "exhaustividad": 0.7627,
+          "n": 485,
+          "n_positivos": 177,
+          "grupo": 2
+        },
+        {
+          "auc": 0.9484,
+          "exactitud": 0.8663,
+          "precision": 0.8074,
+          "exhaustividad": 0.9078,
+          "n": 501,
+          "n_positivos": 217,
+          "grupo": 3
+        },
+        {
+          "auc": 0.9425,
+          "exactitud": 0.867,
+          "precision": 0.6618,
+          "exhaustividad": 0.9184,
+          "n": 406,
+          "n_positivos": 98,
+          "grupo": 4
+        }
+      ],
+      "promedio": {
+        "auc": 0.9345,
+        "exactitud": 0.8579,
+        "precision": 0.767,
+        "exhaustividad": 0.8552
+      },
+      "desviacion": {
+        "auc": 0.0204,
+        "exactitud": 0.0259,
+        "precision": 0.061,
+        "exhaustividad": 0.0559
+      }
+    },
+    "d": {
+      "nombre": "Sin Sentinel y sin frac_construida",
+      "variables": [
+        "elevacion",
+        "pendiente",
+        "log_area_drenaje",
+        "altura_sobre_cauce",
+        "dist_quebrada",
+        "dist_rio",
+        "agua_historica",
+        "lluvia_ene_mar"
+      ],
+      "entrena_con_sentinel": false,
+      "por_grupo": [
+        {
+          "auc": 0.9466,
+          "exactitud": 0.8848,
+          "precision": 0.9062,
+          "exhaustividad": 0.7311,
+          "n": 356,
+          "n_positivos": 119,
+          "grupo": 0
+        },
+        {
+          "auc": 0.9363,
+          "exactitud": 0.8756,
+          "precision": 0.8489,
+          "exhaustividad": 0.8341,
+          "n": 579,
+          "n_positivos": 229,
+          "grupo": 1
+        },
+        {
+          "auc": 0.9378,
+          "exactitud": 0.8619,
+          "precision": 0.8481,
+          "exhaustividad": 0.7571,
+          "n": 485,
+          "n_positivos": 177,
+          "grupo": 2
+        },
+        {
+          "auc": 0.9553,
+          "exactitud": 0.8882,
+          "precision": 0.8676,
+          "exhaustividad": 0.8756,
+          "n": 501,
+          "n_positivos": 217,
+          "grupo": 3
+        },
+        {
+          "auc": 0.9484,
+          "exactitud": 0.8941,
+          "precision": 0.7236,
+          "exhaustividad": 0.9082,
+          "n": 406,
+          "n_positivos": 98,
+          "grupo": 4
+        }
+      ],
+      "promedio": {
+        "auc": 0.9449,
+        "exactitud": 0.8809,
+        "precision": 0.8389,
+        "exhaustividad": 0.8212
+      },
+      "desviacion": {
+        "auc": 0.0071,
+        "exactitud": 0.0113,
+        "precision": 0.0614,
+        "exhaustividad": 0.0677
+      }
+    }
+  },
+  "prueba_negativos_dificiles": {
+    "auc": 0.8545,
+    "auc_desviacion": 0.0289,
+    "auc_por_grupo": [
+      0.8482,
+      0.8113,
+      0.8412,
+      0.8937,
+      0.878
+    ],
+    "exactitud": 0.7939,
+    "pct_dificiles_marcados_riesgo": 33.7,
+    "pct_negativos_normales_marcados_riesgo": 14.1,
+    "pct_positivos_marcados_riesgo": 84.2,
+    "pct_huaicos_ingemmet_marcados": 83.1,
+    "pct_inundaciones_ingemmet_marcadas": 91.0,
+    "n_positivos_ingemmet": 840,
+    "n_negativos_dificiles": 300,
+    "modelo_solo": {
+      "auc": 0.8877,
+      "auc_desviacion": 0.0313,
+      "auc_por_grupo": [
+        0.8864,
+        0.8311,
+        0.9052,
+        0.9246,
+        0.8913
+      ],
+      "exactitud": 0.8077,
+      "pct_dificiles_marcados_riesgo": 22.3,
+      "pct_negativos_normales_marcados_riesgo": 8.7,
+      "pct_positivos_marcados_riesgo": 82.3,
+      "pct_huaicos_ingemmet_marcados": 83.0,
+      "pct_inundaciones_ingemmet_marcadas": 77.5,
+      "n_positivos_ingemmet": 840,
+      "n_negativos_dificiles": 300
+    }
+  },
+  "importancia_variables": {
+    "elevacion": 23.6,
+    "log_area_drenaje": 20.7,
+    "altura_sobre_cauce": 17.9,
+    "pendiente": 12.1,
+    "dist_quebrada": 10.7,
+    "dist_rio": 8.2,
+    "lluvia_ene_mar": 6.7,
+    "agua_historica": 0.1
+  },
+  "signo": {
+    "elevacion": -1,
+    "pendiente": -1,
+    "log_area_drenaje": 1,
+    "altura_sobre_cauce": -1,
+    "dist_quebrada": -1,
+    "dist_rio": -1,
+    "frac_construida": 1,
+    "agua_historica": 1,
+    "lluvia_ene_mar": 1
+  },
+  "puntos": {
+    "total": 2629,
+    "por_clase": {
+      "0": 1487,
+      "1": 1142
+    },
+    "por_fuente": {
+      "INGEMMET inventario": 313,
+      "INGEMMET zonas": 527,
+      "Sentinel-2": 197,
+      "Sentinel-1": 105,
+      "aleatorio": 1487
+    },
+    "usados_en_modelo_final": 2327,
+    "inundables": 403,
+    "valores_distintos_de_lluvia": 21
+  },
+  "grilla": {
+    "puntos": 68184,
+    "donde_vive_gente": 16085,
+    "inundables": 4083
+  },
+  "distrito": {
+    "prob_mean": 0.474319172501779,
+    "prob_stdDev": 0.32534413046594257,
+    "riesgo_mean": 0.5508286008226659,
+    "riesgo_stdDev": 0.32399101639056654,
+    "inundable_mean": 0.19098539011501398,
+    "inundable_stdDev": 0.39307756343707784,
+    "elevacion_mean": 534.2717438607398,
+    "elevacion_stdDev": 192.22702507843618,
+    "pendiente_mean": 7.886432371774945,
+    "pendiente_stdDev": 7.597973004962583,
+    "log_area_drenaje_mean": -1.2067982778986635,
+    "log_area_drenaje_stdDev": 1.1892774725837927,
+    "altura_sobre_cauce_mean": 20.36152319552378,
+    "altura_sobre_cauce_stdDev": 30.372020265403894,
+    "dist_quebrada_mean": 130.44192065899907,
+    "dist_quebrada_stdDev": 125.3243210919171,
+    "dist_rio_mean": 653.0572117376438,
+    "dist_rio_stdDev": 615.8648152010906,
+    "frac_construida_mean": 0.2735110662107553,
+    "frac_construida_stdDev": 0.1449801469757498,
+    "agua_historica_mean": 0.1812247435498912,
+    "agua_historica_stdDev": 2.7831672401039915,
+    "lluvia_ene_mar_mean": 55.83105472179049,
+    "lluvia_ene_mar_stdDev": 23.066901097766216
+  },
+  "niveles": {
+    "cortes": [
+      0.3,
+      0.6
+    ],
+    "por_nivel": {
+      "bajo": 4,
+      "medio": 16,
+      "alto": 24
+    }
+  }
+}

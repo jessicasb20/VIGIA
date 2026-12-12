@@ -22,7 +22,7 @@
 |---|---|---|
 | **Tipo de cuenta** | Registro nuevo: proyecto "Bootcamp AWS", plan gratuito, 160 USD y 170 días | Se administra en settings.aws.com |
 | **Región** | Ohio, `us-east-2`. No se puede cambiar | Todo se crea en `us-east-2` |
-| **SageMaker** | **Confirmado.** La prueba del 11 dic se hizo en otro proyecto: una instancia de notebook `ml.t3.medium` arrancó y corrió scikit-learn 1.7.2 con Python 3.10. El 12 dic se creó la definitiva, `vigia-modelo`, en "Bootcamp AWS": arrancó sin problemas (plataforma `notebook-al2023-v1`, disco de 5 GB) y quedó **detenida**. Falta comprobar ahí la versión de Python y de scikit-learn. Los trabajos de entrenamiento y la predicción por lotes tienen cupo 0 | El modelo se entrena en el **notebook de SageMaker** |
+| **SageMaker** | **Confirmado.** La prueba del 11 dic se hizo en otro proyecto: una instancia de notebook `ml.t3.medium` arrancó y corrió scikit-learn 1.7.2 con Python 3.10. El 12 dic se creó la definitiva, `vigia-modelo`, en "Bootcamp AWS": arrancó sin problemas (plataforma `notebook-al2023-v1`, disco de 5 GB). Ese mismo día corrió ahí el cuaderno del modelo, con Python 3.10 y scikit-learn 1.7.2 (sección 6), y quedó **detenida**. Los trabajos de entrenamiento y la predicción por lotes tienen cupo 0 | El modelo se entrena en el **notebook de SageMaker** |
 | **Bedrock** | Sin cupo. Todos los modelos Nova responden "Too many tokens per day"; solo pasa la primera llamada de cada modelo | **No se usa.** La organización confirmó que es opcional |
 | **IA generativa** | Gemini sigue funcionando en su nivel gratuito | **Se mantiene Gemini** como API externa, y se dice abiertamente |
 | **Transcribe y Translate** | Solo con plan de pago | Para hablarle a la app: el reconocimiento de voz del navegador |
@@ -295,25 +295,39 @@ Es lo único que el reto exige. Va primero.
 **Entradas**
 
 - `data/entrenamiento.csv`: 2.675 puntos con 9 variables del terreno. Ya existe.
-- `data/grilla.csv` (nuevo): puntos cada 60 a 100 m en todo el distrito, con las mismas variables más `sector_id`, `frac_construida` e `inundable`. Se exporta una sola vez desde Earth Engine con un script nuevo, `scripts/ee_grilla.py`, que reutiliza `variables()` y `zona_inundable()`.
+- `data/grilla.csv` (nuevo, hecho el 12 dic): 68.184 puntos, uno cada 60 m en todo el distrito, con las mismas variables más `sector_id`, `inundable` y `zona_ingemmet` (si el punto cae en una zona mapeada por el INGEMMET; sirve para la prueba "donde vive gente"). Se exporta una sola vez desde Earth Engine con `scripts/ee_grilla.py`, que reutiliza `variables()` y `zona_inundable()`. El mismo script agregó la columna `inundable` a `data/entrenamiento.csv` y comprobó que una lectura nueva de esos puntos da exactamente los mismos valores que la tabla.
+
+**Estado (12 dic): hecho, menos las capturas para el video (paso 7).** El cuaderno corrió completo en `vigia-modelo` y la app ya muestra sus resultados.
 
 **Pasos**
 
-1. [ ] Crear el bucket `vigia-<4 dígitos>` en `us-east-2`, con el acceso público bloqueado. Carpetas: `entrenamiento/`, `grilla/`, `modelo/`, `predicciones/`, `audios/`.
-2. [ ] Subir los dos CSV desde la consola de S3 (arrastrar y soltar).
-3. [ ] Confirmar que el rol del notebook puede leer y escribir en el bucket. El rol es `vigia-sagemaker` (creado el 12 dic) y solo tiene permiso sobre los buckets cuyo nombre empieza con `vigia-`: por eso el bucket tiene que llamarse `vigia-<4 dígitos>`. Falta probarlo leyendo un archivo desde el cuaderno.
-4. [ ] Encender `vigia-modelo` (ya existe, está detenida) y abrir JupyterLab. Crear `notebooks/entrenar.ipynb`:
-   - **Primera celda:** `%pip install scikit-learn`. La librería no viene instalada y se pierde cada vez que la instancia se detiene.
+1. [x] Crear el bucket en `us-east-2`, con el acceso público bloqueado. Creado el 12 dic: **`vigia-6664`** (privado, cifrado y solo por HTTPS). Carpetas: `entrenamiento/`, `grilla/`, `modelo/`, `predicciones/`, `audios/` y `notebooks/`. Cada uno pone `VIGIA_BUCKET=vigia-6664` en su `.env`.
+2. [x] Subir los dos CSV y `grilla/sectores.geojson` (el cuaderno lo usa solo para los nombres de los sectores). Se subieron con la AWS CLI.
+3. [x] Confirmar que el rol del notebook puede leer y escribir en el bucket. Probado: el cuaderno leyó las tablas y guardó sus resultados. El rol es `vigia-sagemaker` y solo tiene permiso sobre los buckets cuyo nombre empieza con `vigia-`.
+4. [x] Encender `vigia-modelo` y ejecutar `notebooks/entrenar.ipynb`. Corrió en 58 segundos con Python 3.10 y scikit-learn 1.7.2:
+   - **Primera celda:** `%pip install -q scikit-learn matplotlib`. Ninguna de las dos viene instalada en el entorno `conda_python3` y se pierden cada vez que la instancia se detiene.
    - Lee los dos CSV de S3 y quita puntos repetidos.
-   - Validación cruzada **espacial**: bloques de 2 km en 5 grupos (`StratifiedGroupKFold`). Se mide solo con positivos del INGEMMET contra negativos.
+   - Validación cruzada **espacial**: bloques de 2 km en 5 grupos (`StratifiedGroupKFold`). Se mide solo con positivos del INGEMMET contra negativos. Compara las cuatro versiones del modelo y elige la d.
    - Entrena el modelo final: `RandomForestClassifier(n_estimators=200, min_samples_leaf=3, random_state=42)`, sin los puntos de Sentinel y sin `frac_construida`.
    - Predice la grilla, aplica la regla de inundación (el mayor entre el modelo y 0,8 si el punto es inundable) y promedia por sector solo donde vive gente (`frac_construida > 0,05`).
-   - Guarda en S3 `model.joblib`, `metricas.json` (AUC, exactitud, precisión, exhaustividad, importancia de variables) y `riesgo_sectores.json`.
-5. [ ] Descargar los dos JSON desde la consola de S3 y correr `scripts/aplicar_riesgo.py` (nuevo): los pasa a `data/sectores.geojson` (riesgo, nivel, factores) y a `data/modelo_metricas.json`.
-6. [ ] Guardar en el repo el cuaderno **ya ejecutado**, con sus resultados a la vista. Es la evidencia del entrenamiento.
-7. [ ] Tomar capturas para el video: el cuaderno corriendo en SageMaker y las métricas.
-8. [ ] **Detener la instancia** al terminar.
-9. [ ] Actualizar la página "Cómo funciona": los números salen del JSON nuevo, y el texto dice "entrenado en un notebook de Amazon SageMaker".
+   - Guarda en S3 `modelo/model.joblib`, `modelo/metricas.json`, `predicciones/riesgo_sectores.json` y `predicciones/riesgo_grilla.csv`.
+5. [x] Pasar los resultados a la app: `uv run python scripts/aplicar_riesgo.py --descargar`. Baja los tres archivos a `data/sagemaker/` y escribe `data/sectores.geojson` (riesgo, nivel, factores), `data/modelo_metricas.json`, `data/riesgo.png` y el índice de `data/puntos_seguros.geojson`.
+6. [x] Guardar en el repo el cuaderno **ya ejecutado**, con sus resultados a la vista: `notebooks/entrenar.ipynb`. Es la evidencia del entrenamiento.
+7. [ ] **(Jessica)** Tomar capturas para el video: el cuaderno en SageMaker y las métricas. Cómo: encender la instancia desde la consola de SageMaker (Notebooks), abrir JupyterLab, abrir `entrenar.ipynb` (ya está ahí, ejecutado), elegir el núcleo `conda_python3` y usar "Run All Cells" (tarda cerca de un minuto). Al terminar, **detener la instancia**.
+8. [x] **Detener la instancia** al terminar. Quedó detenida el 12 dic.
+9. [x] Actualizar la página "Cómo funciona": los números salen del JSON nuevo, y el texto dice que el modelo se entrena en un notebook de Amazon SageMaker y enlaza al cuaderno.
+
+**Resultados del 12 dic (los que muestra la app)**
+
+- AUC por bloques: modelo solo 0,945 ± 0,007; modelo + regla de inundación 0,929 ± 0,012. Prueba difícil, donde vive gente: 0,855 ± 0,029. Reparto al azar, solo para comparar: 0,959.
+- Sectores: 4 bajo, 16 medio y 24 alto. Frente al modelo anterior (hecho en Earth Engine) el orden de los sectores casi no cambió (correlación 0,98) y un solo sector cambió de nivel: Virgen de Guadalupe pasó de alto a medio.
+- Límite nuevo, ya escrito en la página: el índice de cada sector sale de puntos cada 60 m, y el sector con menos puntos donde vive gente (Virgen de Guadalupe) tiene solo 5.
+
+**Para volver a entrenar**
+
+1. Si cambian los datos: `uv run python scripts/ee_grilla.py` y subir los CSV al bucket.
+2. Encender la instancia, abrir `entrenar.ipynb` en JupyterLab y correr todas las celdas. Detener la instancia.
+3. `uv run python scripts/aplicar_riesgo.py --descargar`, luego `uv run pytest`. Las pruebas tienen escritos los números de la corrida: si cambian, se actualizan en `pruebas/test_web.py`.
 
 **Cuidados**
 
@@ -593,6 +607,7 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 | **Sáb 12 · tarde** | Mi zona: la cadena "¿De dónde sale esto?". Copiloto como pestaña | Resultados a `sectores.geojson` y métricas. Rol, EC2 y CloudFront |
 | **Sáb 12 · noche** | Copiloto: botones sin IA y tarjetas | Endpoints `/api/mi_zona` y `/api/voz` con Polly. Respaldo si Gemini falla |
 | **Sáb 12 · 22:00** | **Control:** el enlace público funciona, el riesgo sale de SageMaker y Mi zona muestra datos reales | |
+| **Nota del 12 dic** | El Bloque A completo (grilla, notebook de SageMaker y resultados en la app) quedó hecho en la madrugada del sábado desde la PC de Jessica. Las tareas de Eduardo de "Antes de empezar" (la grilla), sábado en la mañana (notebook) y la primera mitad de la tarde (resultados) ya no hacen falta: puede empezar por el rol, EC2 y CloudFront | Primero `git pull`: bajan `data/grilla.csv`, `data/sagemaker/` y el cuaderno |
 | **Dom 13 · mañana** | 5 pasos: estructura, avance guardado y plan familiar | Simulación guiada |
 | **Dom 13 · tarde** | 5 pasos: avisos y práctica de reporte. Bienvenida | Reporte guiado, mapa de 3 capas, página "Cómo funciona", CloudWatch, traducciones al inglés |
 | **Dom 13 · 18:00** | **Decisión:** qué opcionales entran (sección 12) | |
