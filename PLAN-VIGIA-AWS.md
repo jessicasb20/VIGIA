@@ -198,11 +198,7 @@ Si aparece `voz.mp3` con tamaño mayor a cero, Polly funciona. Para oírlo: men�
    - [x] `PLAN-VIGIA-AWS.md` se sube con lo demás (no va en `.gitignore`).
    - [x] Revisión de seguridad: `.env` ignorado, sin claves ni tokens en los archivos, sin números de cuenta de AWS.
 4. [x] Primer commit (12 dic): `feat: versión inicial de VIGÍA para su implementación en AWS`.
-5. [ ] Primera subida, cuando Jessica lo autorice:
-
-```powershell
-git push -u origin main
-```
+5. [x] Primera subida a GitHub (12 dic, rama `main`).
 
 6. **Invitar a Eduardo:** repositorio → *Settings* → *Collaborators* → *Add people*. Él clona, copia su `.env` y corre `uv sync` y `uv run pytest`.
 

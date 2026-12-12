@@ -183,7 +183,7 @@ help_level guardado: HIGH (explicar cada paso y por qué, sugerir alternativas y
 
 - La app de partida está completa y probada: asistente con herramientas, bot de Telegram, "la quebrada avisa", web con mapa, reporte con foto desde la web, página "Cómo funciona la IA", ES / EN y ajustes de accesibilidad. `uv run pytest` = 241.
 - De AWS están hechos el toolkit en la PC de Jessica, el notebook `vigia-modelo` y su rol (sección "AWS"). Todo lo demás del plan está por hacer: el modelo entrenado en SageMaker (Bloque A, lo único que el reto exige), Mi zona y el copiloto, los 5 pasos, la interfaz nueva, Polly y la publicación en AWS.
-- Git: primer commit hecho el 12 dic. El `git push` espera la autorización de Jessica.
+- Git: el repositorio está subido a GitHub desde el 12 dic (rama `main`).
 
 ## Lo que conviene saber de lo que ya está construido
 
