@@ -78,7 +78,7 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
 | Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
 | Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
-| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto con botones, el mapa y la voz. La pregunta escrita con Gemini, el bot y el pronóstico automático esperan las claves en el servidor ([docs/aws.md](docs/aws.md)) |
+| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Falta registrar la dirección en Google para el reporte con foto desde la web ([docs/aws.md](docs/aws.md)) |
 
 ## El modelo de riesgo
 
@@ -141,7 +141,7 @@ flowchart LR
 |---|---|---|
 | Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Hecho (12 dic) |
 | Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. La app guarda ahí los audios de Polly |
-| Amazon EC2 | Corre el contenedor con la web y el bot | Funciona (12 dic): `t3.small` con Ubuntu y Docker. El bot espera su token en el servidor |
+| Amazon EC2 | Corre el contenedor con la web y el bot | Funciona (12 dic): `t3.small` con Ubuntu y Docker |
 | Amazon CloudFront | Da HTTPS y la dirección pública | Funciona (12 dic). El servidor solo acepta visitas que llegan por CloudFront |
 | Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Funciona (12 dic), con el rol de la instancia y tope de gasto diario |
 | Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Funciona (12 dic): registros por 7 días y alarma con aviso por correo |

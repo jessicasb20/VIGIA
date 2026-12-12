@@ -493,10 +493,10 @@ Conviene publicar **el sábado**, aunque la interfaz no esté terminada. Despué
 
 **Falta, y lo hacen Jessica y Eduardo:**
 
-- [ ] Subir las claves al servidor (`docs/aws.md`, "Las claves del servidor"). Hasta entonces la web publicada no tiene pregunta escrita con Gemini, ni revisión de fotos, ni bot.
-- [ ] La clave de Earth Engine para el servidor (la tiene Eduardo). Hasta entonces el pronóstico de lluvia es una copia de la PC de Jessica que vale hasta el lunes 14 a las 07:00: hay que poner la clave o renovar la copia antes.
+- [x] Subir las claves al servidor (`docs/aws.md`, "Las claves del servidor"). Hecho el 12 dic por Jessica: la pregunta escrita con Gemini responde y el bot está encendido en el servidor (no encenderlo en una PC con el mismo token).
+- [x] La clave de Earth Engine para el servidor. Hecho el 12 dic: el servidor baja el pronóstico de lluvia solo. Ojo: al cambiar el `.env` hay que volver a armar `.env.servidor` con la clave antes de subirlo (`docs/aws.md`).
 - [ ] Confirmar la suscripción del correo de la alarma (llega un mensaje de AWS con un enlace).
-- [ ] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar.
+- [ ] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar. `GOOGLE_CLIENT_ID` ya está en el servidor; falta solo registrar la dirección en Google.
 - [ ] Probar desde un celular con datos móviles.
 
 Con el toolkit conectado (sección 5.6), los pasos 11.1, 11.2, 11.4 y 11.5 se le pueden pedir al agente, uno por uno. Los valores son los mismos que aparecen aquí.
