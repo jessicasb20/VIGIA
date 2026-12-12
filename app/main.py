@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, telegram
+from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, telegram, voz
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
@@ -199,6 +199,18 @@ CHAT_MAX_POR_MINUTO = 12
 _pedidos_chat = defaultdict(deque)   # ip -> horas (time.time()) de sus últimos pedidos
 
 
+def pasa_el_limite(pedidos_por_ip: dict, request: Request, maximo: int) -> bool:
+    """Anota el pedido de esta dirección IP y dice si todavía entra en su cupo del último minuto."""
+    ip = request.client.host if request.client else "?"
+    ahora, pedidos = time.time(), pedidos_por_ip[ip]
+    while pedidos and pedidos[0] < ahora - 60:
+        pedidos.popleft()
+    if len(pedidos) >= maximo:
+        return False
+    pedidos.append(ahora)
+    return True
+
+
 @app.post("/api/chat")
 def chat(datos: Chat, request: Request):
     """Asistente VIGÍA. Recibe la conversación ([{rol: "usuario" | "asistente", texto}]) y responde al último mensaje.
@@ -208,13 +220,8 @@ def chat(datos: Chat, request: Request):
     responde con los datos de la zona ("sin_ia": true).
     Con modo=repeticion_2023 (y fecha opcional) responde como en ese día de marzo de 2023.
     """
-    ip = request.client.host if request.client else "?"
-    ahora, pedidos = time.time(), _pedidos_chat[ip]
-    while pedidos and pedidos[0] < ahora - 60:
-        pedidos.popleft()
-    if len(pedidos) >= CHAT_MAX_POR_MINUTO:
+    if not pasa_el_limite(_pedidos_chat, request, CHAT_MAX_POR_MINUTO):
         raise HTTPException(429, "Demasiadas preguntas seguidas. Espera un minuto y vuelve a intentar.")
-    pedidos.append(ahora)
     return asistente.responder([m.model_dump() for m in datos.mensajes], fecha_simulada(datos.modo, datos.fecha),
                                datos.sector_id)
 
@@ -232,6 +239,35 @@ def copiloto_sin_ia(sector_id: str, pregunta: str = "", modo: str = "", fecha: s
     if pregunta not in copiloto.PREGUNTAS:
         raise HTTPException(400, f"Pregunta desconocida. Las que hay: {', '.join(copiloto.PREGUNTAS)}.")
     return copiloto.responder(pregunta, sector_id, dia)
+
+
+class Voz(BaseModel):
+    texto: str = Field(min_length=1, max_length=12000)
+    idioma: Literal["es", "en"] = "es"
+    guardar: bool = True      # False en las respuestas a preguntas escritas: no se repiten y no se guardan
+
+
+# Polly se paga por letra leída: un tope por dirección IP, además del tope diario de app/voz.py.
+VOZ_MAX_POR_MINUTO = 15
+_pedidos_voz = defaultdict(deque)
+
+
+@app.post("/api/voz")
+def voz_alta(datos: Voz, request: Request):
+    """Lee un texto en voz alta con Amazon Polly y devuelve el audio en MP3 (botón "Escuchar").
+
+    El audio de cada texto se guarda en el bucket para no pedirlo dos veces. Si Polly no está disponible
+    responde 503 y la web lee con la voz del navegador.
+    """
+    if not pasa_el_limite(_pedidos_voz, request, VOZ_MAX_POR_MINUTO):
+        raise HTTPException(429, "Demasiadas lecturas seguidas. Espera un minuto y vuelve a intentar.")
+    try:
+        mp3 = voz.audio(datos.texto, datos.idioma, datos.guardar)
+    except voz.TextoNoValido as error:
+        raise HTTPException(413 if "largo" in str(error) else 422, str(error))
+    except voz.VozNoDisponible:
+        raise HTTPException(503, "La voz de Polly no está disponible ahora. Se puede leer con la voz del navegador.")
+    return Response(mp3, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 # Privacidad: el punto de un reporte se publica redondeado a 3 decimales (unos 100 m), nunca exacto,

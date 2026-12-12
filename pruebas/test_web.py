@@ -6,6 +6,8 @@ La web no tiene compilación ni pruebas en el navegador dentro de pytest: cómo 
 (receta en CLAUDE.md). Aquí se prueba lo que se puede comprobar leyendo los archivos y llamando al API.
 """
 import re
+import shutil
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -155,6 +157,14 @@ def test_las_preguntas_con_boton_del_copiloto_no_llaman_a_gemini(cliente):
     for p in copiloto.PREGUNTAS.values():
         assert p["pregunta"] in con_ingles and p.get("en_simulacion", p["pregunta"]) in con_ingles, p
     assert copiloto.SIN_IA in con_ingles                                  # el aviso de que respondió sin la IA
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Sin Node en esta PC no se puede revisar la sintaxis de los .js")
+def test_los_archivos_js_no_tienen_errores_de_sintaxis():
+    """Un nombre declarado dos veces deja la página entera en blanco: Node lo detecta sin abrir un navegador."""
+    for archivo in sorted(WEB.glob("*.js")):
+        revision = subprocess.run(["node", "--check", str(archivo)], capture_output=True, text=True, encoding="utf-8")
+        assert revision.returncode == 0, f"{archivo.name}: {revision.stderr[:400]}"
 
 
 # ------------------------------ datos de la instalación y código QR ------------------------------

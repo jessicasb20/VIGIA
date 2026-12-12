@@ -123,23 +123,97 @@ const VIGIA = (() => {
   }
   const pocoMovimiento = () => ajustes.movimiento === "poco" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ----- Leer en voz alta (lo hace el propio navegador: gratis y sin enviar el texto a ningún servicio nuestro) -----
-  const hayVoz = "speechSynthesis" in window;
-  function decir(texto, alTerminar) {
-    if (!hayVoz) return false;
-    speechSynthesis.cancel();
-    const frase = new SpeechSynthesisUtterance(String(texto).replace(/\s+/g, " ").trim());
-    frase.lang = idioma === "es" ? "es-PE" : "en-US";
-    // Se prefiere una voz del mismo idioma instalada en el equipo; si no hay de Perú, cualquiera en español
+  // ----- Leer en voz alta -----
+  // Primero la voz de Amazon Polly: POST /api/voz devuelve un MP3 (app/voz.py). Si no responde (sin conexión,
+  // el servidor sin sesión de AWS, texto demasiado largo), lee el propio navegador. Se lee UNA cosa a la vez.
+  const VOZ_MAX = 6000;                               // lo más largo que acepta /api/voz (MAX_CARACTERES)
+  const MINUTOS_SIN_POLLY = 5;                        // tras un fallo de /api/voz no se insiste enseguida
+  const SILENCIO = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+  const vozDelNavegador = "speechSynthesis" in window;
+  // Un solo reproductor para toda la página: en iPhone solo suena el que se activó dentro de un toque
+  const reproductor = typeof Audio === "function" ? new Audio() : null;
+  const hayVoz = vozDelNavegador || !!reproductor;
+  let lectura = null;                                 // la lectura en curso: { fin, control }
+  let direccion = null;                               // dirección temporal del MP3 que está sonando
+  let sinPollyHasta = 0;
+
+  const soltar = () => { if (direccion) { URL.revokeObjectURL(direccion); direccion = null; } };
+
+  function conElNavegador(texto, fin) {
+    if (!vozDelNavegador) return fin();
+    const frase = new SpeechSynthesisUtterance(texto);
+    frase.lang = idioma === "es" ? "es-PE" : "en-GB";
+    // Se prefiere una voz del mismo idioma instalada en el equipo; si no hay de ese país, cualquiera del idioma
     const voces = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(idioma));
     const voz = voces.find(v => v.lang === frase.lang) || voces[0];
     if (voz) frase.voice = voz;
     frase.rate = 0.95;
-    frase.onend = frase.onerror = () => alTerminar?.();
+    frase.onend = frase.onerror = fin;
     speechSynthesis.speak(frase);
+  }
+
+  // Corta lo que se esté leyendo (o pidiendo) y avisa a quien lo pidió, para que su botón vuelva a "Escuchar"
+  function callar() {
+    const anterior = lectura;
+    lectura = null;
+    anterior?.control?.abort();
+    if (reproductor) {
+      reproductor.onended = reproductor.onerror = null;
+      reproductor.pause();
+      soltar();
+    }
+    if (vozDelNavegador) speechSynthesis.cancel();
+    anterior?.fin();
+  }
+
+  // guardar: false para un texto que no se va a repetir (la respuesta a una pregunta escrita): no se guarda su audio
+  function decir(texto, alTerminar, { guardar = true } = {}) {
+    callar();
+    const limpio = String(texto).replace(/\s+/g, " ").trim();
+    if (!hayVoz || !limpio) return false;
+    const esta = { control: null, listo: false };
+    esta.fin = () => {
+      if (esta.listo) return;
+      esta.listo = true;
+      if (lectura === esta) lectura = null;
+      alTerminar?.();
+    };
+    lectura = esta;
+    if (!reproductor || limpio.length > VOZ_MAX || Date.now() < sinPollyHasta) {
+      conElNavegador(limpio, esta.fin);
+      return true;
+    }
+    // Todavía dentro del toque: el reproductor suena un instante en silencio. Así el celular lo deja sonar
+    // después, cuando llegue el audio (los navegadores no dejan empezar un sonido fuera de un toque).
+    reproductor.src = SILENCIO;
+    reproductor.play()?.catch(() => {});
+    esta.control = new AbortController();
+    fetch("/api/voz", { method: "POST", headers: { "Content-Type": "application/json" }, signal: esta.control.signal,
+                        body: JSON.stringify({ texto: limpio, idioma: idioma === "en" ? "en" : "es", guardar }) })
+      .then(r => {
+        if (!r.ok) throw Object.assign(new Error("voz"), { estado: r.status });
+        return r.blob();
+      })
+      .then(mp3 => {
+        if (lectura !== esta) return;                 // se calló, o se pidió otra lectura, mientras llegaba
+        soltar();
+        direccion = URL.createObjectURL(mp3);
+        reproductor.onended = () => { soltar(); esta.fin(); };
+        reproductor.onerror = () => { reproductor.onended = reproductor.onerror = null; soltar(); conElNavegador(limpio, esta.fin); };
+        reproductor.src = direccion;
+        return reproductor.play();
+      })
+      .catch(error => {
+        if (lectura !== esta) return;
+        // 413 = texto muy largo y 429 = muchas lecturas seguidas: Polly sigue en pie para la próxima
+        if (![413, 429].includes(error.estado)) sinPollyHasta = Date.now() + MINUTOS_SIN_POLLY * 60000;
+        reproductor.onended = reproductor.onerror = null;
+        reproductor.pause();
+        soltar();
+        conElNavegador(limpio, esta.fin);
+      });
     return true;
   }
-  const callar = () => hayVoz && speechSynthesis.cancel();
   addEventListener("pagehide", callar);
 
   return { idioma, IDIOMAS, OPCIONES, ajustes, t, traducciones, patrones, deServidor, traducirPagina,

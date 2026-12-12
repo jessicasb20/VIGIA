@@ -105,10 +105,11 @@
   }
 
   // oir y enviar son funciones: devuelven el texto en el momento de tocar el botón
-  function botones(div, { oir, enviar, sector = "", verMapa = false }) {
+  // guardarAudio: false en las respuestas a preguntas escritas (no se repiten: su audio no se guarda)
+  function botones(div, { oir, enviar, sector = "", verMapa = false, guardarAudio = true }) {
     const fila = document.createElement("div");
     fila.className = "msg-botones";
-    if (VIGIA.hayVoz) fila.appendChild(botonOir(oir));
+    if (VIGIA.hayVoz) fila.appendChild(botonOir(oir, { guardar: guardarAudio }));
     const familia = document.createElement("button");
     familia.type = "button";
     familia.className = "oir";

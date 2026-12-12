@@ -878,6 +878,7 @@
         <li><b>Las fotos de los reportes:</b> se reducen y se vuelven a guardar como JPG antes de enviarlas a Gemini, con lo que pierden el GPS y los demás datos ocultos. No se guardan.</li>
         <li><b>La ubicación de un reporte:</b> en el mapa se publica redondeada a unos 100 m y nunca dice quién reportó.</li>
         <li><b>El chat de la web:</b> la conversación vive solo en la página. Al cerrarla, se pierde.</li>
+        <li><b>Leer en voz alta:</b> el texto que se lee va a Amazon Polly, que devuelve el audio. Los audios de «Mi zona», de las preguntas con botón y de la ficha de un sector se guardan para no pedirlos dos veces, sin ningún dato de quién los pidió. El de la respuesta a una pregunta que escribiste no se guarda. Si Polly no responde, lee tu navegador.</li>
         <li><b>El idioma y los ajustes de accesibilidad:</b> se guardan solo en tu navegador.</li>
       </ul>
       <ul lang="en">
@@ -886,6 +887,7 @@
         <li><b>Report photos:</b> they are downsized and re-saved as JPG before being sent to Gemini, which strips the GPS and other hidden data. They are not stored.</li>
         <li><b>The location of a report:</b> on the map it is published rounded to about 100 m and never says who reported.</li>
         <li><b>The website chat:</b> the conversation lives only in the page. When you close it, it is gone.</li>
+        <li><b>Read aloud:</b> the text being read goes to Amazon Polly, which returns the audio. The audio for “My area”, the button questions and a sector’s details is stored so that it is not requested twice, with nothing about who asked for it. The audio of the answer to a question you typed is not stored. If Polly does not respond, your browser reads it.</li>
         <li><b>Language and accessibility settings:</b> stored only in your browser.</li>
       </ul>
       <h3><span lang="es">Qué sale hacia otros servicios</span><span lang="en">What goes out to other services</span></h3>
@@ -1030,6 +1032,8 @@
       <ul class="creditos">
         <li><span class="quien"><a href="https://aws.amazon.com/sagemaker/" rel="noopener">Amazon SageMaker</a><small>AWS · notebook · scikit-learn</small></span>
           <span class="uso"><span lang="es">Donde se entrena y se prueba el modelo de riesgo, y donde se calcula el índice de cada sector.</span><span lang="en">Where the risk model is trained and tested, and where each sector’s index is computed.</span></span></li>
+        <li><span class="quien"><a href="https://aws.amazon.com/polly/" rel="noopener">Amazon Polly</a><small>AWS · <span lang="es">voz Lupe</span><span lang="en">Lupe voice</span></small></span>
+          <span class="uso"><span lang="es">Lee en voz alta el nivel, los pasos y las respuestas (botón «Escuchar»). Si no responde, lee el navegador.</span><span lang="en">Reads the level, the steps and the answers aloud (“Listen” button). If it does not respond, the browser reads them.</span></span></li>
         <li><span class="quien"><a href="https://ai.google.dev/gemini-api/docs" rel="noopener">Gemini</a><small>Google · <span lang="es">nivel gratuito</span><span lang="en">free tier</span></small></span>
           <span class="uso"><span lang="es">Redacta las respuestas del asistente y revisa las fotos de los reportes. Modelos de la última prueba: <span data-v="pruebas_modelos">gemini-3.5-flash-lite, gemini-3.6-flash</span>.</span><span lang="en">Writes the assistant’s answers and reviews the report photos. Models in the latest test: <span data-v="pruebas_modelos">gemini-3.5-flash-lite, gemini-3.6-flash</span>.</span></span></li>
         <li><span class="quien"><a href="https://telegram.org" rel="noopener">Telegram</a><small>Bot API</small></span>

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app import db, herramientas
+from app import db, herramientas, voz
 
 # El aviso del SENAMHI y el pronóstico de lluvia cambian cada día y no están en git (cada PC los baja sola,
 # app/actualizar.py). Las pruebas usan siempre estas dos copias guardadas el 6 dic 2026, así dan lo mismo
@@ -29,6 +29,16 @@ def datos_del_dia_fijos(monkeypatch):
     de_verdad = herramientas._leer
     monkeypatch.setattr(herramientas, "_leer", lambda nombre: copy.deepcopy(DATOS_DEL_DIA[nombre])
                         if nombre in DATOS_DEL_DIA else de_verdad(nombre))
+
+
+@pytest.fixture(autouse=True)
+def sin_aws(monkeypatch):
+    """Ninguna prueba habla con AWS: la voz de Polly no está, salvo que la prueba ponga una de mentira (test_voz.py)."""
+    def sin_sesion():
+        raise voz.VozNoDisponible("Las pruebas no usan AWS.")
+    monkeypatch.setattr(voz, "_clientes", sin_sesion)
+    monkeypatch.setattr(voz, "_estado", {"clientes": None, "dia": "", "caracteres": 0, "sin_insistir_hasta": 0.0,
+                                         "bucket_avisado": False})
 
 
 @pytest.fixture

@@ -480,7 +480,7 @@
   .msg details a { color:var(--agua-fuerte); text-underline-offset:2px; }
   .msg .legal { margin-top:8px; font-size:11.5px; color:var(--tenue); }
   .msg .revisar { margin-top:10px; padding:7px 9px; font-size:12px; border-radius:8px; background:rgba(242,178,51,.12); color:#ffdc94; box-shadow:inset 0 0 0 1px rgba(242,178,51,.5); }
-  /* Leer en voz alta (lo hace el navegador): en cada respuesta del asistente y en la ficha del sector */
+  /* Leer en voz alta (Polly o, si falla, el navegador): en Mi zona, en cada respuesta del copiloto y en la ficha del sector */
   .oir { display:inline-flex; align-items:center; gap:6px; min-height:32px; margin:8px 8px 0 0; padding:0 11px; border:0; border-radius:8px;
          background:var(--tinta-3); color:var(--suave); font-size:12.5px; font-weight:600; transition:background .15s, color .15s; }
   .oir:hover, .oir[aria-pressed="true"] { background:var(--agua-fondo); color:var(--agua-fuerte); }
@@ -1695,10 +1695,12 @@ function burbuja(clase, html) {
   return div;
 }
 
-// Botón "Escuchar": el navegador lee el texto en voz alta (no se envía a ningún servicio). Al tocarlo otra vez, calla.
+// Botón "Escuchar": lee el texto en voz alta con Amazon Polly (POST /api/voz) y, si no responde, con la voz del
+// navegador (VIGIA.decir, en comun.js). Al tocarlo otra vez, calla.
 // texto es una función: así se lee lo que haya en ese momento (la ficha cambia con el día elegido).
+// guardar: false para la respuesta a una pregunta escrita, que no se repite: su audio no se guarda en el bucket.
 const ICONO_OIR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/></svg>`;
-function botonOir(texto) {
+function botonOir(texto, { guardar = true } = {}) {
   const boton = document.createElement("button");
   const poner = hablando => {
     boton.setAttribute("aria-pressed", hablando);
@@ -1712,7 +1714,7 @@ function botonOir(texto) {
     VIGIA.callar();                       // al callar, el botón que estaba hablando vuelve solo a "Escuchar"
     if (hablaba) return;
     poner(true);
-    VIGIA.decir(String(texto()).replace(/[*_#]/g, ""), () => poner(false));
+    VIGIA.decir(String(texto()).replace(/[*_#]/g, ""), () => poner(false), { guardar });
   };
   return boton;
 }
@@ -1785,7 +1787,7 @@ async function preguntar(texto) {
       mostrarEnMapa(r.mapa);
       tj.activar(espera);
       COPILOTO.botones(espera, { oir: () => sinIA ? tj.oir() : r.texto, enviar: () => sinIA ? tj.enviar() : r.texto,
-                                 sector, verMapa: hayAlgoEnElMapa(r.mapa) });
+                                 sector, verMapa: hayAlgoEnElMapa(r.mapa), guardarAudio: false });
     } else {
       conversacion.pop();      // la pregunta no se respondió: no se guarda, para poder repetirla
       COPILOTO.sinRespuesta(espera);
