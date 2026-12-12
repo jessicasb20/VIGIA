@@ -62,33 +62,43 @@ Tarda entre 1 y 3 minutos. Al final debe decir "VIGÍA está en marcha."
 
 ## Las claves del servidor
 
-Las claves (Gemini, Telegram, Earth Engine) no están en el repositorio. En el servidor van en un archivo, `~/vigia.env`, con el mismo formato que `.env`. Mientras no esté, la web funciona, pero sin la pregunta escrita con Gemini, sin revisar fotos y sin bot.
+Las claves no están en el repositorio. En el servidor son **dos archivos, que se suben por separado**:
 
-1. Copia tu `.env` como `.env.servidor` (git lo ignora, igual que `.env`):
+| Archivo en el servidor | Qué es | Cuándo se sube |
+|---|---|---|
+| `~/vigia.env` | Tu `.env`, tal cual (Gemini, Telegram, Google) | Cada vez que cambies algo en tu `.env` |
+| `~/earth-engine.json` | La clave de la cuenta de servicio de Earth Engine | Una sola vez. No se pierde al volver a subir el `.env` |
 
-   ```powershell
-   Copy-Item .env .env.servidor
-   ```
+Sin `vigia.env` la web funciona, pero sin la pregunta escrita con Gemini, sin revisar fotos y sin bot. Sin `earth-engine.json` no se baja el pronóstico de lluvia y "Mi zona" dice que faltan datos.
 
-2. Si tienes el archivo `.json` de la cuenta de servicio de Earth Engine (lo creó Eduardo), agrégalo en una línea. Guarda el archivo FUERA de la carpeta del repositorio (por ejemplo en `C:\Users\<tu usuario>\claves\`). Estos comandos lo agregan sin mostrar la clave; el primero asegura que la línea nueva no quede pegada a la última de tu `.env`:
+**Subir el `.env`** (desde la carpeta del repositorio):
 
-   ```powershell
-   Add-Content .env.servidor ""
-   "EE_SERVICE_ACCOUNT_JSON=" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\claves\earth-engine.json")) | Add-Content .env.servidor
-   ```
+```powershell
+scp -i $HOME\.ssh\vigia-key.pem .env ubuntu@${ip}:vigia.env
+ssh -i $HOME\.ssh\vigia-key.pem ubuntu@$ip "cd vigia && bash scripts/desplegar.sh"
+```
 
-   Si Eduardo ya no tiene el archivo, crea una clave nueva: consola de Google Cloud → IAM y administración → Cuentas de servicio → (la cuenta de Earth Engine) → Claves → Agregar clave → Crear clave nueva → JSON. Se pasa por un canal privado (WhatsApp como documento, o un archivo de Drive compartido solo con la otra persona), nunca por git.
+**Subir la clave de Earth Engine** (una vez). El archivo `.json` se guarda FUERA de la carpeta del repositorio, por ejemplo en `C:\Users\<tu usuario>\claves\earth-engine.json`:
 
-3. Súbelo y reinicia la app:
+```powershell
+scp -i $HOME\.ssh\vigia-key.pem $HOME\claves\earth-engine.json ubuntu@${ip}:earth-engine.json
+ssh -i $HOME\.ssh\vigia-key.pem ubuntu@$ip "cd vigia && bash scripts/desplegar.sh"
+```
 
-   ```powershell
-   scp -i $HOME\.ssh\vigia-key.pem .env.servidor ubuntu@${ip}:vigia.env
-   ssh -i $HOME\.ssh\vigia-key.pem ubuntu@$ip "cd vigia && bash scripts/desplegar.sh"
-   ```
+Al terminar, `desplegar.sh` dice qué claves encontró, sin mostrar su valor. Debe verse así:
+
+```
+Claves: Gemini sí · Telegram sí · Google sí · Earth Engine sí
+VIGÍA está en marcha.
+```
+
+Si alguna dice "NO", falta esa línea en tu `.env` (o falta subir `earth-engine.json`).
+
+Si Eduardo ya no tiene el archivo de Earth Engine, crea una clave nueva: consola de Google Cloud → IAM y administración → Cuentas de servicio → (la cuenta de Earth Engine) → Claves → Agregar clave → Crear clave nueva → JSON. Se pasa por un canal privado (WhatsApp como documento, o un archivo de Drive compartido solo con la otra persona), nunca por git.
 
 Ojo con el bot: un token de Telegram no puede escuchar en dos lugares. Si el servidor tiene tu token, no corras `bot/bot.py` en tu PC con ese mismo token (plan, sección 5.5).
 
-Después de subir las claves, agregar la dirección pública en "Orígenes autorizados de JavaScript" del cliente de Google (consola de Google Cloud), para que funcione el inicio de sesión al reportar con foto.
+La dirección pública ya está registrada en "Orígenes autorizados de JavaScript" del cliente de Google (12 dic). Si cambia la dirección de CloudFront, hay que registrar la nueva.
 
 ## El pronóstico de lluvia mientras no esté la clave de Earth Engine
 
@@ -100,7 +110,7 @@ scp -i $HOME\.ssh\vigia-key.pem data\pronostico.json ubuntu@${ip}:pronostico.jso
 ssh -i $HOME\.ssh\vigia-key.pem ubuntu@$ip "cd vigia && bash scripts/desplegar.sh"
 ```
 
-`scripts/desplegar.sh` mete esa copia en el contenedor solo si el servidor todavía no tiene la clave de Earth Engine. Con la clave puesta, el servidor baja el pronóstico solo cada 6 horas.
+`scripts/desplegar.sh` mete esa copia en el contenedor solo si el servidor todavía no tiene la clave de Earth Engine. Con la clave puesta, el servidor baja el pronóstico solo cada 6 horas. Desde el 12 dic la clave está puesta, así que este apartado solo sirve si se pierde.
 
 ## Ver qué pasa
 

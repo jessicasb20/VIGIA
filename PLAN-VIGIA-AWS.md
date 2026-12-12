@@ -488,13 +488,13 @@ Conviene publicar **el sábado**, aunque la interfaz no esté terminada. Despué
 - El puerto 80 nunca estuvo abierto a todo internet: se creó ya limitado a CloudFront.
 - El rol `vigia-ec2` tiene menos permisos que la política de 11.1: del bucket solo toca `audios/`, no tiene DynamoDB y no crea grupos de registros (el grupo `/vigia/app` se creó aparte).
 - Docker, la memoria de intercambio y la imagen se instalaron solos en el primer arranque de la instancia, no a mano.
-- Las claves no van con `--env-file`: van en `~/vigia.env`, que el contenedor lee como su `.env`. El comando está en `scripts/desplegar.sh`.
+- Las claves no van con `--env-file`: van en `~/vigia.env`, que el contenedor lee como su `.env`, y la de Earth Engine en `~/earth-engine.json`. El comando está en `scripts/desplegar.sh`.
 - Se agregó: IMDSv2 obligatorio, disco cifrado, créditos de CPU en modo standard, las cabeceras de seguridad de CloudFront y el límite por persona con la dirección que pone CloudFront (`app/red.py`).
 
 **Falta, y lo hacen Jessica y Eduardo:**
 
 - [x] Subir las claves al servidor (`docs/aws.md`, "Las claves del servidor"). Hecho el 12 dic por Jessica: la pregunta escrita con Gemini responde y el bot está encendido en el servidor (no encenderlo en una PC con el mismo token).
-- [x] La clave de Earth Engine para el servidor. Hecho el 12 dic: el servidor baja el pronóstico de lluvia solo. Ojo: al cambiar el `.env` hay que volver a armar `.env.servidor` con la clave antes de subirlo (`docs/aws.md`).
+- [ ] La clave de Earth Engine para el servidor. Va en un archivo aparte (`~/earth-engine.json`), que se sube una sola vez y no se pierde al volver a subir el `.env` (`docs/aws.md`). Mientras no esté, el pronóstico es una copia de la PC de Jessica que vale hasta el lunes 14 a las 07:00.
 - [x] Confirmar la suscripción del correo de la alarma (hecho el 12 dic).
 - [x] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar (hecho el 12 dic: el botón de Google ya se dibuja en la web publicada). Falta que alguien inicie sesión y mande una foto de verdad.
 - [ ] Probar desde un celular con datos móviles.
