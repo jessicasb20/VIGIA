@@ -11,7 +11,9 @@
    · La zona es el sector guardado en este navegador (localStorage "vigia_mi_sector", el mismo de la estrella de
      la ficha). Un enlace con ?sector=Nombre muestra ese sector sin cambiar el guardado.
    · El texto de "Qué hacer" es el oficial de gob.pe y se muestra tal cual, en español, en cualquier idioma.
-   · Las casillas marcadas se guardan solo en este navegador ("vigia_hechas"). */
+   · Las casillas marcadas se guardan solo en este navegador ("vigia_hechas").
+   · Las frases y las tarjetas (qué hacer, 48 horas, espacio abierto) las usa también el copiloto
+     (web/copiloto.js) para sus respuestas: por eso se publican al final en window.ZONA. */
 (() => {
   const caja = document.getElementById("zona");
   const svg = (trazos, caja24 = "0 0 24 24") => `<svg viewBox="${caja24}" aria-hidden="true">${trazos}</svg>`;
@@ -337,14 +339,16 @@
     return partes.filter(Boolean).map(sinEtiquetas).join(" ");
   }
 
-  function tarjetaHacer(d) {
+  // d: la respuesta de /api/mi_zona o una tarjeta "lista" del copiloto (las dos traen que_hacer)
+  function tarjetaHacer(d, { id = "", rotulo = t("Qué hacer ahora") } = {}) {
     const q = d.que_hacer;
     if (!q.hay_dato) return "";
     const hechas = new Set(VIGIA.leer("vigia_hechas") || []);
     const resto = q.recomendaciones.map((r, i) => ({ momento: r.momento, pasos: i ? r.pasos : r.pasos.slice(q.acciones.length) })).filter(r => r.pasos.length);
     const cuantas = resto.reduce((suma, r) => suma + r.pasos.length, 0);
-    return `<section class="tarjeta" id="zona-hacer">
-      <span class="rotulo"><span>${t("Qué hacer ahora")}</span><span>${t("texto oficial")}</span></span>
+    return `<section class="tarjeta"${id ? ` id="${id}"` : ""}>
+      <span class="rotulo"><span>${esc(rotulo)}</span><span>${t("texto oficial")}</span></span>
+      ${d.si_ocurre ? `<p class="aviso-caja">${esc(ds(d.nota))}</p>` : ""}
       <p class="hacer-momento" lang="es">${esc(q.recomendaciones[0].momento)}</p>
       ${VIGIA.idioma === "es" ? "" : `<p class="nota">${t("Es el texto oficial de gob.pe, tal como se publicó (en español).")}</p>`}
       ${q.acciones.map(paso => `<label class="accion"><input type="checkbox"${hechas.has(paso) ? " checked" : ""}><span lang="es">${esc(paso)}</span></label>`).join("")}
@@ -380,21 +384,48 @@
     </section>`;
   }
 
-  function tarjetaEspacio(d) {
+  // d: la respuesta de /api/mi_zona o una tarjeta "espacio" del copiloto (las dos traen sector y espacio_abierto)
+  function tarjetaEspacio(d, { conBoton = true } = {}) {
     const e = d.espacio_abierto;
     if (!e || !e.hay_dato) return "";
     const x = e.lugar, color = e.cumple_el_criterio ? PALETA.apto : PALETA.menosExpuesto;
-    return `<section class="tarjeta" id="zona-espacio">
+    return `<section class="tarjeta">
       <span class="rotulo">${e.cumple_el_criterio ? t("Espacio abierto más cercano") : t("Espacio abierto menos expuesto")}</span>
       ${x ? `<div class="espacio" style="--c:${color}"><span class="espacio-icono">${ICONO.espacio}</span>
         <div><h3>${esc(mayuscula(ds(x.nombre)))}</h3>
           <p><span class="dato">${distancia(x.distancia_m)}</span> ${t("hacia el {rumbo}, desde el centro del sector", { rumbo: t(x.rumbo) })}</p>
           <p>${t("índice de riesgo alrededor: {n}/100", { n: x.indice_riesgo_alrededor })}</p></div></div>` : ""}
       ${e.cumple_el_criterio ? "" : `<p class="aviso-caja">${esc(ds(e.mensaje) || "")}${x ? " " + t("El que se muestra no cumple el criterio de riesgo bajo: solo es de los menos expuestos de la zona.") : ""}</p>`}
-      ${x ? `<p><button type="button" class="boton secundario" id="zona-ver-espacios">${ICONO.mapa}${t("Ver en el mapa")}</button></p>` : ""}
+      ${x && conBoton ? `<p><button type="button" class="boton secundario ver-espacios">${ICONO.mapa}${t("Ver en el mapa")}</button></p>` : ""}
       <p class="nota">${esc(ds(e.advertencia) || "")}</p>
     </section>`;
   }
+
+  // Lleva al mapa con el espacio abierto y los que le siguen marcados, junto al sector
+  function verEspacios(d) {
+    const e = d.espacio_abierto, puntos = [e.lugar, ...e.otros].map(x => ({ ...x, apto: e.cumple_el_criterio }));
+    irA("mapa");
+    mapa.getSource("chat-puntos")?.setData({ type: "FeatureCollection", features: puntos.map(x => (
+      { type: "Feature", properties: x, geometry: { type: "Point", coordinates: [x.lon, x.lat] } })) });
+    if (esCelular()) abrirPanel(null);
+    document.querySelectorAll(".maplibregl-popup").forEach(g => g.remove());
+    const limites = new maplibregl.LngLatBounds();
+    puntos.forEach(x => limites.extend([x.lon, x.lat]));
+    const f2 = typeof sectorDe === "function" ? sectorDe(d.sector.id) : null;
+    if (f2) { limites.extend(cajaDe(f2.geometry)); seleccionar(d.sector.id, false); }
+    mapa.fitBounds(limites, alVolar({ padding: margen(70), maxZoom: 15.5 }));
+  }
+
+  // Las casillas de las recomendaciones se recuerdan en este navegador. La misma recomendación puede estar a la
+  // vez en "Mi zona" y en una respuesta del copiloto: al marcar una, se marcan todas sus copias.
+  document.addEventListener("change", e => {
+    const casilla = e.target;
+    if (!casilla.matches?.(".accion input")) return;
+    const paso = casilla.nextElementSibling.textContent, hechas = new Set(VIGIA.leer("vigia_hechas") || []);
+    hechas[casilla.checked ? "add" : "delete"](paso);
+    VIGIA.guardar("vigia_hechas", [...hechas]);
+    document.querySelectorAll(".accion input").forEach(otra => { if (otra.nextElementSibling.textContent === paso) otra.checked = casilla.checked; });
+  });
 
   function tarjetaVecinos(d) {
     const v = d.reportes, n = v.cantidad;
@@ -460,7 +491,7 @@
             </div>
             <button type="button" class="enlace" data-abre="origen">${t("¿De dónde sale esto?")}</button>
           </section>
-          ${tarjetaHacer(d)}
+          ${tarjetaHacer(d, { id: "zona-hacer" })}
         </div>
         <div class="zona-col">
           ${tarjeta48Horas(d, f)}
@@ -493,26 +524,8 @@
     por("zona-preguntar").onclick = () => irA("copiloto");
     caja.querySelectorAll("[data-abre]").forEach(b => b.onclick = () => b.dataset.abre === "origen" ? verDeDondeSale()
       : por("zona-hacer")?.scrollIntoView({ behavior: VIGIA.pocoMovimiento() ? "auto" : "smooth", block: "start" }));
-    // Las casillas de "Qué hacer ahora" se recuerdan en este navegador
-    caja.querySelectorAll(".accion input").forEach((casilla, i) => casilla.onchange = () => {
-      const hechas = new Set(VIGIA.leer("vigia_hechas") || []);
-      hechas[casilla.checked ? "add" : "delete"](d.que_hacer.acciones[i]);
-      VIGIA.guardar("vigia_hechas", [...hechas]);
-    });
-    const verEspacios = por("zona-ver-espacios");
-    if (verEspacios) verEspacios.onclick = () => {
-      const e = d.espacio_abierto, puntos = [e.lugar, ...e.otros].map(x => ({ ...x, apto: e.cumple_el_criterio }));
-      irA("mapa");
-      mapa.getSource("chat-puntos")?.setData({ type: "FeatureCollection", features: puntos.map(x => (
-        { type: "Feature", properties: x, geometry: { type: "Point", coordinates: [x.lon, x.lat] } })) });
-      if (esCelular()) abrirPanel(null);
-      document.querySelectorAll(".maplibregl-popup").forEach(g => g.remove());
-      const limites = new maplibregl.LngLatBounds();
-      puntos.forEach(x => limites.extend([x.lon, x.lat]));
-      const f2 = typeof sectorDe === "function" ? sectorDe(d.sector.id) : null;
-      if (f2) { limites.extend(cajaDe(f2.geometry)); seleccionar(d.sector.id, false); }
-      mapa.fitBounds(limites, alVolar({ padding: margen(70), maxZoom: 15.5 }));
-    };
+    const botonEspacios = caja.querySelector(".ver-espacios");
+    if (botonEspacios) botonEspacios.onclick = () => verEspacios(d);
     por("zona-reportar").onclick = () => document.getElementById("reportar-boton").click();
     por("zona-ver-reportes").onclick = () => { irA("mapa"); abrirPanel("panel-avisos"); };
     pintarTelegram(d);
@@ -560,5 +573,8 @@
   });
   addEventListener("vigia:ajustes", e => { if (e.detail.clave === "colores" && datos) pintar(); });
   setInterval(() => { if (document.body.dataset.vista === "zona") cargar(); }, 5 * 60 * 1000);
+  // Lo que usa el copiloto (web/copiloto.js) para armar sus respuestas con las mismas frases y tarjetas
+  window.ZONA = { ICONO, frases, textoDeCuando, tarjetaHacer, tarjeta48Horas, tarjetaEspacio, verEspacios, cambiarDeZona,
+                  guardada, sinEtiquetas };
   arrancar();
 })();

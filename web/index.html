@@ -1659,6 +1659,8 @@ irA(vistaDelEnlace(), { historial: false });
 // ----- Copiloto (el asistente) -----
 // Es una de las tres vistas. La conversación vive solo en esta página: al recargar se borra. Al servidor van los
 // últimos mensajes. abrirChat se conserva porque lo llaman la ficha del sector y "Reportar".
+// Aquí está la pregunta escrita, que va a Gemini. Las preguntas con botón (sin Gemini), las tarjetas de cada
+// respuesta, el saludo y "Enviar a mi familia" están en web/copiloto.js (window.COPILOTO).
 function abrirChat(abrir) {
   if (abrir) irA("copiloto");
   else if (document.body.dataset.vista === "copiloto") irA("mapa");
@@ -1666,6 +1668,7 @@ function abrirChat(abrir) {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !detalle.hidden) abrirDetalle(false); });
 
 const conversacion = [];   // [{rol: "usuario" | "asistente", texto}]
+// Preguntas de ejemplo para quien todavía no eligió su zona (las pone web/copiloto.js)
 const PREGUNTAS_DE_EJEMPLO = [t("Vivo en Pedregal, ¿qué hago esta noche?"), t("¿Hay aviso del SENAMHI hoy?"),
   t("¿Dónde hay un punto seguro cerca de Carapongo?"), t("¿Por dónde baja la quebrada Quirio?")];
 
@@ -1755,7 +1758,7 @@ async function preguntar(texto) {
   if (!texto || esperando) return;
   esperando = true;
   document.querySelector("#chat-form button").disabled = true;
-  document.getElementById("sugerencias").hidden = true;
+  document.getElementById("sugerencias").classList.add("usado");     // ya no hacen falta las preguntas de ejemplo
   const pregunta = burbuja("usuario", esc(texto));
   conversacion.push({ rol: "usuario", texto });
   const espera = burbuja("asistente pensando", `${t("Consultando los datos")}<span class="puntos"><i></i><i></i><i></i></span>`);
@@ -1763,25 +1766,30 @@ async function preguntar(texto) {
   let respondio = false;       // el servidor contestó algo (aunque sea un error): si no, es que no hay conexión
   try {
     const resp = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensajes: conversacion.slice(-12), fecha: fechaSim }) });
+      // sector_id: la zona elegida en "Mi zona". Si la pregunta no nombra otro lugar, el copiloto usa esa
+      body: JSON.stringify({ mensajes: conversacion.slice(-12), fecha: fechaSim, sector_id: VIGIA.leer("vigia_mi_sector")?.id || "" }) });
     const r = await resp.json();
     respondio = true;
     if (!resp.ok) throw new Error(typeof r.detail === "string" ? ds(r.detail) : t("El servidor no pudo responder."));
-    espera.className = "msg asistente" + (r.ok ? "" : " error");
-    espera.innerHTML = simulacion + formato(r.ok ? r.texto : ds(r.texto)) + pieDeRespuesta(r);
+    // Debajo del texto, las tarjetas: los mismos datos que usó la respuesta (nivel, lista para marcar, espacio abierto)
+    const tj = COPILOTO.tarjetas(r.tarjetas, { conMapa: false });
+    // sin_ia: Gemini no estaba disponible y el servidor respondió con los datos de la zona, sin redacción
+    const sinIA = r.ok && r.sin_ia, sector = r.sector?.nombre || (r.tarjetas || []).find(x => x.sector)?.sector.nombre || "";
+    espera.className = "msg asistente" + (r.ok ? "" : " error") + (tj.html ? " con-fichas" : "");
+    espera.innerHTML = simulacion
+      + (sinIA ? `<p class="sin-ia"><span>${t("El asistente de IA no está disponible en este momento. Te respondo con los datos de {sector}, sin la redacción de la IA.", { sector: esc(sector) })}</span></p>`
+               : formato(r.ok ? r.texto : ds(r.texto)))
+      + tj.html + pieDeRespuesta(r);
     if (r.ok) {
       conversacion.push({ rol: "asistente", texto: r.texto });
       mostrarEnMapa(r.mapa);
-      if (VIGIA.hayVoz) espera.appendChild(botonOir(() => r.texto));
-      // El copiloto tapa el mapa: un botón lleva a ver lo que se acaba de marcar
-      if (hayAlgoEnElMapa(r.mapa)) {
-        const ver = document.createElement("button");
-        ver.type = "button"; ver.className = "ver-mapa"; ver.textContent = t("Ver en el mapa");
-        ver.onclick = () => { irA("mapa"); if (esCelular()) abrirPanel(null); };
-        espera.appendChild(ver);
-      }
+      tj.activar(espera);
+      COPILOTO.botones(espera, { oir: () => sinIA ? tj.oir() : r.texto, enviar: () => sinIA ? tj.enviar() : r.texto,
+                                 sector, verMapa: hayAlgoEnElMapa(r.mapa) });
+    } else {
+      conversacion.pop();      // la pregunta no se respondió: no se guarda, para poder repetirla
+      COPILOTO.sinRespuesta(espera);
     }
-    else conversacion.pop();   // la pregunta no se respondió: no se guarda, para poder repetirla
   } catch (e) {
     conversacion.pop();
     espera.className = "msg asistente error";
@@ -1795,15 +1803,6 @@ async function preguntar(texto) {
   document.querySelector("#chat-form button").disabled = false;
 }
 
-burbuja("asistente", `<p>${t("Hola, soy <b>VIGÍA</b>. Dime en qué barrio o sector de Lurigancho-Chosica estás y te digo el riesgo de huaico o inundación, si hay aviso del SENAMHI, la lluvia esperada y qué hacer.")}</p>
-  <p>${t("Respondo solo con datos y te muestro la fuente y la hora de cada uno.")}</p>`);
-for (const p of PREGUNTAS_DE_EJEMPLO) {
-  const boton = document.createElement("button");
-  boton.type = "button";
-  boton.textContent = p;
-  boton.onclick = () => preguntar(p);
-  document.getElementById("sugerencias").appendChild(boton);
-}
 document.getElementById("chat-form").onsubmit = e => {
   e.preventDefault();
   if (esperando) return;   // todavía está respondiendo la pregunta anterior: no se pierde lo escrito
@@ -1822,5 +1821,7 @@ document.getElementById("pregunta").onkeydown = e => {
 <script src="/static/reportar.js"></script>
 <!-- Mi zona: la pantalla de entrada -->
 <script src="/static/zona.js"></script>
+<!-- Copiloto: preguntas con botón (sin Gemini), tarjetas en las respuestas y "Enviar a mi familia" -->
+<script src="/static/copiloto.js"></script>
 </body>
 </html>

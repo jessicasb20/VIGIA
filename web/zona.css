@@ -135,9 +135,9 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 .barra-lluvia::after { content:""; position:absolute; left:50%; top:-4px; bottom:-4px; width:2px; margin-left:-1px; border-radius:1px; background:var(--suave); }
 .barra-lluvia-pie { display:grid; grid-template-columns:1fr auto 1fr; font-family:var(--mono); font-stretch:80%; font-size:11px; color:var(--tenue); }
 .barra-lluvia-pie span:last-child { text-align:right; }
-.zona .pares { margin:4px 0 12px; }
-.zona .par.ancho { grid-column:1 / -1; }
-.zona .par[data-estado="viejo"] b { color:var(--medio); }
+:is(.zona, .fichas) .pares { margin:4px 0 12px; }
+:is(.zona, .fichas) .par.ancho { grid-column:1 / -1; }
+:is(.zona, .fichas) .par[data-estado="viejo"] b { color:var(--medio); }
 
 /* Espacio abierto más cercano */
 .espacio { display:grid; grid-template-columns:44px minmax(0, 1fr); gap:12px; align-items:start; margin-bottom:10px; }
@@ -212,7 +212,57 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
                         border-radius:0; box-shadow:none; opacity:1; transform:none; visibility:visible; pointer-events:auto; transition:none; }
 @media (min-width:761px) { #vista-copiloto .chat { box-shadow:-1px 0 0 var(--linea), 1px 0 0 var(--linea); } }
 #vista-copiloto .msg { max-width:min(90%, 640px); }
+#vista-copiloto .msg.con-fichas { width:100%; max-width:min(94%, 640px); }
 .ver-mapa { display:inline-flex; align-items:center; }
+
+/* Preguntas con botón (se responden sin IA) y, sin zona elegida, las de ejemplo */
+#sugerencias { align-items:center; gap:7px; padding:9px 14px 2px; }
+#sugerencias:empty { display:none; }
+.sug-rotulo { flex-basis:100%; display:flex; align-items:center; gap:5px; }
+.sug-rotulo svg { width:13px; height:13px; color:var(--agua); fill:currentColor; stroke:none; }
+#sugerencias .rapida { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 13px; border-color:rgba(92,201,234,.5); background:var(--agua-fondo);
+                       color:var(--texto); font-size:13px; font-weight:600; }
+#sugerencias .rapida:hover { border-color:var(--agua); color:var(--agua-fuerte); }
+#sugerencias .rapida svg { width:16px; height:16px; color:var(--agua); }
+#sugerencias.usado .ejemplo { display:none; }
+@media (max-width:760px) {
+  #sugerencias .rapida { min-height:40px; }
+  /* Con la conversación empezada, las preguntas quedan en una sola fila que se desliza de lado */
+  #sugerencias.usado { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-right:14px; }
+  #sugerencias.usado .sug-rotulo { display:none; }
+  #sugerencias.usado button { flex:none; white-space:nowrap; }
+}
+
+/* Tarjetas dentro de una respuesta: las mismas de "Mi zona", más compactas */
+.msg .sin-ia { display:flex; align-items:flex-start; gap:6px; margin:0 0 2px; font-size:12px; line-height:1.4; color:var(--suave); }
+.msg .sin-ia svg { flex:none; width:14px; height:14px; margin-top:1px; color:var(--agua); fill:currentColor; stroke:none; }
+.fichas { display:grid; gap:8px; margin:9px 0 2px; }
+.fichas .tarjeta { min-width:0; padding:12px 12px 13px; border-radius:11px; background:var(--tinta-1); font-size:13.5px; }
+.fichas .tarjeta > .rotulo { align-items:baseline; }
+.fichas .tarjeta h3 { font-size:15px; }
+.fichas .tarjeta p { margin:0 0 8px; }
+.fichas .tarjeta > :last-child { margin-bottom:0; }
+.fichas .par { background:var(--tinta-2); }
+.ficha-nivel { box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, var(--linea)); }
+.fichas .semaforo-nivel { margin-top:2px; }
+.fichas .chip-nivel { min-height:32px; padding:0 13px 0 9px; font-size:16px; }
+.fichas .chip-nivel svg { width:18px; height:18px; }
+.fichas .tarjeta .ficha-titular { margin:10px 0 0; font-size:15.5px; font-weight:700; line-height:1.3; color:var(--texto); text-wrap:balance; }
+.fichas .porque { margin:9px 0 8px; padding:0; color:var(--suave); }
+.fichas .porque li { font-size:13px; }
+.fichas details { margin:8px 0; padding:0; border-top:0; border-radius:10px; background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea); font-size:13px; color:inherit; }
+.fichas summary { min-height:40px; padding:10px 12px; font-weight:600; line-height:1.35; color:var(--agua-fuerte); }
+.fichas details h4 { margin:6px 12px 4px; font-size:12.5px; font-weight:600; color:var(--suave); }
+.fichas details ul { margin:0; padding:0 14px 10px 30px; }
+.fichas details li { margin-bottom:5px; }
+.fichas .telefonos { margin-top:2px; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); }
+.fichas .aviso-caja { margin:0 0 10px; }
+/* Botones de cada respuesta: escuchar, enviar a la familia y ver en el mapa */
+.msg-botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.msg-botones > * { min-height:36px; height:auto; margin:0; }
+.msg-botones .oir { padding:0 12px; font-size:13px; }
+.msg-botones .ver-mapa { padding:0 13px; }
+@media (max-width:760px) { .msg-botones > * { min-height:40px; } }
 
 /* ── Mapa: sin el botón redondo del chat, "Reportar" queda en la esquina; en celular la navegación va debajo de las pestañas ── */
 #reportar-boton { right:16px; bottom:16px; }

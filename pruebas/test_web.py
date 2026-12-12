@@ -83,7 +83,7 @@ def textos_con_ingles() -> set:
 
 def test_ningun_texto_de_la_pagina_principal_se_queda_sin_ingles():
     con_ingles = textos_con_ingles()
-    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js", "zona.js")
+    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js", "zona.js", "copiloto.js")
               for texto in textos_usados(archivo) if texto and texto != "…" and texto not in con_ingles}
     assert not faltan, f"Agrega estos textos a web/textos-en.js (o al diccionario de web/reportar.js): {faltan}"
     assert len(con_ingles) > 400                       # si baja mucho, la prueba dejó de leer los diccionarios
@@ -99,7 +99,7 @@ def test_como_funciona_trae_cada_parrafo_en_los_dos_idiomas():
 
 def test_los_textos_publicos_no_llaman_probabilidad_ni_porcentaje_al_indice():
     """Regla del proyecto: el riesgo es un índice relativo de 0 a 100, nunca un "%" ni una probabilidad."""
-    for archivo in ("inicio.js", "zona.js", "textos-en.js"):
+    for archivo in ("inicio.js", "zona.js", "copiloto.js", "textos-en.js"):
         codigo = (WEB / archivo).read_text(encoding="utf-8")
         assert not re.search(r"\$\{[^}]*riesgo[^}]*\}\s*%", codigo), archivo
         assert not re.search(r"(?i)probability of (a )?(debris|flood)", codigo.replace("not the probability", "")), archivo
@@ -112,7 +112,8 @@ def test_las_paginas_y_sus_archivos_se_sirven(cliente):
     assert inicio.status_code == 200 and 'id="panel-hoy"' in inicio.text and 'id="reportar-boton"' in inicio.text
     for ruta in re.findall(r'<(?:script src|link rel="stylesheet" href)="(/static/[^"]+)"', inicio.text):
         assert cliente.get(ruta).status_code == 200, ruta
-    assert {"/static/comun.js", "/static/textos-en.js", "/static/inicio.js", "/static/reportar.js", "/static/zona.js"} <= set(
+    assert {"/static/comun.js", "/static/textos-en.js", "/static/inicio.js", "/static/reportar.js", "/static/zona.js",
+            "/static/copiloto.js"} <= set(
         re.findall(r'<script src="(/static/[^"]+)"', inicio.text))
     assert '<link rel="stylesheet" href="/static/zona.css">' in inicio.text
     for ruta in ("/como-funciona", "/how-it-works"):
@@ -123,7 +124,7 @@ def test_las_paginas_y_sus_archivos_se_sirven(cliente):
 
 def test_la_pagina_principal_carga_los_textos_antes_que_el_codigo_que_los_usa(cliente):
     orden = [cliente.get("/").text.index(f"/static/{archivo}") for archivo in
-             ("comun.js", "textos-en.js", "inicio.js", "reportar.js", "zona.js")]   # zona.js usa lo de los anteriores
+             ("comun.js", "textos-en.js", "inicio.js", "reportar.js", "zona.js", "copiloto.js")]   # cada uno usa lo de los anteriores
     assert orden == sorted(orden)
 
 
@@ -139,6 +140,21 @@ def test_la_pagina_tiene_las_tres_vistas_y_entra_por_mi_zona(cliente):
     assert "/api/mi_zona" in zona and "/api/chat" not in zona
     # El botón redondo del asistente ya no existe: el copiloto es una vista
     assert 'id="chat-boton"' not in pagina and 'id="panel-chat"' in pagina
+
+
+def test_las_preguntas_con_boton_del_copiloto_no_llaman_a_gemini(cliente):
+    """Las preguntas con botón piden /api/copiloto (datos, sin IA); solo la pregunta escrita va a /api/chat."""
+    copiloto_js = (WEB / "copiloto.js").read_text(encoding="utf-8")
+    assert "/api/copiloto" in copiloto_js and "/api/chat" not in copiloto_js
+    assert "window.COPILOTO" in copiloto_js and "window.ZONA" in (WEB / "zona.js").read_text(encoding="utf-8")
+    pagina = cliente.get("/").text
+    assert pagina.count("/api/chat") == 1 and "sector_id" in pagina      # la pregunta escrita manda la zona elegida
+    # Cada pregunta que puede mandar el servidor tiene su texto en inglés
+    from app import copiloto
+    con_ingles = textos_con_ingles()
+    for p in copiloto.PREGUNTAS.values():
+        assert p["pregunta"] in con_ingles and p.get("en_simulacion", p["pregunta"]) in con_ingles, p
+    assert copiloto.SIN_IA in con_ingles                                  # el aviso de que respondió sin la IA
 
 
 # ------------------------------ datos de la instalación y código QR ------------------------------

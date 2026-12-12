@@ -307,6 +307,22 @@ VIGIA.traducciones("en", {
   "El servidor no pudo responder.": "The server could not answer.",
   "No hay conexión con el servidor.": "No connection to the server.",
   "Si hay una emergencia llama al 115 (Defensa Civil), 116 (Bomberos) o 105 (Policía).": "In an emergency call 115 (Civil Defence), 116 (Fire brigade) or 105 (Police).",
+  // Preguntas con botón, tarjetas y botones de cada respuesta (web/copiloto.js)
+  "Hola, soy <b>VIGÍA</b>. Tu zona es <b>{sector}</b>.": "Hi, I am <b>VIGÍA</b>. Your area is <b>{sector}</b>.",
+  "Toca una pregunta de abajo: se responde al instante con los datos de tu zona. O escribe la tuya: la responde la IA con las mismas fuentes.":
+    "Tap a question below: it is answered instantly from your area's data. Or type your own: the AI answers it using the same sources.",
+  "Al instante, con los datos de {sector}": "Instant answers, from the data for {sector}",
+  "Elegir mi zona": "Choose my area",
+  "Respuesta al instante con los datos de {sector}. No usa IA generativa.": "Instant answer from the data for {sector}. No generative AI is used.",
+  "No hay datos para responder esta pregunta.": "There is no data to answer this question.",
+  "Si ya está ocurriendo": "If it is already happening",
+  "Enviar a mi familia": "Send to my family",
+  "VIGÍA no reemplaza las alertas oficiales. Emergencias: 115 (Defensa Civil), 116 (Bomberos), 105 (Policía).":
+    "VIGÍA does not replace official alerts. Emergencies: 115 (Civil Defence), 116 (Fire brigade), 105 (Police).",
+  "El asistente de IA no está disponible en este momento. Te respondo con los datos de {sector}, sin la redacción de la IA.":
+    "The AI assistant is not available right now. Here is the data for {sector}, without the AI's wording.",
+  "Las preguntas con botón siguen funcionando: no usan la IA.": "The question buttons still work: they do not use the AI.",
+  "Elige tu zona y te respondo con sus datos, sin la IA.": "Choose your area and I will answer from its data, without the AI.",
 
   // ── Ajustes ──
   "Cerrar": "Close",
@@ -468,6 +484,17 @@ VIGIA.traducciones("en", {
   "pronóstico de lluvia actualizado": "an up-to-date rain forecast",
   "VIGÍA no emite alarmas: no sabe si un huaico ya está ocurriendo. Si ves o escuchas señales de huaico, aléjate del cauce hacia una zona alta y llama al 115, 116 o 105.":
     "VIGÍA does not issue alarms: it does not know whether a debris flow is already happening. If you see or hear signs of a debris flow, move away from the channel to higher ground and call 115, 116 or 105.",
+  // Preguntas con botón del copiloto (app/copiloto.py)
+  "¿Cómo está mi zona hoy?": "How is my area today?",
+  "¿Cómo estaba mi zona ese día?": "How was my area that day?",
+  "¿Por qué subió el nivel de mi zona?": "Why did my area's level go up?",
+  "¿Qué puedo preparar desde ahora?": "What can I prepare from now on?",
+  "¿Qué hago ahora?": "What should I do now?",
+  "¿Qué había que hacer ese día?": "What should have been done that day?",
+  "¿Cuánta lluvia se espera?": "How much rain is expected?",
+  "¿Cuánta lluvia se esperaba ese día?": "How much rain was expected that day?",
+  "¿Dónde hay un espacio abierto cerca?": "Where is there an open space nearby?",
+  "¿Qué hago si ya está ocurriendo?": "What do I do if it is already happening?",
   // Mi zona (app/herramientas.py, mi_zona): dónde está cada reporte y los teléfonos de gob.pe
   "en este sector": "in this sector",
   "aguas arriba, en una quebrada que pasa por este sector": "upstream, on a ravine that runs through this sector",

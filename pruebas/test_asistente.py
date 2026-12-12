@@ -99,9 +99,10 @@ def test_no_puede_pedir_herramientas_sin_fin(falso_gemini):
 
 
 def test_si_gemini_no_responde_el_texto_trae_los_telefonos(falso_gemini):
+    # Sin saber de qué zona se habla no hay datos que dar (con zona, ver pruebas/test_copiloto.py)
     guion, _ = falso_gemini
     guion.append(gemini.GeminiNoDisponible("Gemini no respondió (m: 503)"))
-    r = asistente.responder(pregunta("Vivo en Pedregal"))
+    r = asistente.responder(pregunta("¿Hay aviso hoy?"))
     assert r["ok"] is False and "115" in r["texto"] and "no respondió" in r["error"]
 
 

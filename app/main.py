@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import actualizar, asistente, avisos, db, herramientas, reportes_web, telegram
+from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, telegram
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
@@ -190,6 +190,7 @@ class Chat(BaseModel):
     mensajes: list[Mensaje] = Field(min_length=1, max_length=40)
     modo: str = ""
     fecha: str = ""
+    sector_id: str = Field("", max_length=80)   # la zona elegida en la app, si hay: el copiloto la usa si no se nombra otra
 
 
 # Límite sencillo por dirección IP para que nadie agote la cuota gratuita de Gemini.
@@ -202,7 +203,9 @@ _pedidos_chat = defaultdict(deque)   # ip -> horas (time.time()) de sus últimos
 def chat(datos: Chat, request: Request):
     """Asistente VIGÍA. Recibe la conversación ([{rol: "usuario" | "asistente", texto}]) y responde al último mensaje.
 
-    Devuelve el texto, las fuentes con la hora de cada dato, las herramientas usadas y qué dibujar en el mapa.
+    Devuelve el texto, las tarjetas (nivel, lista para marcar, espacio abierto), las fuentes con la hora de cada
+    dato, las herramientas usadas y qué dibujar en el mapa. Si Gemini no está disponible y se sabe la zona,
+    responde con los datos de la zona ("sin_ia": true).
     Con modo=repeticion_2023 (y fecha opcional) responde como en ese día de marzo de 2023.
     """
     ip = request.client.host if request.client else "?"
@@ -212,7 +215,23 @@ def chat(datos: Chat, request: Request):
     if len(pedidos) >= CHAT_MAX_POR_MINUTO:
         raise HTTPException(429, "Demasiadas preguntas seguidas. Espera un minuto y vuelve a intentar.")
     pedidos.append(ahora)
-    return asistente.responder([m.model_dump() for m in datos.mensajes], fecha_simulada(datos.modo, datos.fecha))
+    return asistente.responder([m.model_dump() for m in datos.mensajes], fecha_simulada(datos.modo, datos.fecha),
+                               datos.sector_id)
+
+
+@app.get("/api/copiloto")
+def copiloto_sin_ia(sector_id: str, pregunta: str = "", modo: str = "", fecha: str = ""):
+    """Preguntas con botón del copiloto: se responden con los datos de la zona, sin Gemini (al instante y sin límite).
+
+    Sin 'pregunta' devuelve las preguntas que tocan según el nivel de alerta de la zona. Con 'pregunta' (su
+    clave: estado, porque, preparar, ahora, lluvia, espacio, senales) devuelve la respuesta en tarjetas.
+    """
+    dia = fecha_simulada(modo, fecha)
+    if not pregunta:
+        return copiloto.preguntas(sector_id, dia)
+    if pregunta not in copiloto.PREGUNTAS:
+        raise HTTPException(400, f"Pregunta desconocida. Las que hay: {', '.join(copiloto.PREGUNTAS)}.")
+    return copiloto.responder(pregunta, sector_id, dia)
 
 
 # Privacidad: el punto de un reporte se publica redondeado a 3 decimales (unos 100 m), nunca exacto,

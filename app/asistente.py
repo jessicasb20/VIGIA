@@ -2,7 +2,7 @@
 
     from app.asistente import responder
     r = responder([{"rol": "usuario", "texto": "Vivo en Pedregal, ¿qué hago esta noche?"}])
-    # {"ok": True, "texto": "...", "fuentes": [...], "herramientas": [...], "mapa": {...}, "modelo": "...", ...}
+    # {"ok": True, "texto": "...", "tarjetas": [...], "fuentes": [...], "herramientas": [...], "mapa": {...}, ...}
 
 Cómo funciona:
   - Gemini no responde de memoria: recibe la lista de herramientas, pide las que necesita, este archivo las
@@ -12,7 +12,12 @@ Cómo funciona:
   - Antes de enviar el texto a Gemini se quitan teléfonos, correos y números de documento (nivel gratuito).
   - Modo Repetición: con fecha="2023-03-13" las herramientas responden con el aviso y la lluvia de ese día.
     La fecha la pone el servidor, no el modelo.
-  - Si Gemini no responde, devuelve "ok": False con un texto que se puede mostrar tal cual.
+  - "tarjetas": lo mismo que dice el texto, en datos (nivel, lista para marcar, espacio abierto), armado con
+    lo que devolvieron las herramientas (app/copiloto.py). La web las pinta debajo del texto.
+  - zona: el sector que la persona eligió en la app. Si no nombra otro lugar, se consulta ese.
+  - Si Gemini no responde (falla o se acabó el cupo del día) y se sabe de qué zona se trata, la respuesta sale
+    igual con los datos de esa zona y "sin_ia": True. Si no se sabe la zona, "ok": False con un texto que se
+    puede mostrar tal cual.
 
 Probar con Gemini de verdad: uv run python scripts/probar_asistente.py
 """
@@ -22,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 from google.genai import types
 
-from app import herramientas
+from app import copiloto, herramientas
 from app.gemini import GeminiNoDisponible, generar
 
 # ----------------------------- parámetros ajustables -----------------------------
@@ -86,6 +91,11 @@ LO QUE NUNCA HACES
 
 EMERGENCIA EN CURSO
 Si la persona dice que el huaico o la inundación ya está ocurriendo, o que lo ve o lo escucha venir: no hagas preguntas. Llama siempre a `que_hacer` con nivel "alarma" (peligro "huaico" si no está claro) antes de responder. Empieza tu respuesta con "Aléjate del cauce hacia una zona alta ahora y llama al 115 (Defensa Civil), 116 (Bomberos) o 105 (Policía)" y después da solo los pasos que devolvió la herramienta, sin agregar otros.{repeticion}"""
+
+INSTRUCCIONES_ZONA = """
+
+ZONA ELEGIDA
+La persona eligió en la app el sector «{zona}» como su zona. Si pregunta por su zona o no nombra ningún lugar, consulta ese sector sin preguntarle dónde está, y nómbralo en la respuesta. Si nombra otro lugar, usa el que nombra."""
 
 INSTRUCCIONES_REPETICION = """
 
@@ -338,8 +348,10 @@ def parece_ingles(texto: str) -> bool:
     return ingles >= 2 and ingles > espanol
 
 
-def _config(fecha: str, con_herramientas: bool = True, en_ingles: bool = False):
-    repeticion = INSTRUCCIONES_REPETICION.format(fecha=hora_legible(fecha)) if fecha else ""
+def _config(fecha: str, con_herramientas: bool = True, en_ingles: bool = False, zona: str = ""):
+    repeticion = INSTRUCCIONES_ZONA.format(zona=zona) if zona else ""
+    if fecha:
+        repeticion += INSTRUCCIONES_REPETICION.format(fecha=hora_legible(fecha))
     if en_ingles:   # el modelo de respaldo a veces contestaba en español a una pregunta en inglés
         repeticion += ("\n\nIDIOMA DE ESTA RESPUESTA: la persona escribió en inglés. Write your whole answer in English "
                        "(translate the tool data; keep proper names in Spanish).")
@@ -358,11 +370,24 @@ def _config(fecha: str, con_herramientas: bool = True, en_ingles: bool = False):
     )
 
 
-def responder(mensajes: list, fecha: str = "") -> dict:
+def _sin_gemini(base: dict, error: str, modelo, usadas: list, pregunta: str, fecha: str, sector_id) -> dict:
+    """Gemini no respondió. Si se sabe de qué zona se trata (la que nombra la pregunta, la que ya se consultó en
+    esta respuesta o la elegida en la app), se responde con sus datos y se dice; si no, el texto con los teléfonos."""
+    datos = copiloto.con_los_datos(copiloto.sector_en(pregunta) or sector_id, fecha)
+    if not datos:
+        return {**base, "ok": False, "sin_ia": True, "texto": SIN_GEMINI, "error": error, "modelo": modelo,
+                "herramientas": usadas, "fuentes": [], "mapa": {}, "tarjetas": []}
+    fuentes = [{**f, "hora_dato": hora_legible(f["hora_dato"])} for f in datos["fuentes"]]
+    return {**base, **datos, "ok": True, "error": error, "modelo": None, "herramientas": usadas, "fuentes": fuentes,
+            "numeros_por_revisar": [], "numeros_corregidos": []}
+
+
+def responder(mensajes: list, fecha: str = "", zona: str = "") -> dict:
     """Responde al último mensaje de la conversación.
 
     mensajes: [{"rol": "usuario" | "asistente", "texto": "..."}], del más antiguo al más reciente.
     fecha: "" = hoy; "2023-03-13" = modo Repetición.
+    zona: el sector que la persona eligió en la app (id o nombre), si eligió alguno.
     """
     base = {"aviso_legal": herramientas.AVISO_LEGAL, "repeticion": bool(fecha), "fecha_simulada": fecha or None,
             "generado": datetime.now(LIMA).isoformat(timespec="seconds")}
@@ -371,16 +396,19 @@ def responder(mensajes: list, fecha: str = "") -> dict:
     contenidos = _contenidos(mensajes)
     if not contenidos or contenidos[-1].role != "user":
         return {**base, "ok": False, "texto": "Escribe tu pregunta.", "error": "sin pregunta",
-                "herramientas": [], "fuentes": [], "mapa": {}}
-    usadas, fuentes, mapa, modelo, texto = [], [], {}, None, ""
-    en_ingles = parece_ingles(contenidos[-1].parts[0].text)
+                "herramientas": [], "fuentes": [], "mapa": {}, "tarjetas": []}
+    usadas, resultados, fuentes, mapa, modelo, texto = [], [], [], {}, None, ""
+    pregunta = contenidos[-1].parts[0].text
+    en_ingles = parece_ingles(pregunta)
+    elegida = herramientas.buscar_sector(zona) if zona else {"encontrado": False}
+    zona_id, zona_nombre = (elegida["sector"]["id"], elegida["sector"]["nombre"]) if elegida["encontrado"] else (None, "")
     # Todo lo que puede respaldar un número de la respuesta: la conversación, la fecha (de hoy o simulada) y,
     # más abajo, lo que devuelvan las herramientas (tal cual y como lo ve el modelo, con las horas de Lima)
     respaldo = [_ahora(), fecha] + [c.parts[0].text for c in contenidos]
     por_revisar, corregidos = [], []
     try:
         for ronda in range(MAX_RONDAS + 1):
-            respuesta, modelo = generar(contenidos, _config(fecha, ronda < MAX_RONDAS, en_ingles))
+            respuesta, modelo = generar(contenidos, _config(fecha, ronda < MAX_RONDAS, en_ingles, zona_nombre))
             llamadas = respuesta.function_calls or []
             if not llamadas:
                 texto = (respuesta.text or "").strip()
@@ -391,6 +419,7 @@ def responder(mensajes: list, fecha: str = "") -> dict:
                 argumentos = dict(ll.args or {})
                 resultado = ejecutar(ll.name, argumentos, fecha)
                 usadas.append({"nombre": ll.name, "argumentos": argumentos})
+                resultados.append((ll.name, resultado))
                 _fuentes(resultado, fuentes)
                 _para_el_mapa(ll.name, argumentos, resultado, mapa)
                 para_el_modelo = _para_gemini(resultado)
@@ -399,11 +428,10 @@ def responder(mensajes: list, fecha: str = "") -> dict:
                     id=ll.id, name=ll.name, response=para_el_modelo)))
             contenidos.append(types.Content(role="user", parts=partes))
     except GeminiNoDisponible as e:
-        return {**base, "ok": False, "texto": SIN_GEMINI, "error": str(e), "modelo": modelo,
-                "herramientas": usadas, "fuentes": [], "mapa": {}}
+        return _sin_gemini(base, str(e), modelo, usadas, pregunta, fecha, mapa.get("sector_id") or zona_id)
     if not texto:   # respuesta vacía (por ejemplo, bloqueada por los filtros de Gemini)
-        return {**base, "ok": False, "texto": SIN_GEMINI, "error": "Gemini devolvió una respuesta vacía.",
-                "modelo": modelo, "herramientas": usadas, "fuentes": [], "mapa": {}}
+        return _sin_gemini(base, "Gemini devolvió una respuesta vacía.", modelo, usadas, pregunta, fecha,
+                           mapa.get("sector_id") or zona_id)
     # Comprobación de números: si alguno no sale de los datos, se pide una corrección (una sola vez).
     # Si Gemini no responde a la corrección, se queda la respuesta que ya había, con el aviso.
     por_revisar = numeros_sin_respaldo(texto, " ".join(respaldo))
@@ -412,7 +440,7 @@ def responder(mensajes: list, fecha: str = "") -> dict:
                        types.Content(role="user", parts=[types.Part(text=CORREGIR.format(
                            numeros=", ".join(por_revisar)))])]
         try:
-            respuesta, modelo_2 = generar(contenidos, _config(fecha, False, en_ingles))
+            respuesta, modelo_2 = generar(contenidos, _config(fecha, False, en_ingles, zona_nombre))
             nuevo = (respuesta.text or "").strip()
         except GeminiNoDisponible:
             nuevo = ""
@@ -420,8 +448,10 @@ def responder(mensajes: list, fecha: str = "") -> dict:
         if nuevo and len(quedan) < len(por_revisar):
             corregidos = [n for n in por_revisar if n not in quedan]
             texto, modelo, por_revisar = nuevo, modelo_2, quedan
-    return {**base, "ok": True, "texto": texto, "modelo": modelo, "herramientas": usadas, "fuentes": fuentes,
-            "mapa": mapa,
+    return {**base, "ok": True, "sin_ia": False, "texto": texto, "modelo": modelo, "herramientas": usadas,
+            "fuentes": fuentes, "mapa": mapa,
+            # Lo mismo que dice el texto, en datos: la web lo pinta como tarjetas debajo de la respuesta
+            "tarjetas": copiloto.tarjetas_del_chat(resultados, fecha),
             # Números de la respuesta que no se encontraron en los datos ni después de pedir la corrección:
             # quien muestre la respuesta debe avisarlo (lo normal es que la lista esté vacía).
             # numeros_corregidos: los que el modelo escribió primero y quitó cuando se le pidió la corrección

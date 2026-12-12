@@ -73,12 +73,13 @@ def valores_de_hoy() -> dict:
 
 def sin_respuesta(r: dict) -> bool:
     """True si Gemini no llegó a responder (cuota 429 o servicio caído): no es lo mismo que responder mal."""
-    return not r.get("ok") and "no respondi" in normalizar(r.get("error") or "")
+    # Con "sin_ia" la app respondió con los datos de la zona porque Gemini no estaba: tampoco es una respuesta suya
+    return (not r.get("ok") or bool(r.get("sin_ia"))) and "no respondi" in normalizar(r.get("error") or "")
 
 
 def revisar(fila: dict, r: dict, valores: dict) -> list:
     """Compara una respuesta con lo esperado. Devuelve la lista de fallas (vacía = bien)."""
-    if not r.get("ok"):
+    if not r.get("ok") or r.get("sin_ia"):
         return [f"el asistente no respondió: {r.get('error')}"]
     fallas, texto = [], normalizar(r["texto"])
     usadas = {h["nombre"] for h in r.get("herramientas", [])}
