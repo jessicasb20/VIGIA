@@ -78,7 +78,7 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
 | Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
 | Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
-| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Falta registrar la dirección en Google para el reporte con foto desde la web ([docs/aws.md](docs/aws.md)) |
+| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Cómo se actualiza: [docs/aws.md](docs/aws.md) |
 
 ## El modelo de riesgo
 

@@ -495,8 +495,8 @@ Conviene publicar **el sábado**, aunque la interfaz no esté terminada. Despué
 
 - [x] Subir las claves al servidor (`docs/aws.md`, "Las claves del servidor"). Hecho el 12 dic por Jessica: la pregunta escrita con Gemini responde y el bot está encendido en el servidor (no encenderlo en una PC con el mismo token).
 - [x] La clave de Earth Engine para el servidor. Hecho el 12 dic: el servidor baja el pronóstico de lluvia solo. Ojo: al cambiar el `.env` hay que volver a armar `.env.servidor` con la clave antes de subirlo (`docs/aws.md`).
-- [ ] Confirmar la suscripción del correo de la alarma (llega un mensaje de AWS con un enlace).
-- [ ] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar. `GOOGLE_CLIENT_ID` ya está en el servidor; falta solo registrar la dirección en Google.
+- [x] Confirmar la suscripción del correo de la alarma (hecho el 12 dic).
+- [x] Agregar la dirección de CloudFront en el cliente de Google, para el inicio de sesión al reportar (hecho el 12 dic: el botón de Google ya se dibuja en la web publicada). Falta que alguien inicie sesión y mande una foto de verdad.
 - [ ] Probar desde un celular con datos móviles.
 
 Con el toolkit conectado (sección 5.6), los pasos 11.1, 11.2, 11.4 y 11.5 se le pueden pedir al agente, uno por uno. Los valores son los mismos que aparecen aquí.
@@ -586,13 +586,13 @@ Tarda unos 10 minutos. La dirección queda como `https://dxxxxxxxx.cloudfront.ne
 Después:
 
 - [x] En `vigia-sg`, cambiar el puerto 80 para que solo acepte la lista `com.amazonaws.global.cloudfront.origin-facing`.
-- [ ] Agregar la dirección de CloudFront en "Orígenes autorizados de JavaScript" del identificador de Google (para el inicio de sesión al reportar).
+- [x] Agregar la dirección de CloudFront en "Orígenes autorizados de JavaScript" del identificador de Google (para el inicio de sesión al reportar).
 - [ ] Probar desde un celular con datos móviles: `/api/salud`, Mi zona, una pregunta al copiloto, "Escuchar" y el bot.
 
 ### 11.5 CloudWatch
 
 - [x] Grupo de registros `/vigia/app`: retención de 7 días.
-- [x] Alarma `StatusCheckFailed` de la instancia con aviso por correo (tema de SNS). Falta confirmar la suscripción desde el correo.
+- [x] Alarma `StatusCheckFailed` de la instancia con aviso por correo (tema de SNS).
 
 **Listo cuando:** el enlace abre con candado desde otro celular, Mi zona y el copiloto funcionan, el bot contesta y los registros se ven en CloudWatch.
 
