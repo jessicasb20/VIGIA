@@ -35,6 +35,7 @@ fi
 
 sleep 6
 if curl -fsS http://localhost/api/salud > /dev/null; then
+  curl -fsS http://localhost/api/datos > /dev/null || true    # pide ya el aviso del SENAMHI (y el pronóstico, si hay clave)
   echo "VIGÍA está en marcha."
 else
   echo "VIGÍA no respondió. Mira el motivo con: docker logs --tail 40 vigia" >&2
