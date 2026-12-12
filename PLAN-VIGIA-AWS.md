@@ -26,7 +26,7 @@
 | **Bedrock** | Sin cupo. Todos los modelos Nova responden "Too many tokens per day"; solo pasa la primera llamada de cada modelo | **No se usa.** La organización confirmó que es opcional |
 | **IA generativa** | Gemini sigue funcionando en su nivel gratuito | **Se mantiene Gemini** como API externa, y se dice abiertamente |
 | **Transcribe y Translate** | Solo con plan de pago | Para hablarle a la app: el reconocimiento de voz del navegador |
-| **Polly** | Disponible. En Ohio solo hay voces estándar | Voz estándar. **Falta probarla** (sección 5.2) |
+| **Polly** | Disponible. En Ohio solo hay voces estándar | Voz estándar. **Probada el 12 dic:** la voz `Lupe` devolvió el audio de una frase sin errores |
 | **CloudFront** | Disponible con pago por uso. Los planes de tarifa plana no sirven en cuentas gratuitas | Pago por uso: centavos. No activar WAF |
 | **Usuarios** | No hay usuarios IAM con consola. Se invita por correo | Invitar a Eduardo desde AWS Settings |
 | **Cobros** | El plan gratuito termina cuando se acaban los créditos o a los 6 meses. No se cobra mientras no pases a plan de pago | No pasar a plan de pago |
