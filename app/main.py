@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, telegram, voz
+from app.red import direccion_de
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
@@ -194,15 +195,14 @@ class Chat(BaseModel):
 
 
 # Límite sencillo por dirección IP para que nadie agote la cuota gratuita de Gemini.
-# Ojo al publicar la web: detrás de un proxy hay que correr uvicorn con --proxy-headers para ver la IP real.
+# La dirección sale de app/red.py: publicado detrás de CloudFront vale la que pone CloudFront.
 CHAT_MAX_POR_MINUTO = 12
 _pedidos_chat = defaultdict(deque)   # ip -> horas (time.time()) de sus últimos pedidos
 
 
 def pasa_el_limite(pedidos_por_ip: dict, request: Request, maximo: int) -> bool:
     """Anota el pedido de esta dirección IP y dice si todavía entra en su cupo del último minuto."""
-    ip = request.client.host if request.client else "?"
-    ahora, pedidos = time.time(), pedidos_por_ip[ip]
+    ahora, pedidos = time.time(), pedidos_por_ip[direccion_de(request)]
     while pedidos and pedidos[0] < ahora - 60:
         pedidos.popleft()
     if len(pedidos) >= maximo:

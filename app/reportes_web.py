@@ -34,6 +34,7 @@ from google.oauth2 import id_token
 from PIL import Image, UnidentifiedImageError
 
 from app import avisos, db, herramientas, telegram, vision
+from app.red import direccion_de
 
 router = APIRouter()
 
@@ -202,8 +203,7 @@ async def reportar(request: Request, lat: float, lon: float, fecha: str = ""):
         raise HTTPException(429, permiso["mensaje"])
     if persona in _en_curso:
         raise HTTPException(429, "Todavía se está revisando tu reporte anterior. Espera a que termine.")
-    ip = request.client.host if request.client else "?"
-    ahora, fotos = time.time(), _fotos_por_ip[ip]
+    ahora, fotos = time.time(), _fotos_por_ip[direccion_de(request)]
     while fotos and fotos[0] < ahora - 3600:
         fotos.popleft()
     if len(fotos) >= MAX_FOTOS_POR_IP_POR_HORA:
