@@ -159,6 +159,17 @@ def test_las_preguntas_con_boton_del_copiloto_no_llaman_a_gemini(cliente):
     assert copiloto.SIN_IA in con_ingles                                  # el aviso de que respondió sin la IA
 
 
+def test_sin_pronostico_el_mensaje_es_para_el_vecino_y_tiene_ingles(datos):
+    """Publicada, la web la lee cualquiera: si falta el pronóstico no se le habla de scripts ni de "esta PC"."""
+    from app import herramientas
+    datos["pronostico.json"] = {}
+    mensaje = herramientas.pronostico_lluvia()["mensaje"]
+    assert mensaje == herramientas.SIN_PRONOSTICO and mensaje in textos_con_ingles()
+    assert not re.search(r"scripts/|\.py|\bPC\b|Earth Engine", mensaje)
+    zona = herramientas.mi_zona("S030")
+    assert zona["lluvia"]["mensaje"] == mensaje and "pronóstico de lluvia actualizado" in zona["datos_que_faltan"]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="Sin Node en esta PC no se puede revisar la sintaxis de los .js")
 def test_los_archivos_js_no_tienen_errores_de_sintaxis():
     """Un nombre declarado dos veces deja la página entera en blanco: Node lo detecta sin abrir un navegador."""

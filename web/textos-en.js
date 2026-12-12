@@ -495,6 +495,9 @@ VIGIA.traducciones("en", {
   "¿Cuánta lluvia se esperaba ese día?": "How much rain was expected that day?",
   "¿Dónde hay un espacio abierto cerca?": "Where is there an open space nearby?",
   "¿Qué hago si ya está ocurriendo?": "What do I do if it is already happening?",
+  // Cuando el servidor no pudo bajar el pronóstico (app/herramientas.py, SIN_PRONOSTICO)
+  "Todavía no hay pronóstico de lluvia: VIGÍA no pudo descargarlo. Lo vuelve a intentar solo en unos minutos.":
+    "There is no rain forecast yet: VIGÍA could not download it. It will try again by itself in a few minutes.",
   // Mi zona (app/herramientas.py, mi_zona): dónde está cada reporte y los teléfonos de gob.pe
   "en este sector": "in this sector",
   "aguas arriba, en una quebrada que pasa por este sector": "upstream, on a ravine that runs through this sector",

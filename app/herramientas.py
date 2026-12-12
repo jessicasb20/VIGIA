@@ -47,6 +47,8 @@ MAX_DIST_PUNTO_M = 2000      # no se sugieren puntos seguros más lejos que esto
 MIN_DIST_QUEBRADA_M = 100    # igual que en scripts/ee_espacios.py
 MAX_DIST_REPORTE_M = 300     # PROVISIONAL: un punto se asigna a una quebrada si está a menos de esto del cauce
 HORAS_REPORTES = 24          # los reportes de vecinos más viejos que esto ya no se muestran
+SIN_PRONOSTICO = ("Todavía no hay pronóstico de lluvia: VIGÍA no pudo descargarlo. "
+                  "Lo vuelve a intentar solo en unos minutos.")
 AVISO_HORAS_VALIDO = 24      # el aviso de quebradas del SENAMHI sale cada día: una consulta más vieja ya no cuenta
 # El aviso de quebradas del SENAMHI tiene "Nivel 2", "Nivel 3" y "Nivel 4". Sube el nivel de alerta de VIGÍA
 # desde este nivel (decisión de Jessica, 6 dic 2026). Con Nivel 2 ("estar atentos a la información oficial")
@@ -426,9 +428,9 @@ def pronostico_lluvia(ubicacion: str = "", fecha: str = "") -> dict:
     else:
         pr = _leer("pronostico.json")
     if not pr:
-        return {"hay_dato": False, "mensaje": "Todavía no hay pronóstico de lluvia en esta PC. Se baja solo al abrir la "
-                                              "web o el bot (necesita Earth Engine); a mano: scripts/ee_pronostico.py.",
-                "aviso_legal": AVISO_LEGAL}
+        # Este texto lo lee el vecino en "Mi zona" y en el copiloto: sin indicaciones para programadores
+        # (cómo bajarlo a mano está en app/actualizar.py y en docs/aws.md)
+        return {"hay_dato": False, "mensaje": SIN_PRONOSTICO, "aviso_legal": AVISO_LEGAL}
     hasta = datetime.fromisoformat(pr["hasta_utc"])
     r = {
         "hay_dato": True, "horas": pr["horas"],

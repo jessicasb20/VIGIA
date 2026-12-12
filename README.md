@@ -183,7 +183,7 @@ uv run python scripts/verificar_entorno.py
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 323 pruebas, sin internet y sin claves
+uv run pytest                              # 324 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
