@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.7, domingo 13 dic (tarde). Cambios de la 3.7: entraron los opcionales 11 (Comunidad) y 13 (cuentas con Cognito y "Mis lugares"), programados y probados con todo simulado; falta crear sus recursos en AWS (sección 12). Además, a pedido de Jessica: el plan familiar deja escribir nombres (quedan en el navegador), la mochila trae la lista oficial del INDECI, "Prepárate" y "Comunidad" tienen pestaña, las capas técnicas se mudaron a "Cómo funciona" y quien llega con el enlace de un sector ve un saludo corto (secciones 8 y 9). Jessica probó el enlace público en un celular de verdad y funciona. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.8, domingo 13 dic (noche). Cambios de la 3.8: se crearon en AWS los recursos de Comunidad y de las cuentas (dos tablas de DynamoDB, la regla de 7 días del bucket, el grupo de usuarios de Cognito y los permisos del rol), se activaron en el servidor y se probaron de verdad (sección 12). Cambios de la 3.7: entraron los opcionales 11 (Comunidad) y 13 (cuentas con Cognito y "Mis lugares"), programados y probados con todo simulado. Además, a pedido de Jessica: el plan familiar deja escribir nombres (quedan en el navegador), la mochila trae la lista oficial del INDECI, "Prepárate" y "Comunidad" tienen pestaña, las capas técnicas se mudaron a "Cómo funciona" y quien llega con el enlace de un sector ve un saludo corto (secciones 8 y 9). Jessica probó el enlace público en un celular de verdad y funciona. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -681,7 +681,7 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 - Funciona con el inicio de sesión con Google que ya existe.
 - **Privacidad:** hoy la web dice que las fotos no se guardan. Si entra Comunidad, ese texto cambia: se guardan 7 días.
 
-**Estado (13 dic): programada y probada con todo simulado. Falta crear en AWS la tabla y la regla del bucket** (Jessica ya lo autorizó; se crean cuando haya sesión de AWS). Mientras tanto funciona con la base del servidor y sin guardar fotos.
+**Estado (13 dic): hecha y activa en el servidor.** La tabla `vigia-comunidad` y la regla de 7 días del bucket se crearon el 13 dic, con la autorización de Jessica, y el servidor ya guarda ahí. En una PC, sin esas variables, funciona con la base SQLite y sin guardar fotos.
 
 Cómo quedó (`app/comunidad.py`, `web/comunidad.js`, `web/comunidad.css`, `pruebas/test_comunidad.py`):
 
@@ -695,7 +695,9 @@ Cómo quedó (`app/comunidad.py`, `web/comunidad.js`, `web/comunidad.css`, `prue
 
 Lo que NO quedó como decía el plan: muestra los reportes de todo el distrito (los de la quebrada del usuario van primero), no solo los de su quebrada. La misma persona con Google y con cuenta de VIGÍA cuenta como dos. El aviso dice "3 vecinos reportaron" (quien reportó más los dos que confirman), porque reutiliza el texto que ya existía. Dos confirmaciones disparan la alerta aunque la foto original fuera de gravedad baja.
 
-No probado: DynamoDB, S3 y el enlace de la foto de verdad; Telegram de verdad; un celular.
+Probado con AWS de verdad (13 dic): publicar con foto, abrir la foto por su enlace temporal, dos "Yo también lo veo" (alerta comunitaria) y dos "Ya pasó", con Google, la revisión de la foto y Telegram simulados; y, desde dentro del servidor, que su rol puede hacer eso y que AWS le niega lo demás.
+
+No probado: un reporte de verdad (con Gemini) publicado en Comunidad desde el servidor; Telegram de verdad; que la regla borre la foto al séptimo día; un celular.
 
 ### 12 · Quechua en prueba
 
@@ -710,7 +712,7 @@ No probado: DynamoDB, S3 y el enlace de la foto de verdad; Telegram de verdad; u
 - La web manda a la pantalla de inicio de sesión de Cognito y recibe el token. El backend lo verifica con las llaves públicas del grupo.
 - "Mis lugares" (casa, trabajo, colegio): tabla `vigia-lugares` en DynamoDB.
 
-**Estado (13 dic): programado y probado con un Cognito simulado. Falta crear en AWS el grupo de usuarios y la tabla** (Jessica ya lo autorizó; se crean cuando haya sesión de AWS). Hasta entonces la web no muestra nada de cuentas.
+**Estado (13 dic): hecho y activo en el servidor.** El grupo de usuarios `vigia-usuarios` y la tabla `vigia-lugares` se crearon el 13 dic, con la autorización de Jessica, y la web publicada ya muestra "Mi cuenta". En una PC, sin las variables `COGNITO_*`, la web no muestra nada de cuentas.
 
 Para qué sirve una cuenta (la duda de Jessica: "¿para qué es, si el usuario no tiene un perfil?"): ahora sí hay perfil. La persona guarda sus lugares y ve el nivel de hoy de cada uno en cualquier celular; y con esa misma sesión confirma reportes en Comunidad y reporta sin identificarse cada vez. Sin cuenta, VIGÍA funciona igual que siempre.
 
@@ -723,7 +725,9 @@ Cómo quedó (`app/cuentas.py`, `web/cuenta.js`, `web/cuenta.css`, `pruebas/test
 
 Lo que NO quedó como decía el plan: **se entra con correo y contraseña, no con Google** (decisión de Jessica, 13 dic: "correo ahora, Google después"). Google aparecerá en la misma pantalla cuando Jessica o Eduardo lo configuren en la consola de Cognito; los pasos están en `docs/aws.md`. El secreto del cliente de Google no pasa por Claude ni por el repositorio.
 
-No probado: Cognito y DynamoDB de verdad; un celular; dos pestañas renovando la sesión a la vez.
+Probado con Cognito y DynamoDB de verdad (13 dic), en una PC y en el enlace público, con un usuario de prueba que se borró al terminar: entrar por la pantalla de Cognito (en español), guardar y quitar lugares, renovar la sesión, cerrar sesión, volver a entrar y borrar la cuenta.
+
+No probado: crear la cuenta con un correo de verdad (que llegue el código) y recuperar la contraseña; un celular; dos pestañas renovando la sesión a la vez. La pantalla de Cognito tiene su estilo de fábrica y no lleva el nombre de VIGÍA (se cambia en la consola, gratis).
 
 ### Solo si sobra tiempo
 

@@ -85,8 +85,8 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Bienvenida, "Prepárate en 5 pasos" y plan familiar | Funciona (13 dic). Sin IA. Con la lista oficial de la mochila (INDECI) y campos opcionales para nombres, que quedan en el navegador. Falta la prueba con una persona que no conozca la app |
 | Simulación guiada "Revive el ciclón Yaku" | Funciona (13 dic). Lluvia y avisos reales; el reporte del vecino es recreado y se dice |
 | Reporte guiado en 3 pasos, con modo práctica | Funciona (13 dic). Probado con Google, la IA y Telegram simulados |
-| Comunidad: reportes de las últimas 24 h, "Yo también lo veo" y "Ya pasó" | Funciona (13 dic) con la base del servidor. Probada con Google, la IA y Telegram simulados. La tabla de DynamoDB y las fotos por 7 días en S3 están programadas; falta crear esos recursos en AWS |
-| Cuentas con Amazon Cognito y "Mis lugares" | Programado y probado con un Cognito simulado (13 dic). Falta crear el grupo de usuarios en AWS: hasta entonces la web no muestra nada de cuentas |
+| Comunidad: reportes de las últimas 24 h, "Yo también lo veo" y "Ya pasó" | Funciona (13 dic). En el servidor guarda en DynamoDB y la foto de cada reporte aceptado queda 7 días en S3. Probada con esos recursos de verdad; Google, la revisión de la foto y Telegram fueron simulados |
+| Cuentas con Amazon Cognito y "Mis lugares" | Funciona (13 dic), con correo y contraseña. Probada en el enlace público con un usuario de prueba: entrar, guardar lugares, renovar la sesión, salir y borrar la cuenta. Falta probar el registro con un correo de verdad |
 | Mapa con tres interruptores (riesgo, reportes, espacios abiertos) | Funciona (13 dic). Lugares y cauces, plegados en "Más capas"; las capas técnicas se explican y se abren desde "Cómo funciona la IA" |
 | Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
 | Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Probada en un celular de verdad (13 dic). Cómo se actualiza: [docs/aws.md](docs/aws.md) |
@@ -129,12 +129,12 @@ La app no carga el archivo del modelo; solo lee los resultados. Los números se 
 
 ## Arquitectura
 
-Arquitectura objetivo. Las líneas punteadas son opcionales.
+Así está publicada desde el 13 dic. Comunidad (DynamoDB) y las cuentas (Cognito) son opcionales para quien usa la app: sin cuenta funciona igual.
 
 ```mermaid
 flowchart LR
   EE["Earth Engine: variables del terreno y lluvia GFS"] --> SM["SageMaker (notebook): entrena y valida el modelo"]
-  SM --> S3[("S3: datos, modelo, predicciones, audios")]
+  SM --> S3[("S3: datos, modelo, predicciones, audios y fotos")]
   S3 --> EC2["EC2 con Docker: web (FastAPI) y bot"]
   V["Vecino (web o Telegram)"] -->|HTTPS| CF["CloudFront"]
   CF --> EC2
@@ -144,20 +144,21 @@ flowchart LR
   EE --> EC2
   SEN["SENAMHI: aviso de quebradas"] --> EC2
   EC2 -->|"API externa"| GEM["Gemini: pregunta libre y fotos"]
-  EC2 -.-> DDB[("DynamoDB: comunidad")]
-  COG["Cognito: cuentas"] -.-> EC2
+  EC2 --> DDB[("DynamoDB: comunidad y mis lugares")]
+  V -->|"inicia sesión"| COG["Cognito: cuentas"]
+  COG -->|"llaves públicas"| EC2
 ```
 
 | Servicio de AWS | Para qué lo usa VIGÍA | Estado |
 |---|---|---|
 | Amazon SageMaker AI (notebook) | Entrena el modelo, lo valida por bloques y calcula el riesgo de cada sector | Hecho (12 dic) |
-| Amazon S3 | Datos de entrenamiento, modelo, predicciones y audios | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. La app guarda ahí los audios de Polly |
+| Amazon S3 | Datos de entrenamiento, modelo, predicciones, audios y fotos de Comunidad | Bucket creado (privado, cifrado y solo por HTTPS) con los datos, el modelo y las predicciones. La app guarda ahí los audios de Polly y, por 7 días, las fotos de los reportes aceptados |
 | Amazon EC2 | Corre el contenedor con la web y el bot | Funciona (12 dic): `t3.small` con Ubuntu y Docker |
 | Amazon CloudFront | Da HTTPS y la dirección pública | Funciona (12 dic). El servidor solo acepta visitas que llegan por CloudFront |
 | Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Funciona (12 dic), con el rol de la instancia y tope de gasto diario |
 | Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Funciona (12 dic): registros por 7 días y alarma con aviso por correo |
-| Amazon DynamoDB | Publicaciones y confirmaciones de Comunidad (se borran solas a los 7 días) y "Mis lugares" | Programado (13 dic); falta crear las tablas. Sin ellas la app guarda en su base SQLite |
-| Amazon Cognito | Cuentas opcionales: correo y contraseña, con su pantalla de inicio de sesión | Programado (13 dic); falta crear el grupo de usuarios |
+| Amazon DynamoDB | Publicaciones y confirmaciones de Comunidad (se borran solas a los 7 días) y "Mis lugares" | Funciona (13 dic): tablas `vigia-comunidad` y `vigia-lugares`, de pago por uso. En una PC, sin ellas, la app guarda en su base SQLite |
+| Amazon Cognito | Cuentas opcionales: correo y contraseña, con su pantalla de inicio de sesión | Funciona (13 dic): grupo de usuarios `vigia-usuarios`, nivel Essentials, sin funciones de pago |
 
 **IA generativa: Gemini, como API externa.** Redacta las respuestas del asistente y clasifica las fotos. Amazon Bedrock no se usa porque no tenía cupo en la cuenta gratuita del proyecto.
 

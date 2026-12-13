@@ -15,31 +15,48 @@ Todos los recursos llevan la etiqueta `proyecto = vigia`.
 | Instancia EC2 `t3.small` | `vigia-web` | Corre el contenedor con la web y el bot. Ubuntu 24.04, disco cifrado de 20 GB | 0,55 USD al día |
 | IP fija (Elastic IP) | `vigia-web` | Que la dirección del servidor no cambie al apagarlo y encenderlo | 0,12 USD al día |
 | Distribución de CloudFront | `d1dojy03jfet5w.cloudfront.net` | Da el enlace `https` y es la única puerta de entrada a la web | Centavos |
-| Rol de IAM | `vigia-ec2` | Permiso del servidor: Polly, la carpeta `audios/` del bucket y los registros. Nada más | Gratis |
+| Rol de IAM | `vigia-ec2` | Permiso del servidor: Polly, las carpetas `audios/` y `fotos/` del bucket, las dos tablas de Comunidad y cuentas, y los registros. Nada más | Gratis |
 | Grupo de seguridad | `vigia-sg` | Puerto 80 solo desde CloudFront; puerto 22 solo desde la PC de quien administra | Gratis |
 | Par de claves | `vigia-key` | Entrar al servidor por SSH. El archivo `.pem` está en la PC de Jessica, fuera del repositorio | Gratis |
 | Grupo de registros | `/vigia/app` | Lo que imprime la app. Se borra a los 7 días | Centavos |
 | Alarma y tema de avisos | `vigia-servidor-caido`, `vigia-alarmas` | Correo si el servidor deja de pasar las comprobaciones de EC2 | Centavos |
 | Amazon Polly | (no es un recurso) | Voz del botón "Escuchar". Tope de 200 000 letras nuevas por día | Centavos |
-| Bucket de S3 | `VIGIA_BUCKET` | Ya existía. La app guarda ahí los audios (`audios/`) | Centavos |
+| Bucket de S3 | `VIGIA_BUCKET` | Ya existía. La app guarda ahí los audios (`audios/`) y, por 7 días, las fotos de Comunidad (`fotos/`) | Centavos |
 
 En total, unos 0,70 USD al día (cerca de 20 USD al mes) mientras el servidor esté encendido.
 
-## Comunidad y cuentas: lo que falta crear
+## Comunidad y cuentas (creado el 13 dic)
 
-**Estado (13 dic): el código está en la app, pero estos recursos todavía NO existen.** Jessica autorizó crearlos el 13 dic; no se pudo porque la sesión de AWS estaba vencida. Mientras no existan, la app funciona igual: Comunidad guarda en la base del servidor, las fotos no se guardan y la web no muestra nada de cuentas.
+**Estado (13 dic): creado, activo en el servidor y probado.** Jessica lo autorizó el 13 dic y Claude lo creó esa tarde con la AWS CLI. En una PC estos recursos no hacen falta: sin sus variables, Comunidad guarda en la base SQLite, las fotos no se guardan y la web no muestra nada de cuentas.
 
 | Recurso | Nombre | Para qué | Costo aproximado |
 |---|---|---|---|
 | Tabla de DynamoDB (bajo demanda) | `vigia-comunidad` | Publicaciones y confirmaciones de Comunidad. Claves `pk` y `sk` (texto). Cada fila se borra sola a los 7 días (TTL en `caduca`) | Centavos o nada |
 | Tabla de DynamoDB (bajo demanda) | `vigia-lugares` | "Mis lugares" de cada cuenta. Claves `pk` y `sk` (texto) | Centavos o nada |
-| Regla de ciclo de vida del bucket | `fotos/` → 7 días | Borra sola la foto de cada reporte aceptado | Gratis |
+| Regla de ciclo de vida del bucket | `vigia-fotos-7-dias` | Borra sola, a los 7 días, la foto de cada reporte aceptado (`fotos/`). No toca `audios/` ni el resto del bucket | Gratis |
 | Grupo de usuarios de Cognito (nivel Essentials) | `vigia-usuarios` | Cuentas con correo y contraseña, con su pantalla de inicio de sesión | Gratis hasta 10 000 personas activas al mes |
-| Permisos nuevos del rol | `vigia-ec2` | Escribir y consultar esas dos tablas, y guardar y leer `fotos/*` del bucket. Nada más | Gratis |
+| Política nueva del rol `vigia-ec2` | `vigia-ec2-comunidad` | `PutItem` y `Query` en `vigia-comunidad`; `Query`, `PutItem` y `DeleteItem` en `vigia-lugares`; `PutObject` y `GetObject` en `fotos/*`. Nada más. La política anterior (`vigia-ec2-app`) quedó igual | Gratis |
 
-Del grupo de usuarios: se entra con el correo, el correo se verifica con un código, y el cliente de la web es público (sin secreto), con el flujo de código y PKCE, los alcances `openid`, `email` y `aws.cognito.signin.user.admin`, revocación de tokens y rotación del token de renovación. Las direcciones de retorno y de salida son la dirección pública y `http://localhost:8000/` y `http://localhost:8010/`, todas con la barra final. No se activa nada de pago (ni protección avanzada ni WAF).
+Del grupo de usuarios: se entra con el correo, el correo se verifica con un código y la contraseña pide 8 caracteres con letras y números. El cliente de la web (`vigia-web`) es público (sin secreto), con el flujo de código y PKCE, los alcances `openid`, `email` y `aws.cognito.signin.user.admin`, revocación de tokens y rotación del token de renovación. La sesión dura 60 minutos y se renueva sola hasta por 30 días. Las direcciones de retorno y de salida son la dirección pública y `http://localhost:8000/` y `http://localhost:8010/`, todas con la barra final. No se activó nada de pago (ni protección avanzada ni WAF) ni la verificación en dos pasos.
 
-Cuando existan, sus identificadores van en [scripts/servidor.env](../scripts/servidor.env) (no son secretos: el navegador los recibe de `/api/cuenta/config`) y se vuelve a encender la app con `bash scripts/desplegar.sh`, que al final dice qué encontró.
+La pantalla de inicio de sesión es la de Cognito, con su estilo de fábrica, en español o en inglés. No lleva el nombre de VIGÍA: se puede cambiar gratis en la consola (Amazon Cognito → `vigia-usuarios` → *Inicio de sesión administrado*).
+
+Sus identificadores están en [scripts/servidor.env](../scripts/servidor.env) (no son secretos: el navegador los recibe de `/api/cuenta/config`). `bash scripts/desplegar.sh` dice al final qué encontró: "Comunidad en DynamoDB sí · fotos 7 días sí · cuentas (Cognito) sí · Mis lugares en DynamoDB sí".
+
+**Probado el 13 dic con los recursos de verdad**, en una PC y en la dirección pública, con un usuario de prueba que se borró al terminar:
+
+- La cuenta completa: entrar por la pantalla de Cognito, guardar y quitar lugares, renovar la sesión (el token viejo deja de servir), cerrar sesión (el token revocado deja de servir), volver a entrar y borrar la cuenta.
+- Comunidad (en una PC): publicar con foto, abrir la foto por su enlace temporal, dos "Yo también lo veo" y dos "Ya pasó". Google, la revisión de la foto y Telegram fueron simulados.
+- Desde dentro del servidor: su rol puede publicar, confirmar, leer, guardar la foto y firmar su enlace, y AWS le niega lo demás (escribir fuera de `fotos/`, borrar una foto, leer `modelo/`, borrar o recorrer las tablas).
+
+**No probado:** crear una cuenta con un correo de verdad (que llegue el código) y recuperar la contraseña; un reporte de verdad publicado en Comunidad desde el servidor; que la regla borre una foto al séptimo día; un celular.
+
+Para ver cuántas cuentas hay (no muestra correos):
+
+```powershell
+$grupo = aws cognito-idp list-user-pools --max-results 20 --profile bootcamp --region us-east-2 --query "UserPools[?Name=='vigia-usuarios'].Id" --output text
+aws cognito-idp list-users --user-pool-id $grupo --profile bootcamp --region us-east-2 --query "Users[].[UserStatus,UserCreateDate]" --output table
+```
 
 ### Agregar "Entrar con Google" a las cuentas (después)
 
@@ -166,7 +183,7 @@ Al encender, la app arranca sola y la dirección pública es la misma. Al apagar
 ## Decisiones que conviene conocer
 
 - **El servidor nunca tuvo el puerto 80 abierto a todo internet.** El plan lo abría al principio y lo cerraba después; se creó ya cerrado, solo para CloudFront.
-- **El rol tiene menos permisos que los del plan:** del bucket solo toca `audios/`, y todavía no tiene DynamoDB ni `fotos/` (ver "Comunidad y cuentas: lo que falta crear").
+- **El rol tiene menos permisos que los del plan:** del bucket solo toca `audios/` y `fotos/`, y de DynamoDB solo las acciones que la app usa en sus dos tablas. No puede borrar fotos ni recorrer las tablas (comprobado desde el servidor el 13 dic).
 - **Las claves van en un archivo montado, no con `--env-file`:** así la app las lee igual que en las PCs (Docker no quita las comillas de un `--env-file`). Lo que no es secreto y solo vale en el servidor (tablas, Cognito) sí va con `--env-file`: es `scripts/servidor.env`, sin comillas, y manda sobre `~/vigia.env`.
 - **Créditos de CPU en modo "standard":** si un proceso se queda pegado al 100 %, el servidor se vuelve lento en vez de cobrar de más.
 - **Detrás de CloudFront, el límite por persona usa la dirección que pone CloudFront** (`app/red.py`, variable `VIGIA_TRAS_CLOUDFRONT=1` que pone `desplegar.sh`).
@@ -176,9 +193,11 @@ Al encender, la app arranca sola y la dirección pública es la misma. Al apagar
 
 - Entre CloudFront y el servidor el tráfico va por HTTP, sin cifrar ese tramo (así lo define el plan). Cifrarlo pide un dominio propio con certificado, o un "VPC origin" de CloudFront.
 - No hay WAF ni registros de acceso de CloudFront: cuestan y el plan pide no activarlos. La protección contra abuso son los límites de la app (12 preguntas, 15 lecturas y 12 fotos por persona) y el tope diario de Polly.
+- Los correos de las cuentas (el código de verificación) salen del remitente de fábrica de Cognito, que manda 50 al día como mucho. Para más haría falta Amazon SES.
+- La sesión de la cuenta se guarda en el navegador, como el resto de lo que recuerda la app. Para compensar, el token de renovación cambia en cada uso y se revoca al salir.
 - La alarma mira el servidor, no la app. Si el contenedor se cae, Docker lo vuelve a levantar solo (`--restart unless-stopped`), pero no llega correo.
 - El puerto 22 está atado a una dirección de internet; si cambia, hay que actualizar la regla (ver "Entrar al servidor"). Más seguro sería entrar con Session Manager y cerrar el puerto 22.
 
 ## Borrar todo después de la entrega
 
-En este orden, para no dejar nada cobrando: desactivar y borrar la distribución de CloudFront; terminar la instancia `vigia-web`; liberar la IP fija; borrar el grupo `vigia-sg`, el par de claves `vigia-key`, la alarma, el tema `vigia-alarmas`, el grupo de registros `/vigia/app` y el rol `vigia-ec2` con su perfil de instancia. El bucket y el notebook de SageMaker se deciden aparte.
+En este orden, para no dejar nada cobrando: desactivar y borrar la distribución de CloudFront; terminar la instancia `vigia-web`; liberar la IP fija; borrar el grupo `vigia-sg`, el par de claves `vigia-key`, la alarma, el tema `vigia-alarmas`, el grupo de registros `/vigia/app` y el rol `vigia-ec2` con su perfil de instancia. De Comunidad y cuentas: las tablas `vigia-comunidad` y `vigia-lugares` y el grupo de usuarios `vigia-usuarios` (primero se borra su dominio de inicio de sesión). El bucket (con su regla de 7 días) y el notebook de SageMaker se deciden aparte.
