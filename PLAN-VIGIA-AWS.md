@@ -524,11 +524,19 @@ Lo que pedía el plan:
 
 **Lista de accesibilidad (opcional 14, si hay tiempo)**
 
-- [ ] Todo se puede usar solo con el teclado, y el foco se ve.
-- [ ] Letra grande y alto contraste funcionan en las pantallas nuevas (los ajustes ya existen).
-- [ ] Ninguna información depende solo del color.
-- [ ] Botones e íconos con nombre para lectores de pantalla.
+- [x] Todo se puede usar solo con el teclado, y el foco se ve.
+- [x] Letra grande y alto contraste funcionan en las pantallas nuevas (los ajustes ya existen).
+- [x] Ninguna información depende solo del color.
+- [x] Botones e íconos con nombre para lectores de pantalla.
 - [ ] La página sigue usable con la pantalla ampliada al 200 %.
+
+**Avance (13 dic):** revisado en las pantallas nuevas (Prepárate, simulación y reporte guiado) con un navegador de prueba, no con personas:
+
+- **Teclado:** los 5 pasos y la práctica de reporte se completan sin ratón; al cambiar de paso el foco queda en el paso nuevo; en la simulación, Tab recorre todo y las flechas cambian de momento. Escape cierra el reporte; la guía de la simulación se cierra con "Salir".
+- **Letra enorme y alto contraste:** sin desborde horizontal ni botones cortados en celular (390 px). Los botones miden 44 px o más de alto (el "Salir" de la franja amarilla se ve de 30 px, pero su zona táctil es de 46).
+- **Color:** el nivel va siempre escrito; en la línea de tiempo de la simulación cada día lleva la letra del aviso, la frase "pasa el umbral" y una tabla; los pasos hechos llevan una marca y la palabra "listo" para el lector de pantalla.
+- **Nombres:** ningún botón ni enlace sin nombre y ninguna imagen sin texto alternativo. Falta oírlo con un lector de pantalla de verdad.
+- **200 %:** no hay desborde horizontal y todo se alcanza, pero en una ventana baja (1280 × 800 ampliada al 200 %) la barra de arriba y las de abajo dejan poco alto para el contenido. Por eso queda sin marcar.
 
 ---
 
