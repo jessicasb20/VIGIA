@@ -232,6 +232,13 @@ VIGIA.traducciones("en", {
 
   // ── Capas y mapa ──
   "Lugares": "Places",
+  "Riesgo por sector": "Risk by sector",
+  "El color de cada sector, de bajo a alto": "The colour of each sector, from low to high",
+  "Fotos de vecinos, no verificadas": "Neighbours' photos, unverified",
+  "Parques, losas y plazas. No son puntos de evacuación oficiales": "Parks, sports courts and squares. They are not official evacuation points",
+  "Más capas": "More layers",
+  "Cauces": "Channels",
+  "Capas técnicas del modelo": "Technical layers of the model",
   "Colegios": "Schools",
   "Establecimientos de salud": "Health facilities",
   "Refugios y puntos de reunión": "Shelters and assembly points",

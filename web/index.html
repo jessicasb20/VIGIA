@@ -292,6 +292,23 @@
                           transition:transform .2s var(--salida), background .18s; }
   .leyenda input:checked { background:var(--agua); box-shadow:none; }
   .leyenda input:checked::after { transform:translateX(14px); background:var(--sobre-agua); }
+  /* Mapa simplificado: los tres interruptores de siempre, grandes; lo demás, plegado en "Más capas" */
+  .capas-principales { display:grid; gap:6px; margin:10px 0 8px; }
+  .capas-principales label { min-height:56px; padding:8px 10px; background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea); border-radius:11px; }
+  .capas-principales label:hover { background:var(--tinta-3); }
+  .capas-principales label > span:not(.pt) { display:grid; gap:1px; min-width:0; }
+  .capas-principales b { font-size:14px; font-weight:600; }
+  .capas-principales small { font-size:12px; line-height:1.35; color:var(--tenue); }
+  .capas-principales input { width:40px; height:24px; border-radius:12px; }
+  .capas-principales input::after { width:18px; height:18px; }
+  .capas-principales input:checked::after { transform:translateX(16px); }
+  #capas-mas { margin:0 0 4px; border-radius:11px; box-shadow:inset 0 0 0 1px var(--linea); }
+  #capas-mas summary { min-height:44px; padding:12px 12px; border-radius:11px; font-weight:600; color:var(--agua-fuerte); cursor:pointer; }
+  #capas-mas summary::marker { color:var(--agua); }
+  #capas-mas summary:hover { background:var(--tinta-2); }
+  #capas-mas[open] { padding-bottom:10px; }
+  #capas-mas h2:first-of-type { margin-top:8px; }
+  .pt.rampa-riesgo { width:18px; border-radius:2px; background:linear-gradient(90deg, var(--bajo), var(--medio), var(--alto)); }
   .pt { display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--c); }
   .pt.cuadro { border-radius:2px; }
   .pt.raya { width:18px; height:4px; border-radius:2px; }
@@ -606,10 +623,14 @@
 </style>
 <!-- Las vistas (Mi zona, Copiloto, Mapa), la navegación y la pantalla "Mi zona" -->
 <link rel="stylesheet" href="/static/zona.css">
+<!-- "Prepárate en 5 pasos" y la bienvenida; la simulación guiada; el reporte guiado -->
+<link rel="stylesheet" href="/static/prepara.css">
+<link rel="stylesheet" href="/static/yaku.css">
+<link rel="stylesheet" href="/static/reportar.css">
 </head>
 <body>
 <!-- La vista se elige antes de pintar, para que no se vea primero el mapa y después "Mi zona" -->
-<script>document.body.dataset.vista = { "#mapa": "mapa", "#copiloto": "copiloto" }[location.hash] || "zona";</script>
+<script>document.body.dataset.vista = { "#mapa": "mapa", "#copiloto": "copiloto", "#preparate": "preparate" }[location.hash] || "zona";</script>
 <header id="barra">
   <div class="marca">
     <svg class="isotipo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 16 26l10-14"/><circle cx="16" cy="6.5" r="2.9"/></svg>
@@ -726,29 +747,40 @@
           <p class="nota" id="avisos-reglas"></p>
         </div>
       </section>
+      <!-- Capas: el mapa simplificado. Tres interruptores a la vista; lo demás (lugares, cauces, capas técnicas
+           del modelo y satélite) queda plegado en "Más capas". Desde "Cómo funciona" se llega con ?capas=tecnicas -->
       <section id="panel-capas" class="panel" hidden>
         <div class="leyenda">
-          <h2 data-t>Lugares</h2>
-          <div><label><input type="checkbox" checked onchange="verCapa('colegios', this.checked)"><span class="pt" style="--c:#6aa6ff"></span><span data-t>Colegios</span></label></div>
-          <div><label><input type="checkbox" checked onchange="verCapa('salud', this.checked)"><span class="pt" style="--c:#3ddc97"></span><span data-t>Establecimientos de salud</span></label></div>
-          <div><label><input type="checkbox" checked onchange="verCapa('refugios', this.checked)"><span class="pt" style="--c:#b79bff"></span><span data-t>Refugios y puntos de reunión</span></label></div>
-          <div><label><input type="checkbox" onchange="verCapa('espacios', this.checked)"><span class="pt" style="--c:#b4e04a"></span><span data-t>Espacios abiertos</span></label></div>
-          <h2 data-t>Cauces y reportes</h2>
-          <div><label><input type="checkbox" checked onchange="verCapa('quebradas', this.checked)"><span class="pt raya" style="--c:#5cc9ea"></span><span data-t>Quebradas (cauces secos) y ríos</span></label></div>
-          <div><label><input type="checkbox" checked onchange="verCapa('reportes', this.checked); verCapa('reportes-signo', this.checked)"><span class="pt aro" style="--c:#ff9a3d"></span><span data-t>Reportes de vecinos (no verificados)</span></label></div>
-          <h2 data-t>Peligro mapeado y modelo</h2>
-          <div><label><input type="checkbox" onchange="verCapa('modelo', this.checked)"><span class="pt rampa-modelo"></span><span data-t>Índice del modelo (por píxel)</span></label></div>
-          <div><label><input type="checkbox" onchange="verCapa('zonas', this.checked)"><span class="pt cuadro" style="--c:#ff5a44"></span><span data-t>Zonas de huaico INGEMMET</span></label></div>
-          <div><label><input type="checkbox" onchange="verCapa('ingemmet', this.checked)"><span class="pt" style="--c:#ff9a3d"></span><span data-t>Huaicos registrados INGEMMET</span></label></div>
-          <div><label><input type="checkbox" onchange="verCapa('entrenamiento', this.checked)"><span class="pt" style="--c:#ff5a44"></span><span data-t>Ejemplos del modelo</span></label></div>
-          <p class="nota" style="margin:8px 8px 0"><a href="/como-funciona" data-t>Cómo se hizo el modelo y cuánto acierta</a></p>
-          <!-- Imágenes de satélite (scripts/ee_cambios.py): se llena al cargar /api/cambios -->
-          <div id="satelite" hidden>
-            <h2 data-t>Satélite (Sentinel-2)</h2>
-            <select id="sat-imagen" aria-label="Imagen de satélite" data-t-attr="aria-label"></select>
-            <div id="sat-verdor"></div>
-            <p class="nota" id="sat-nota"></p>
+          <div class="capas-principales">
+            <label><input type="checkbox" checked onchange="verRiesgo(this.checked)"><span class="pt rampa-riesgo"></span>
+              <span><b data-t>Riesgo por sector</b><small data-t>El color de cada sector, de bajo a alto</small></span></label>
+            <label><input type="checkbox" checked onchange="verCapa('reportes', this.checked); verCapa('reportes-signo', this.checked)"><span class="pt aro" style="--c:#ff9a3d"></span>
+              <span><b data-t>Reportes de vecinos</b><small data-t>Fotos de vecinos, no verificadas</small></span></label>
+            <label><input type="checkbox" onchange="verCapa('espacios', this.checked)"><span class="pt" style="--c:#b4e04a"></span>
+              <span><b data-t>Espacios abiertos</b><small data-t>Parques, losas y plazas. No son puntos de evacuación oficiales</small></span></label>
           </div>
+          <details id="capas-mas">
+            <summary data-t>Más capas</summary>
+            <h2 data-t>Lugares</h2>
+            <div><label><input type="checkbox" checked onchange="verCapa('colegios', this.checked)"><span class="pt" style="--c:#6aa6ff"></span><span data-t>Colegios</span></label></div>
+            <div><label><input type="checkbox" checked onchange="verCapa('salud', this.checked)"><span class="pt" style="--c:#3ddc97"></span><span data-t>Establecimientos de salud</span></label></div>
+            <div><label><input type="checkbox" checked onchange="verCapa('refugios', this.checked)"><span class="pt" style="--c:#b79bff"></span><span data-t>Refugios y puntos de reunión</span></label></div>
+            <h2 data-t>Cauces</h2>
+            <div><label><input type="checkbox" checked onchange="verCapa('quebradas', this.checked)"><span class="pt raya" style="--c:#5cc9ea"></span><span data-t>Quebradas (cauces secos) y ríos</span></label></div>
+            <h2 data-t>Capas técnicas del modelo</h2>
+            <div><label><input type="checkbox" onchange="verCapa('modelo', this.checked)"><span class="pt rampa-modelo"></span><span data-t>Índice del modelo (por píxel)</span></label></div>
+            <div><label><input type="checkbox" onchange="verCapa('zonas', this.checked)"><span class="pt cuadro" style="--c:#ff5a44"></span><span data-t>Zonas de huaico INGEMMET</span></label></div>
+            <div><label><input type="checkbox" onchange="verCapa('ingemmet', this.checked)"><span class="pt" style="--c:#ff9a3d"></span><span data-t>Huaicos registrados INGEMMET</span></label></div>
+            <div><label><input type="checkbox" onchange="verCapa('entrenamiento', this.checked)"><span class="pt" style="--c:#ff5a44"></span><span data-t>Ejemplos del modelo</span></label></div>
+            <p class="nota" style="margin:8px 8px 0"><a href="/como-funciona" data-t>Cómo se hizo el modelo y cuánto acierta</a></p>
+            <!-- Imágenes de satélite (scripts/ee_cambios.py): se llena al cargar /api/cambios -->
+            <div id="satelite" hidden>
+              <h2 data-t>Satélite (Sentinel-2)</h2>
+              <select id="sat-imagen" aria-label="Imagen de satélite" data-t-attr="aria-label"></select>
+              <div id="sat-verdor"></div>
+              <p class="nota" id="sat-nota"></p>
+            </div>
+          </details>
         </div>
       </section>
     </aside>
@@ -764,6 +796,11 @@
   <section id="vista-zona" class="vista" aria-label="Mi zona" data-t-attr="aria-label">
     <div class="sim-franja" role="status" hidden><span></span><button type="button" data-t>Volver a hoy</button></div>
     <div class="vista-cuerpo zona" id="zona"><div class="hueso"></div><div class="hueso"></div><div class="hueso"></div></div>
+  </section>
+
+  <!-- Prepárate en 5 pasos: la llena web/prepara.js. No tiene botón en la navegación: se llega desde Mi zona y la bienvenida -->
+  <section id="vista-preparate" class="vista" aria-label="Prepárate en 5 pasos" data-t-attr="aria-label">
+    <div class="vista-cuerpo prepara" id="preparate"></div>
   </section>
 
   <!-- Copiloto: el asistente, en su propia vista -->
@@ -860,6 +897,8 @@ const ds = VIGIA.deServidor;
 let PALETA = VIGIA.paleta();
 const COLOR_RECORRIDO = "#ff6b9a";
 const ESTA_ELEGIDO = ["boolean", ["feature-state", "sel"], false], ESTA_AGUAS_ABAJO = ["boolean", ["feature-state", "abajo"], false];
+// El color de los sectores: de lejos manda; de cerca se aclara para que se lean las calles
+const OPACIDAD_DE_SECTORES = ["interpolate", ["linear"], ["zoom"], 11, ["case", ESTA_ELEGIDO, 0.66, 0.46], 15, ["case", ESTA_ELEGIDO, 0.42, 0.22]];
 const colorDeRiesgo = () => ["case",
   ["==", ["get", "riesgo"], null], PALETA.sinDato,
   ["interpolate", ["linear"], ["get", "riesgo"], 0, PALETA.bajo, 0.5, PALETA.medio, 1, PALETA.alto]];
@@ -1019,10 +1058,8 @@ mapa.on("load", async () => {
 
   const sel = ESTA_ELEGIDO, abajo = ESTA_AGUAS_ABAJO;
   mapa.addSource("sectores", { type: "geojson", data: sectores, promoteId: "id" });
-  // De lejos el color manda; de cerca se aclara para que se lean las calles
   mapa.addLayer({ id: "sectores-fill", type: "fill", source: "sectores",
-    paint: { "fill-color": colorDeRiesgo(),
-             "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["case", sel, 0.66, 0.46], 15, ["case", sel, 0.42, 0.22]] } }, "marca-areas");
+    paint: { "fill-color": colorDeRiesgo(), "fill-opacity": OPACIDAD_DE_SECTORES } }, "marca-areas");
   // Borde grueso = sector por donde sigue el cauce aguas abajo del punto o del reporte que se está mirando
   mapa.addLayer({ id: "sectores-line", type: "line", source: "sectores",
     paint: { "line-color": colorDeBorde(),
@@ -1263,6 +1300,12 @@ window.verRecorrido = (lat, lon) => fetch(`/api/aguas_abajo?ubicacion=${lat.toFi
 window.verReporte = id => fetch(`/api/reportes/${id}/recorrido`)
   .then(r => r.ok ? r.json() : null).catch(() => null).then(pintarRecorrido);
 window.verCapa = (id, on) => mapa.getLayer(id) && mapa.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+// "Riesgo por sector": el color de los sectores se quita dejando el relleno transparente (se les puede seguir
+// tocando y el borde queda); la clave de colores se va con él.
+window.verRiesgo = on => {
+  if (mapa.getLayer("sectores-fill")) mapa.setPaintProperty("sectores-fill", "fill-opacity", on ? OPACIDAD_DE_SECTORES : 0);
+  document.getElementById("clave").hidden = !on;
+};
 const personas = p => p.poblacion ? t("{n} pers.", { n: VIGIA.entero(p.poblacion) }) + " · " : "";
 // "726 pers. · 1 colegio · 1 salud" (globo del sector); en la lista va más corto
 const lugaresDe = p => personas(p) + (p.colegios === 1 ? t("1 colegio") : t("{n} colegios", { n: p.colegios })) + " · " + t("{n} salud", { n: p.salud });
@@ -1623,10 +1666,11 @@ addEventListener("vigia:ajustes", e => {
   if (e.detail.clave === "movimiento" && sinMovimiento()) { cancelAnimationFrame(fluyendo); fluyendo = 0; }
 });
 
-// ----- Las tres vistas: Mi zona, Copiloto y Mapa -----
-// El mapa está siempre debajo; "Mi zona" y "Copiloto" son hojas que lo tapan (web/zona.css). La vista va en
-// <body data-vista> y en el enlace (#mapa, #copiloto; sin nada es "Mi zona"), así el botón Atrás del celular funciona.
-const VISTAS = ["zona", "copiloto", "mapa"];
+// ----- Las vistas: Mi zona, Copiloto y Mapa (las tres de la navegación) y "Prepárate en 5 pasos" -----
+// El mapa está siempre debajo; las demás son hojas que lo tapan (web/zona.css). La vista va en
+// <body data-vista> y en el enlace (#mapa, #copiloto, #preparate; sin nada es "Mi zona"), así el botón Atrás del
+// celular funciona. "Prepárate" (web/prepara.js) no tiene botón propio: se llega desde Mi zona y cuenta como suya.
+const VISTAS = ["zona", "copiloto", "mapa", "preparate"];
 const vistaDelEnlace = () => VISTAS.find(v => location.hash === "#" + v) || "zona";
 function irA(vista, { historial = true } = {}) {
   if (!VISTAS.includes(vista)) vista = "zona";
@@ -1635,8 +1679,10 @@ function irA(vista, { historial = true } = {}) {
   // Lo que no se ve tampoco recibe el teclado ni el lector de pantalla
   document.getElementById("vista-zona").inert = vista !== "zona";
   document.getElementById("vista-copiloto").inert = vista !== "copiloto";
+  document.getElementById("vista-preparate").inert = vista !== "preparate";
   ["mapa", "lateral", "reportar-boton"].forEach(id => document.getElementById(id).inert = vista !== "mapa");
-  document.querySelectorAll("#nav [data-vista]").forEach(b => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
+  const enNav = vista === "preparate" ? "zona" : vista;
+  document.querySelectorAll("#nav [data-vista]").forEach(b => b.setAttribute("aria-current", b.dataset.vista === enNav ? "page" : "false"));
   if (antes !== vista) {
     VIGIA.callar();
     abrirDetalle(false);
@@ -1653,6 +1699,11 @@ function irA(vista, { historial = true } = {}) {
   document.dispatchEvent(new CustomEvent("vigia:vista", { detail: { vista } }));
 }
 document.querySelectorAll("#nav [data-vista]").forEach(boton => boton.onclick = () => irA(boton.dataset.vista));
+// El enlace de "Cómo funciona" (/?capas=tecnicas#mapa) abre el mapa con "Más capas" desplegado
+if (new URLSearchParams(location.search).get("capas") === "tecnicas") {
+  document.getElementById("capas-mas").open = true;
+  abrirPanel("panel-capas");
+}
 addEventListener("popstate", () => irA(vistaDelEnlace(), { historial: false }));
 irA(vistaDelEnlace(), { historial: false });
 
@@ -1825,5 +1876,9 @@ document.getElementById("pregunta").onkeydown = e => {
 <script src="/static/zona.js"></script>
 <!-- Copiloto: preguntas con botón (sin Gemini), tarjetas en las respuestas y "Enviar a mi familia" -->
 <script src="/static/copiloto.js"></script>
+<!-- "Prepárate en 5 pasos" y la bienvenida de la primera vez -->
+<script src="/static/prepara.js"></script>
+<!-- Simulación guiada "Revive el ciclón Yaku" (marzo de 2023) -->
+<script src="/static/yaku.js"></script>
 </body>
 </html>

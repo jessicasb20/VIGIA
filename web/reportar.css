@@ -1,0 +1,144 @@
+/* VIGÍA · reporte guiado (web/reportar.js): tres pasos con una acción cada uno (foto, lugar y enviar), la pantalla
+   final que explica qué pasó con el reporte y el modo práctica, en el que no se envía nada.
+
+   Se carga después del <style> de index.html y de zona.css: usa sus variables (--tinta-*, --agua, --linea, --escala)
+   y sus clases comunes (.dialogo, .boton, .nota, .rotulo, .aviso-caja, .dato, .oir).
+   Colores: celeste para todo lo que se toca y para el avance; los cálidos solo para datos (nivel del aviso,
+   advertencias, teléfonos de emergencia) y el amarillo rayado solo para la simulación. */
+
+#reportar .dialogo-cuerpo > div { display:flex; flex-direction:column; gap:14px; }
+#reportar .dialogo-cuerpo > div[hidden] { display:none; }
+#reportar .dialogo-cuerpo p, #reportar .aviso-caja, #reportar h3 { margin:0; }
+#reportar h2:focus, #reportar h3:focus { outline:none; }
+.rep-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+/* Práctica: rótulo fijo arriba, con el celeste de la interfaz (no es una advertencia ni la simulación) */
+#reportar .dialogo-cuerpo .rep-practica { display:flex; align-items:center; justify-content:center; gap:8px; margin:-4px 0 14px; padding:8px 12px; border-radius:9px;
+  background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.45); color:var(--agua-fuerte);
+  font-size:13px; font-weight:700; line-height:1.3; text-align:center; }
+#reportar .rep-practica svg { flex:none; width:17px; height:17px; }
+
+/* Simulación: el mismo amarillo rayado del cartel del mapa */
+#reportar .rep-sim { padding:8px 12px 11px; border-radius:9px; color:var(--sobre-simulacion); font-size:12.5px; line-height:1.4;
+  background:repeating-linear-gradient(-45deg, var(--sobre-simulacion) 0 6px, transparent 6px 12px) bottom / 100% 3px no-repeat, var(--simulacion); }
+#reportar .rep-sim b { display:block; font-size:13px; }
+
+/* Teléfonos de emergencia, como en la barra de arriba */
+#reportar .rep-tel { display:flex; gap:6px; margin-top:8px; }
+#reportar .rep-tel a { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:4px 6px;
+  border-radius:9px; background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave);
+  font-size:11.5px; font-stretch:88%; line-height:1.25; text-decoration:none; transition:background .15s, color .15s; }
+#reportar .rep-tel a b { font-family:var(--mono); font-stretch:80%; font-size:14px; font-weight:700; color:var(--emergencia-texto); }
+#reportar .rep-tel a:hover { background:var(--emergencia-fuerte); color:#fff; }
+#reportar .rep-tel a:hover b { color:#fff; }
+
+/* Avance: "Paso 2 de 3", el botón Escuchar y las tres etapas (hecha, actual, falta) */
+#reportar .rep-avance { display:grid; gap:9px; }
+#reportar .rep-avance-fila { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:36px; }
+#reportar .rep-avance-fila .rotulo { color:var(--agua-fuerte); }
+#reportar .oir { margin:0; min-height:36px; }
+#reportar .rep-etapas { list-style:none; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0; padding:0; }
+#reportar .rep-etapas li { display:grid; gap:6px; font-size:12px; font-weight:600; line-height:1.2; color:var(--tenue); }
+#reportar .rep-etapas li::before { content:""; height:5px; border-radius:3px; background:var(--tinta-3); transition:background .2s; }
+#reportar .rep-etapas li[data-estado="hecho"]::before { background:var(--agua); }
+#reportar .rep-etapas li[data-estado="actual"]::before { background:linear-gradient(90deg, var(--agua) 50%, var(--tinta-3) 50%); }
+#reportar .rep-etapas li[data-estado="actual"] { color:var(--texto); }
+#reportar .rep-etapas li[data-estado="hecho"] { color:var(--suave); }
+#reportar .rep-etapas span { display:flex; align-items:center; gap:5px; }
+#reportar .rep-etapas svg { width:13px; height:13px; color:var(--agua); stroke-width:2.6; }
+
+/* Un paso: título grande, una frase de ayuda y la acción */
+#reportar .rep-paso { display:flex; flex-direction:column; gap:10px; }
+#reportar .rep-paso[hidden] { display:none; }
+#reportar .rep-paso h3 { font-size:20px; font-weight:800; font-stretch:106%; line-height:1.2; text-wrap:balance; }
+#reportar .rep-ayuda { font-size:14.5px; line-height:1.45; color:var(--suave); text-wrap:pretty; }
+#reportar .rep-caja { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+#reportar .rep-caja:empty { display:none; }
+#reportar .rep-botones { display:flex; flex-wrap:wrap; gap:8px; }
+#reportar .rep-botones .boton { flex:1 1 180px; min-height:48px; padding:8px 14px; font-size:14.5px; white-space:normal; line-height:1.25; }   /* en celular, uno por fila */
+#reportar .boton[aria-disabled="true"] { opacity:.6; cursor:progress; }
+#reportar .rep-hecho { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:14px; color:var(--texto); }
+#reportar .rep-hecho > svg { flex:none; width:18px; height:18px; color:var(--agua); stroke-width:2.4; }
+#reportar .rep-hecho .dato { font-size:12.5px; color:var(--suave); }
+#reportar .rep-figura { position:relative; margin:0; }
+#reportar .rep-vista { display:block; width:100%; max-height:200px; object-fit:cover; border-radius:10px; background:var(--tinta-2); box-shadow:var(--aro); }
+#reportar .rep-figura figcaption { position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:7px; background:rgba(6,14,20,.82); color:var(--texto);
+  font-size:12px; font-weight:600; }
+/* El marco del botón de Google es de página clara: sin esto sale con un rectángulo blanco sobre la página oscura */
+#reportar .rep-google { min-height:44px; color-scheme:light; }
+#reportar .rep-google:empty { display:none; }
+
+/* Paso 3: lo que se va a enviar, en pequeño */
+#reportar .rep-resumen { display:grid; grid-template-columns:76px minmax(0, 1fr); gap:12px; align-items:center; padding:10px; border-radius:12px;
+  background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea); }
+#reportar .rep-resumen img { display:block; width:76px; height:76px; object-fit:cover; border-radius:8px; background:var(--tinta-3); }
+#reportar .rep-resumen ul { list-style:none; display:grid; gap:6px; margin:0; padding:0; }
+#reportar .rep-resumen li { display:flex; flex-wrap:wrap; align-items:center; gap:3px 7px; font-size:13.5px; line-height:1.3; }
+#reportar .rep-resumen li svg { flex:none; width:16px; height:16px; color:var(--agua); stroke-width:2.4; }
+#reportar .rep-resumen .dato { font-size:12px; color:var(--suave); }
+#reportar .rep-sesion { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+#reportar .rep-sesion > .aviso-caja, #reportar .rep-sesion > .rep-google { align-self:stretch; }
+#reportar .rep-pedir { font-size:14.5px; color:var(--texto); }
+#reportar .rep-peligro { font-size:12.5px; }
+
+/* Mientras la IA revisa la foto: una línea celeste la recorre de arriba abajo */
+#reportar .rep-espera { align-items:center; padding:10px 0 16px; text-align:center; }
+#reportar .rep-espera strong { font-size:15.5px; }
+#reportar .rep-espera p { color:var(--suave); }
+#reportar .rep-revisando { position:relative; width:min(240px, 100%); overflow:hidden; border-radius:12px; box-shadow:var(--aro); }
+#reportar .rep-revisando img { display:block; width:100%; max-height:200px; object-fit:cover; opacity:.75; }
+#reportar .rep-revisando::after { content:""; position:absolute; inset:0 0 auto; height:36%; opacity:0;
+  background:linear-gradient(to bottom, transparent, var(--agua-fondo) 70%, var(--agua)); animation:rep-barrer 2.2s ease-in-out infinite; }
+@keyframes rep-barrer { 0% { transform:translateY(-100%); opacity:1; } 85% { transform:translateY(280%); opacity:1; } 100% { transform:translateY(280%); opacity:0; } }
+html[data-movimiento="poco"] #reportar .rep-revisando::after { animation:none; }
+@media (prefers-reduced-motion: reduce) { #reportar .rep-revisando::after { animation:none; } }
+
+/* Pantalla final: el nivel va escrito y con su color de dato; debajo, qué pasó paso a paso */
+#reportar .rep-nivel { display:flex; flex-direction:column; gap:4px; }
+#reportar .rep-nivel h3 { font-size:21px; font-weight:700; line-height:1.2; color:var(--c, var(--texto)); }
+#reportar .rep-nivel p { margin-top:4px; font-size:14px; }
+#reportar .rep-que-paso { display:grid; gap:8px; padding-top:14px; border-top:1px solid var(--linea); }
+#reportar .rep-traza { list-style:none; display:grid; gap:9px; margin:0; padding:0; }
+#reportar .rep-traza li { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:10px; align-items:start; font-size:13.5px; line-height:1.45; }
+#reportar .rep-traza li > i { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--agua); color:var(--sobre-agua);
+  font-family:var(--mono); font-style:normal; font-size:11.5px; font-weight:700; }
+#reportar .rep-traza li > i svg { width:13px; height:13px; stroke-width:3; }
+#reportar .rep-traza li[data-hecho="no"] > i { background:none; box-shadow:inset 0 0 0 1.5px var(--linea-2); color:var(--suave); }
+#reportar .rep-traza li[data-hecho="no"] { color:var(--suave); }
+#reportar .rep-traza small { display:block; font-size:12.5px; color:var(--suave); }
+#reportar .rep-traza q { display:block; font-size:12.5px; color:var(--suave); }
+#reportar .rep-datos { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:9px 14px; margin:0; padding-top:14px; border-top:1px solid var(--linea); }
+#reportar .rep-datos dt { padding-top:2px; white-space:nowrap; }
+#reportar .rep-datos dd { margin:0; }
+#reportar .rep-que-paso .oir { justify-self:start; }
+
+/* Al marcar el lugar en el mapa: barra flotante y marcador */
+#rep-elegir { position:absolute; z-index:var(--z-chat); top:12px; left:calc(var(--izq) / var(--escala, 1) + 12px); right:60px; margin:0 auto;
+  width:fit-content; max-width:580px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 10px 10px 16px; border-radius:14px;
+  background:var(--tinta-1); box-shadow:var(--aro), var(--sombra); zoom:var(--escala, 1); animation:entrar .25s var(--salida); }
+#rep-elegir[hidden] { display:none; }
+#rep-elegir:focus { outline:none; }
+#rep-elegir .rep-donde { flex:1 1 auto; min-width:0; }
+#rep-elegir .rep-donde b { display:block; font-size:14.5px; }
+#rep-elegir .rep-donde span { font-size:12.5px; color:var(--suave); }
+#rep-elegir .rep-acciones { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
+#rep-elegir button.enlace { min-height:40px; font-size:13px; }
+.rep-eligiendo .maplibregl-canvas { cursor:crosshair !important; }
+.rep-marcador { width:34px; height:44px; cursor:grab; filter:drop-shadow(0 5px 5px rgba(1,6,10,.55)); }
+.rep-marcador:active { cursor:grabbing; }
+.rep-marcador:focus-visible { outline:2px solid var(--agua); outline-offset:3px; border-radius:8px; }
+.rep-marcador svg { display:block; width:100%; height:100%; }
+
+/* Botones del pie: al menos 44 px de alto; "Siguiente" y "Enviar" a la derecha */
+#reportar .dialogo-pie .boton { min-height:44px; }
+#reportar button.enlace { min-height:44px; }
+@media (max-width:760px) {
+  #reportar .boton, #rep-elegir .boton { min-height:48px; }
+  #reportar .dialogo-cerrar { width:44px; height:44px; }
+  #reportar .oir { min-height:44px; }
+  #rep-elegir button.enlace { min-height:44px; }
+  #reportar .dialogo-pie .boton { flex:1; }
+  #rep-elegir { top:8px; left:8px; right:44px; width:auto; max-width:none; padding:10px 10px 10px 14px; }   /* a la derecha queda el botón "i" de los créditos */
+  #rep-elegir .rep-acciones { width:100%; }
+  #rep-elegir .rep-acciones .boton { flex:1; }
+}

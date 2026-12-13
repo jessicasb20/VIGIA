@@ -13,7 +13,9 @@
    · El texto de "Qué hacer" es el oficial de gob.pe y se muestra tal cual, en español, en cualquier idioma.
    · Las casillas marcadas se guardan solo en este navegador ("vigia_hechas").
    · Las frases y las tarjetas (qué hacer, 48 horas, espacio abierto) las usa también el copiloto
-     (web/copiloto.js) para sus respuestas: por eso se publican al final en window.ZONA. */
+     (web/copiloto.js) para sus respuestas: por eso se publican al final en window.ZONA.
+   · La tarjeta "Tu preparación: 2 de 5" la pinta web/prepara.js dentro de #zona-preparacion, cada vez que
+     esta pantalla avisa que se pintó (evento "vigia:zona-pintada"). */
 (() => {
   const caja = document.getElementById("zona");
   const svg = (trazos, caja24 = "0 0 24 24") => `<svg viewBox="${caja24}" aria-hidden="true">${trazos}</svg>`;
@@ -492,6 +494,7 @@
             <button type="button" class="enlace" data-abre="origen">${t("¿De dónde sale esto?")}</button>
           </section>
           ${tarjetaHacer(d, { id: "zona-hacer" })}
+          <section class="tarjeta prep-tarjeta" id="zona-preparacion" hidden></section>
         </div>
         <div class="zona-col">
           ${tarjeta48Horas(d, f)}
@@ -529,6 +532,7 @@
     por("zona-reportar").onclick = () => document.getElementById("reportar-boton").click();
     por("zona-ver-reportes").onclick = () => { irA("mapa"); abrirPanel("panel-avisos"); };
     pintarTelegram(d);
+    document.dispatchEvent(new Event("vigia:zona-pintada"));     // web/prepara.js llena la tarjeta "Tu preparación"
   }
 
   // Suscribirse a este sector en Telegram: el enlace abre el bot con el sector ya elegido (bot/bot.py, /start s_<id>)
@@ -574,7 +578,9 @@
   addEventListener("vigia:ajustes", e => { if (e.detail.clave === "colores" && datos) pintar(); });
   setInterval(() => { if (document.body.dataset.vista === "zona") cargar(); }, 5 * 60 * 1000);
   // Lo que usa el copiloto (web/copiloto.js) para armar sus respuestas con las mismas frases y tarjetas
+  // y "Prepárate en 5 pasos" (web/prepara.js) para elegir la zona con el mismo buscador
   window.ZONA = { ICONO, frases, textoDeCuando, tarjetaHacer, tarjeta48Horas, tarjetaEspacio, verEspacios, cambiarDeZona,
-                  guardada, sinEtiquetas };
+                  guardada, sinEtiquetas, buscador, sectores: () => sectores,
+                  elegir: (id, nota) => { quitarSectorDelEnlace(); elegir(id, { nota }); } };
   arrancar();
 })();

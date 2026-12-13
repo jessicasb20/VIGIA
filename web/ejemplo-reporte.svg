@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Imagen de ejemplo: dibujo de un huaico que baja por una quebrada, entre casas">
+  <!-- VIGÍA · imagen de ejemplo para la práctica de reporte (web/reportar.js). Es un dibujo propio, no una foto:
+       un huaico que baja por una quebrada entre casas, con cielo de lluvia. No lleva texto: el rótulo lo pone la página. -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#59636e"/><stop offset="1" stop-color="#9aa3aa"/>
+    </linearGradient>
+    <linearGradient id="lodo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#8a6238"/>
+    </linearGradient>
+    <linearGradient id="cerro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8d7a5f"/><stop offset="1" stop-color="#a8926f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#cielo)"/>
+  <!-- Nubes de lluvia -->
+  <g fill="#4a535d">
+    <ellipse cx="150" cy="62" rx="150" ry="40"/><ellipse cx="420" cy="44" rx="190" ry="42"/><ellipse cx="700" cy="70" rx="150" ry="38"/>
+  </g>
+  <!-- Cerros del fondo y los dos cerros que encajonan la quebrada -->
+  <path d="M0 210 120 130l90 60 110-90 100 70 120-85 130 95 130-60v180H0z" fill="#75674f"/>
+  <path d="M0 250 150 170 300 150 372 190 340 500H0z" fill="url(#cerro)"/>
+  <path d="M800 240 660 160 520 150 438 190 500 500h300z" fill="url(#cerro)"/>
+  <!-- Surcos de los cerros -->
+  <g fill="none" stroke="#7b6a50" stroke-width="3" stroke-linecap="round" opacity=".7">
+    <path d="M90 230 150 300M200 190l40 90M270 175l30 70M610 185l-40 90M700 215l-50 90M530 170l-20 60"/>
+  </g>
+  <!-- El cauce: el huaico baja desde arriba y se abre hacia quien mira -->
+  <path d="M372 190C392 176 420 176 438 190 470 270 520 340 640 500H170C290 350 345 270 372 190z" fill="url(#lodo)"/>
+  <!-- Corriente de lodo: vetas más claras y más oscuras -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M405 200c-8 70-60 160-140 290" stroke="#9b7446" stroke-width="10" opacity=".8"/>
+    <path d="M420 215c10 80 50 170 120 280" stroke="#57391f" stroke-width="12" opacity=".7"/>
+    <path d="M400 260c-4 60-30 130-70 230" stroke="#b08a57" stroke-width="6" opacity=".7"/>
+    <path d="M440 300c14 60 40 120 80 190" stroke="#a37c4c" stroke-width="7" opacity=".7"/>
+  </g>
+  <!-- Piedras que arrastra -->
+  <g fill="#5d5750" stroke="#3f3a34" stroke-width="2">
+    <ellipse cx="395" cy="250" rx="13" ry="9"/><ellipse cx="445" cy="330" rx="20" ry="14"/><ellipse cx="350" cy="380" rx="26" ry="17"/>
+    <ellipse cx="480" cy="420" rx="32" ry="20"/><ellipse cx="300" cy="455" rx="22" ry="14"/><ellipse cx="415" cy="462" rx="17" ry="11"/>
+    <ellipse cx="560" cy="476" rx="20" ry="12"/>
+  </g>
+  <!-- Un tronco -->
+  <path d="M370 300l58 26" stroke="#3e2a18" stroke-width="10" stroke-linecap="round"/>
+  <!-- Casas a los dos lados del cauce -->
+  <g stroke="#2f2a26" stroke-width="2">
+    <rect x="60" y="330" width="110" height="80" fill="#c9b8a0"/><path d="M52 330h126l-12-22H64z" fill="#8a4a3a"/>
+    <rect x="80" y="356" width="24" height="24" fill="#3c4650"/><rect x="126" y="362" width="24" height="48" fill="#5a4636"/>
+    <rect x="190" y="300" width="80" height="62" fill="#b9c1c4"/><path d="M184 300h92l-10-18h-72z" fill="#6f7780"/>
+    <rect x="206" y="318" width="20" height="20" fill="#3c4650"/>
+    <rect x="600" y="320" width="120" height="86" fill="#d1c3a6"/><path d="M592 320h136l-12-22H604z" fill="#8a4a3a"/>
+    <rect x="620" y="346" width="26" height="24" fill="#3c4650"/><rect x="672" y="352" width="26" height="54" fill="#5a4636"/>
+    <rect x="520" y="286" width="70" height="56" fill="#bfc6c8"/><path d="M514 286h82l-9-16h-64z" fill="#6f7780"/>
+    <rect x="536" y="302" width="18" height="18" fill="#3c4650"/>
+  </g>
+  <!-- Poste y cables -->
+  <path d="M738 250v170" stroke="#2f2a26" stroke-width="5"/><path d="M722 262h32" stroke="#2f2a26" stroke-width="4"/>
+  <path d="M738 262C680 286 630 280 592 276M738 262c20 14 40 20 62 22" fill="none" stroke="#2f2a26" stroke-width="1.5"/>
+  <!-- Suelo mojado en primer plano -->
+  <path d="M0 440c60-14 120-10 176 6L170 500H0zM800 446c-60-14-110-8-166 8l6 46h160z" fill="#6f634f"/>
+  <!-- Lluvia -->
+  <g stroke="#dfe6ea" stroke-width="1.6" stroke-linecap="round" opacity=".55">
+    <path d="M60 110l-12 34M140 150l-12 34M230 96l-12 34M320 140l-12 34M470 110l-12 34M560 150l-12 34M640 100l-12 34M730 140l-12 34M100 240l-12 34M260 230l-12 34M500 230l-12 34M690 230l-12 34M40 300l-12 34M770 300l-12 34"/>
+  </g>
+</svg>

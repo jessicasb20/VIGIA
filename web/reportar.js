@@ -1,15 +1,20 @@
-/* VIGÍA · reportar con foto desde la web (con sesión de Google).
+/* VIGÍA · reportar con foto desde la web (con sesión de Google): el reporte guiado y su modo práctica.
 
-   Hace en el navegador lo que en Telegram es "manda una foto y luego tu ubicación": la persona inicia sesión
-   con Google, toma la foto, marca el lugar y todo va a POST /api/reportar (app/reportes_web.py). Las reglas son
-   las mismas que en Telegram: si la IA ve un huaico o una inundación junto a un cauce, se avisa a los
-   suscriptores aguas abajo.
+   Hace en el navegador lo que en Telegram es "manda una foto y luego tu ubicación", en TRES PASOS con una acción
+   cada uno: 1) la foto, 2) el lugar y 3) enviar (ahí se inicia sesión con Google, si hace falta). Todo va a
+   POST /api/reportar (app/reportes_web.py). Las reglas son las mismas que en Telegram: si la IA ve un huaico o una
+   inundación junto a un cauce, se avisa a los suscriptores aguas abajo; una foto reenviada o una captura no avisa a
+   nadie, y si la IA no responde tampoco. Al final, una pantalla explica qué pasó con el reporte.
 
-   Se carga DESPUÉS del script de index.html y usa lo suyo (mapa, fechaSim, esCelular, abrirPanel, irA,
-   margen, esc, cargarAvisos, verReporte) y lo de comun.js (t, VIGIA).
+   Se carga DESPUÉS del script de index.html y usa lo suyo (mapa, fechaSim, esCelular, abrirPanel, irA, margen, esc,
+   cargarAvisos, verReporte, botonOir) y lo de comun.js (t, VIGIA). Los estilos están en web/reportar.css.
    · Se engancha al botón #reportar-boton y deja window.abrirReporte(punto) para abrirlo desde otro sitio
      (punto = { lat, lon } es opcional: el diálogo sale con el lugar ya marcado).
-   · El botón de Google (Google Identity Services) se le pide a Google SOLO al abrir el diálogo.
+   · window.REPORTAR = { abrir(punto), practicar({ alTerminar }) }. La PRÁCTICA recorre los mismos tres pasos con
+     una imagen de ejemplo (web/ejemplo-reporte.svg, un dibujo propio) y un lugar de ejemplo. No se envía nada: no
+     llama al servidor ni a la IA, y no pide la sesión de Google, la cámara ni la ubicación. alTerminar() se llama
+     una sola vez, al llegar a la pantalla final (la usa el paso 5 de "Prepárate en 5 pasos").
+   · El botón de Google (Google Identity Services) se le pide a Google SOLO al abrir el diálogo del reporte de verdad.
    · La sesión es el "ID token" que entrega Google: vive en sessionStorage hasta que vence (una hora) o se cierra
      la pestaña. El nombre que se muestra se lee del token aquí mismo; el servidor no lo guarda.
    · La foto se reduce aquí a 1600 px antes de enviarla: pesa menos y pierde los datos de la cámara (el GPS).
@@ -146,6 +151,65 @@ VIGIA.traducciones("en", {
   "Si estás cerca del cauce, aléjate hacia una zona alta.": "If you are near the channel, move to higher ground.",
   "Ver en el mapa": "See on the map",
   "Enviar otro": "Send another",
+  // El reporte guiado: los tres pasos
+  "Paso {n} de 3": "Step {n} of 3",
+  "Foto": "Photo",
+  "Lugar": "Place",
+  "Atrás": "Back",
+  "Siguiente": "Next",
+  "Toma una foto": "Take a photo",
+  "Muestra el huaico o la inundación. Tiene que ser tuya y de este momento.":
+    "Show the debris flow or the flood. It must be yours and from right now.",
+  "No sirve una noticia ni una foto reenviada. La foto no se guarda: la IA la revisa y se descarta.":
+    "A news image or a forwarded photo will not do. The photo is not stored: the AI checks it and it is discarded.",
+  "Marca el lugar": "Mark the place",
+  "Di dónde está ocurriendo: usa tu ubicación o toca el mapa.": "Say where it is happening: use your location or tap the map.",
+  "Envía tu reporte": "Send your report",
+  "La IA revisa la foto. Si ve un huaico o una inundación, VIGÍA avisa a los vecinos suscritos aguas abajo.":
+    "The AI checks the photo. If it sees a debris flow or a flood, VIGÍA notifies the subscribed neighbours downstream.",
+  "Para enviar, inicia sesión con Google.": "To send, sign in with Google.",
+  // La pantalla final
+  "Qué pasó con tu reporte": "What happened to your report",
+  "La IA no pudo revisar la foto.": "The AI could not check the photo.",
+  "La foto no se revisó: el punto está fuera del distrito.": "The photo was not checked: the point is outside the district.",
+  "La IA revisó la foto.": "The AI checked the photo.",
+  "Se ubicó el cauce más cercano.": "The nearest channel was found.",
+  "No hay un cauce confirmado cerca de ese punto.": "There is no confirmed channel near that point.",
+  "Se avisó a los vecinos aguas abajo.": "The neighbours downstream were notified.",
+  "No se avisó a nadie.": "Nobody was notified.",
+  "La foto no se guardó.": "The photo was not stored.",
+  // La práctica
+  "Práctica de reporte": "Report practice",
+  "Práctica · no se envía nada": "Practice · nothing is sent",
+  "En un reporte de verdad tomas tú la foto, en el lugar. Aquí usas una imagen de ejemplo.":
+    "In a real report you take the photo yourself, on the spot. Here you use an example image.",
+  "En un reporte de verdad usas tu ubicación o tocas el mapa. Aquí usas un lugar de ejemplo.":
+    "In a real report you use your location or tap the map. Here you use an example place.",
+  "En un reporte de verdad, aquí inicias sesión con Google y envías. Ahora no se envía nada.":
+    "In a real report, this is where you sign in with Google and send. Nothing is sent now.",
+  "Usar la imagen de ejemplo": "Use the example image",
+  "Imagen de ejemplo": "Example image",
+  "Imagen de ejemplo: dibujo de un huaico que baja por una quebrada": "Example image: drawing of a debris flow coming down a ravine",
+  "Imagen de ejemplo lista.": "Example image ready.",
+  "Usar el lugar de ejemplo": "Use the example place",
+  "Lugar de ejemplo": "Example place",
+  "Lugar de ejemplo: parte alta de la quebrada Pedregal.": "Example place: upper part of the Pedregal ravine.",
+  "Lugar de ejemplo marcado.": "Example place marked.",
+  "Enviar práctica": "Send practice",
+  "La IA revisaría la foto aquí": "The AI would check the photo here",
+  "En un reporte de verdad tarda unos 10 segundos. Ahora no se envía nada.": "In a real report it takes about 10 seconds. Nothing is sent now.",
+  "Práctica terminada": "Practice finished",
+  "No se envió nada. La imagen y el lugar eran de ejemplo.": "Nothing was sent. The image and the place were examples.",
+  "Qué pasa con un reporte de verdad": "What happens with a real report",
+  "La IA revisa la foto. Tarda unos 10 segundos.": "The AI checks the photo. It takes about 10 seconds.",
+  "Si ve un huaico o una inundación junto a un cauce, VIGÍA avisa a los vecinos suscritos.":
+    "If it sees a debris flow or a flood next to a channel, VIGÍA notifies the subscribed neighbours.",
+  "El aviso solo va aguas abajo de la misma quebrada.": "The notice only goes downstream along the same ravine.",
+  "Una foto reenviada o una captura de pantalla no avisa a nadie.": "A forwarded photo or a screenshot notifies nobody.",
+  "Si la IA no responde, tampoco se avisa a nadie.": "If the AI does not answer, nobody is notified either.",
+  "La foto no se guarda. El reporte queda en el mapa como «no verificado».":
+    "The photo is not stored. The report stays on the map as “unverified”.",
+  "Repetir la práctica": "Repeat the practice",
 });
 
 (() => {
@@ -155,6 +219,10 @@ VIGIA.traducciones("en", {
   const PRECISION_POBRE_M = 300;       // el servidor solo asigna un reporte a un cauce si está a menos de 300 m
   const GOOGLE = "https://accounts.google.com/gsi/client";
   const TELEFONOS = [["115", "Defensa Civil"], ["116", "Bomberos"], ["105", "Policía"]];
+  const PASOS = ["foto", "lugar", "enviar"];
+  // La práctica: un dibujo propio y un punto de la parte alta de la quebrada Pedregal. De aquí no sale nada
+  const EJEMPLO = { imagen: "/static/ejemplo-reporte.svg", lat: -11.9221, lon: -76.7023 };
+  const SEGUNDOS_DE_PRACTICA = 1.6;    // lo que dura en la práctica la pantalla "la IA revisaría la foto aquí"
 
   const icono = trazo => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazo}</svg>`;
   const EQUIS = `<path d="M6 6l12 12M18 6 6 18"/>`;
@@ -164,85 +232,9 @@ VIGIA.traducciones("en", {
   const MIRA = `<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>`;
   const PIN = `<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>`;
   const AVION = `<path d="M20.5 4.5 3.5 11l5.5 2 2 5.5 3-4 4.5 3z"/>`;
-
-  const ESTILOS = `
-  #reportar .dialogo-cuerpo > div { display:flex; flex-direction:column; gap:14px; }
-  #reportar .dialogo-cuerpo p, #reportar .aviso-caja, #reportar h3 { margin:0; }
-  #reportar h2:focus, #reportar h3:focus { outline:none; }
-  #reportar .rep-intro { color:var(--suave); }
-  .rep-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  /* Simulación: el mismo amarillo rayado del cartel del mapa */
-  #reportar .rep-sim { padding:8px 12px 11px; border-radius:9px; color:var(--sobre-simulacion); font-size:12.5px; line-height:1.4;
-    background:repeating-linear-gradient(-45deg, var(--sobre-simulacion) 0 6px, transparent 6px 12px) bottom / 100% 3px no-repeat, var(--simulacion); }
-  #reportar .rep-sim b { display:block; font-size:13px; }
-  /* Teléfonos de emergencia, como en la barra de arriba */
-  #reportar .rep-tel { display:flex; gap:6px; margin-top:8px; }
-  #reportar .rep-tel a { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:4px 6px;
-    border-radius:9px; background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave);
-    font-size:11.5px; font-stretch:88%; line-height:1.25; text-decoration:none; transition:background .15s, color .15s; }
-  #reportar .rep-tel a b { font-family:var(--mono); font-stretch:80%; font-size:14px; font-weight:700; color:var(--emergencia-texto); }
-  #reportar .rep-tel a:hover { background:var(--emergencia-fuerte); color:#fff; }
-  #reportar .rep-tel a:hover b { color:#fff; }
-  /* Los tres pasos: el número se llena de celeste cuando el paso está listo */
-  #reportar .rep-paso { display:grid; grid-template-columns:26px minmax(0, 1fr); gap:8px 12px; padding-top:14px; border-top:1px solid var(--linea); }
-  #reportar .rep-paso > * { grid-column:2; }
-  #reportar .rep-num { grid-column:1; grid-row:1 / span 4; display:grid; place-items:center; width:26px; height:26px; border-radius:50%;
-    box-shadow:inset 0 0 0 1.5px var(--linea-2); color:var(--suave); font-family:var(--mono); font-stretch:80%; font-size:12px; font-weight:600;
-    transition:background .2s, color .2s; }
-  #reportar .rep-num svg { width:15px; height:15px; stroke-width:2.4; }
-  #reportar .rep-paso[data-listo="si"] .rep-num { background:var(--agua); box-shadow:none; color:var(--sobre-agua); }
-  #reportar .rep-paso h3 { font-size:14.5px; font-weight:700; line-height:26px; }
-  #reportar .rep-caja { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
-  #reportar .rep-caja > .aviso-caja, #reportar .rep-caja > .rep-botones, #reportar .rep-caja > .rep-vista { align-self:stretch; }
-  #reportar .rep-botones { display:flex; flex-wrap:wrap; gap:8px; }
-  #reportar .rep-botones .boton { flex:1 1 180px; padding:8px 12px; white-space:normal; line-height:1.25; }   /* en celular, uno por fila */
-  #reportar .boton[aria-disabled="true"] { opacity:.6; cursor:progress; }
-  #reportar .rep-hecho .dato { font-size:12.5px; }
-  #reportar .rep-vista { display:block; width:100%; max-height:190px; object-fit:cover; border-radius:10px; background:var(--tinta-2); box-shadow:var(--aro); }
-  /* El marco del botón de Google es de página clara: sin esto sale con un rectángulo blanco sobre la página oscura */
-  #reportar .rep-google { min-height:44px; color-scheme:light; }
-  #reportar .rep-google:empty { display:none; }
-  /* Mientras la IA revisa la foto: una línea celeste la recorre de arriba abajo */
-  #reportar .rep-espera { align-items:center; padding:10px 0 16px; text-align:center; }
-  #reportar .rep-espera strong { font-size:15.5px; }
-  #reportar .rep-espera p { color:var(--suave); }
-  #reportar .rep-revisando { position:relative; width:min(240px, 100%); overflow:hidden; border-radius:12px; box-shadow:var(--aro); }
-  #reportar .rep-revisando img { display:block; width:100%; max-height:200px; object-fit:cover; opacity:.75; }
-  #reportar .rep-revisando::after { content:""; position:absolute; inset:0 0 auto; height:36%; opacity:0;
-    background:linear-gradient(to bottom, transparent, var(--agua-fondo) 70%, var(--agua)); animation:rep-barrer 2.2s ease-in-out infinite; }
-  @keyframes rep-barrer { 0% { transform:translateY(-100%); opacity:1; } 85% { transform:translateY(280%); opacity:1; } 100% { transform:translateY(280%); opacity:0; } }
-  /* Resultado: el nivel va escrito y con su color de dato */
-  #reportar .rep-nivel { display:flex; flex-direction:column; gap:4px; }
-  #reportar .rep-nivel h3 { font-size:21px; font-weight:700; line-height:1.2; color:var(--c, var(--texto)); }
-  #reportar .rep-nivel p { margin-top:4px; font-size:14px; }
-  #reportar .rep-datos { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:9px 14px; margin:0; padding-top:14px; border-top:1px solid var(--linea); }
-  #reportar .rep-datos dt { padding-top:2px; white-space:nowrap; }
-  #reportar .rep-datos dd { margin:0; }
-  #reportar .rep-datos q { display:block; color:var(--suave); }
-  /* Al marcar el lugar en el mapa: barra flotante y marcador */
-  #rep-elegir { position:absolute; z-index:var(--z-chat); top:12px; left:calc(var(--izq) / var(--escala, 1) + 12px); right:60px; margin:0 auto;
-    width:fit-content; max-width:580px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 10px 10px 16px; border-radius:14px;
-    background:var(--tinta-1); box-shadow:var(--aro), var(--sombra); zoom:var(--escala, 1); animation:entrar .25s var(--salida); }
-  #rep-elegir:focus { outline:none; }
-  #rep-elegir .rep-donde { flex:1 1 auto; min-width:0; }
-  #rep-elegir .rep-donde b { display:block; font-size:14.5px; }
-  #rep-elegir .rep-donde span { font-size:12.5px; color:var(--suave); }
-  #rep-elegir .rep-acciones { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-  #rep-elegir button.enlace { min-height:40px; font-size:13px; }
-  .rep-eligiendo .maplibregl-canvas { cursor:crosshair !important; }
-  .rep-marcador { width:34px; height:44px; cursor:grab; filter:drop-shadow(0 5px 5px rgba(1,6,10,.55)); }
-  .rep-marcador:active { cursor:grabbing; }
-  .rep-marcador:focus-visible { outline:2px solid var(--agua); outline-offset:3px; border-radius:8px; }
-  .rep-marcador svg { display:block; width:100%; height:100%; }
-  @media (max-width:760px) {
-    #reportar .boton, #rep-elegir .boton { min-height:46px; }
-    #reportar .dialogo-cerrar { width:44px; height:44px; }
-    #reportar button.enlace, #rep-elegir button.enlace { min-height:44px; }
-    #reportar .dialogo-pie .boton { flex:1; }
-    #rep-elegir { top:8px; left:8px; right:44px; width:auto; max-width:none; padding:10px 10px 10px 14px; }   /* a la derecha queda el botón "i" de los créditos */
-    #rep-elegir .rep-acciones { width:100%; }
-    #rep-elegir .rep-acciones .boton { flex:1; }
-  }`;
+  const ATRAS = `<path d="M15 5l-7 7 7 7"/>`;
+  const ADELANTE = `<path d="m9 5 7 7-7 7"/>`;
+  const BIRRETE = `<path d="m3 9.5 9-4.5 9 4.5-9 4.5z"/><path d="M7 12v4c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-4M21 9.5v5"/>`;
 
   const $ = id => document.getElementById(id);
   const boton = $("reportar-boton");
@@ -252,7 +244,9 @@ VIGIA.traducciones("en", {
     tokenEnMemoria: null,                // la sesión, si el navegador no deja usar sessionStorage
     google: null, googleIniciado: false, // el script de Google: se pide una sola vez
     foto: null, vista: "",               // la foto ya reducida (Blob) y su dirección para mostrarla
-    punto: null,                         // { lat, lon, origen: "gps" | "mapa", precision }
+    punto: null,                         // { lat, lon, origen: "gps" | "mapa" | "ejemplo", precision }
+    paso: 1,                             // el paso que se ve: 1 la foto, 2 el lugar, 3 enviar
+    practica: false, alTerminar: null,   // modo práctica (no se envía nada) y a quién avisar cuando se completa
     ocupado: false,                      // se está enviando
     enviado: null, resultado: null,      // el punto que se envió y lo que respondió el servidor
     buscando: false,                     // se le está pidiendo la ubicación al navegador
@@ -304,22 +298,25 @@ VIGIA.traducciones("en", {
   function alIniciarSesion(respuesta) {
     if (!respuesta?.credential) return;
     guardarSesion(respuesta.credential);
+    if (e.practica || !dialogo?.open) return;
     pintarSesion();
     quitarError();
     decir(t("Sesión iniciada."));
-    $("rep-foto").querySelector("button")?.focus();
+    $("rep-enviar")?.focus();                              // ya se puede enviar
   }
   function pintarSesion(mensaje = "") {
     const caja = $("rep-sesion"), s = sesion();
-    marcar("sesion", !!s);
+    if (e.paso === 3) pintarPie();                         // "Enviar reporte" solo aparece con la sesión iniciada
     if (s) {
-      caja.innerHTML = `<p class="rep-hecho">${s.nombre ? t("Sesión iniciada como <b>{nombre}</b>", { nombre: esc(s.nombre) })
-                                                         : t("Sesión iniciada con Google")}</p>
+      caja.innerHTML = `<p class="rep-hecho">${icono(VISTO)}<span>${s.nombre ? t("Sesión iniciada como <b>{nombre}</b>", { nombre: esc(s.nombre) })
+                                                                             : t("Sesión iniciada con Google")}</span></p>
         <button type="button" class="enlace" data-accion="salir">${t("Cerrar sesión")}</button>`;
       return;
     }
     caja.innerHTML = `${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}
-      <div class="rep-google" id="rep-google"></div><p class="nota" id="rep-google-estado">${t("Cargando el botón de Google…")}</p>`;
+      <p class="rep-pedir"><b>${t("Para enviar, inicia sesión con Google.")}</b></p>
+      <div class="rep-google" id="rep-google"></div><p class="nota" id="rep-google-estado">${t("Cargando el botón de Google…")}</p>
+      <p class="nota">${t("Solo sirve para limitar cuántos reportes envía cada persona. VIGÍA no guarda tu nombre ni tu correo.")}</p>`;
     cargarGoogle().then(() => {
       const sitio = $("rep-google");
       if (!sitio || sesion()) return;                     // mientras cargaba se cerró o ya se inició sesión
@@ -356,10 +353,10 @@ VIGIA.traducciones("en", {
       return foto;
     } finally { URL.revokeObjectURL(direccion); }
   }
-  function ponerFoto(foto) {
-    if (e.vista) URL.revokeObjectURL(e.vista);
+  function ponerFoto(foto, vista = "") {      // en la práctica: ponerFoto("ejemplo", la dirección del dibujo)
+    if (e.vista.startsWith("blob:")) URL.revokeObjectURL(e.vista);
     e.foto = foto;
-    e.vista = foto ? URL.createObjectURL(foto) : "";
+    e.vista = !foto ? "" : vista || URL.createObjectURL(foto);
   }
   async function alElegirFoto(archivo) {
     if (!archivo) return;
@@ -374,7 +371,7 @@ VIGIA.traducciones("en", {
       decir("");
     }
     pintarFoto(mensaje);
-    $("rep-foto").querySelector("button")?.focus();
+    ($("rep-seguir") || $("rep-foto").querySelector("button"))?.focus();   // con la foto lista, lo que sigue es "Siguiente"
   }
   function pedirFoto(conCamara) {
     const archivo = $("rep-archivo");
@@ -382,32 +379,44 @@ VIGIA.traducciones("en", {
     archivo.click();
   }
   function pintarFoto(mensaje = "") {
-    marcar("foto", !!e.foto);
+    const hay = !!e.foto, uno = hay ? " secundario" : "";  // con la foto lista, la acción principal pasa a ser "Siguiente"
+    let botones;
+    if (e.practica) botones = hay ? "" : `<button type="button" class="boton" data-accion="foto-ejemplo">${icono(IMAGEN)}${t("Usar la imagen de ejemplo")}</button>`;
     // En celular: la cámara de frente o la galería (quien ya se alejó del cauce manda la foto que tomó hace un momento)
-    const botones = matchMedia("(pointer: coarse)").matches
-      ? `<button type="button" class="boton secundario" data-accion="camara">${icono(CAMARA)}${e.foto ? t("Tomar otra") : t("Tomar foto")}</button>
-         <button type="button" class="boton secundario" data-accion="galeria">${icono(IMAGEN)}${t("Elegir de la galería")}</button>`
-      : `<button type="button" class="boton secundario" data-accion="galeria">${icono(IMAGEN)}${e.foto ? t("Elegir otra foto") : t("Elegir una foto")}</button>`;
-    $("rep-foto").innerHTML = `${e.foto ? `<img class="rep-vista" src="${e.vista}" alt="${t("Vista previa de tu foto")}">` : ""}
-      <div class="rep-botones">${botones}</div>
+    else if (matchMedia("(pointer: coarse)").matches)
+      botones = `<button type="button" class="boton${uno}" data-accion="camara">${icono(CAMARA)}${hay ? t("Tomar otra") : t("Tomar foto")}</button>
+         <button type="button" class="boton secundario" data-accion="galeria">${icono(IMAGEN)}${t("Elegir de la galería")}</button>`;
+    else botones = `<button type="button" class="boton${uno}" data-accion="galeria">${icono(IMAGEN)}${hay ? t("Elegir otra foto") : t("Elegir una foto")}</button>`;
+    const vista = !hay ? "" : e.practica
+      ? `<figure class="rep-figura"><img class="rep-vista" src="${e.vista}" alt="${t("Imagen de ejemplo: dibujo de un huaico que baja por una quebrada")}">
+           <figcaption>${t("Imagen de ejemplo")}</figcaption></figure>`
+      : `<img class="rep-vista" src="${e.vista}" alt="${t("Vista previa de tu foto")}">`;
+    $("rep-foto").innerHTML = `${vista}
+      ${botones ? `<div class="rep-botones">${botones}</div>` : ""}
       ${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}`;
+    if (e.paso === 1) pintarPie();
   }
 
   // ----- El lugar -----
   function pintarLugar(mensaje = "") {
-    const p = e.punto, buscando = e.buscando;
-    marcar("lugar", !!p);
-    let donde = "";
-    if (p) {
-      const origen = p.origen === "gps" ? t("tu ubicación (precisión ± {m} m)", { m: Math.round(p.precision) }) : t("marcado en el mapa");
-      donde = `<p class="rep-hecho"><span class="dato">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span> · ${origen}</p>`;
-      if (p.origen === "gps" && p.precision > PRECISION_POBRE_M)
-        donde += `<p class="aviso-caja">${t("La ubicación es poco precisa. Mejor ajústala en el mapa.")}</p>`;
+    const p = e.punto, buscando = e.buscando, uno = p ? " secundario" : "";   // con el lugar marcado, lo principal es "Siguiente"
+    let donde = "", botones;
+    if (e.practica) {
+      donde = p ? `<p class="rep-hecho">${icono(VISTO)}<span>${t("Lugar de ejemplo: parte alta de la quebrada Pedregal.")}</span></p>` : "";
+      botones = p ? "" : `<button type="button" class="boton" data-accion="lugar-ejemplo">${icono(PIN)}${t("Usar el lugar de ejemplo")}</button>`;
+    } else {
+      if (p) {
+        const origen = p.origen === "gps" ? t("tu ubicación (precisión ± {m} m)", { m: Math.round(p.precision) }) : t("marcado en el mapa");
+        donde = `<p class="rep-hecho">${icono(VISTO)}<span>${t("Lugar marcado.")}</span><span class="dato">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · ${origen}</span></p>`;
+        if (p.origen === "gps" && p.precision > PRECISION_POBRE_M)
+          donde += `<p class="aviso-caja">${t("La ubicación es poco precisa. Mejor ajústala en el mapa.")}</p>`;
+      }
+      botones = `<button type="button" class="boton${uno}" data-accion="gps"${buscando ? ` aria-disabled="true"` : ""}>${icono(MIRA)}${buscando ? t("Buscando tu ubicación…") : t("Usar mi ubicación")}</button>
+        <button type="button" class="boton secundario" data-accion="mapa">${icono(PIN)}${p ? t("Ajustar en el mapa") : t("Marcar en el mapa")}</button>`;
     }
-    $("rep-lugar").innerHTML = `${donde}<div class="rep-botones">
-        <button type="button" class="boton secundario" data-accion="gps"${buscando ? ` aria-disabled="true"` : ""}>${icono(MIRA)}${buscando ? t("Buscando tu ubicación…") : t("Usar mi ubicación")}</button>
-        <button type="button" class="boton secundario" data-accion="mapa">${icono(PIN)}${p ? t("Ajustar en el mapa") : t("Marcar en el mapa")}</button>
-      </div>${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}`;
+    $("rep-lugar").innerHTML = `${donde}${botones ? `<div class="rep-botones">${botones}</div>` : ""}
+      ${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}`;
+    if (e.paso === 2) pintarPie();
   }
   function usarUbicacion() {
     if (e.buscando) return;
@@ -428,7 +437,7 @@ VIGIA.traducciones("en", {
       pintarLugar();
       quitarError();
       decir(t("Lugar marcado."));
-      if (aqui) $("rep-lugar").querySelector("button").focus();
+      if (aqui) ($("rep-seguir") || $("rep-lugar").querySelector("button")).focus();
     }, error => {
       const aqui = sigueAqui();
       e.buscando = false;
@@ -483,7 +492,7 @@ VIGIA.traducciones("en", {
     dialogo.showModal();
     pintarLugar();
     if (confirmado) { quitarError(); decir(t("Lugar marcado.")); }
-    $("rep-lugar").querySelector("[data-accion=mapa]")?.focus();
+    ((confirmado && $("rep-seguir")) || $("rep-lugar").querySelector("[data-accion=mapa]"))?.focus();
   }
   function ponerMarcador(lugar) {
     if (!e.marcador) {
@@ -535,27 +544,112 @@ VIGIA.traducciones("en", {
     $("rep-elegir-centro").hidden = !!p;
   }
 
+  // ----- Los tres pasos: foto, lugar y enviar -----
+  // Se ve un paso a la vez. "Siguiente" aparece cuando el paso está hecho: así en cada pantalla hay una sola acción.
+  const sinEtiquetas = html => String(html).replace(/<[^>]+>/g, "");
+  const conPunto = texto => /[.:!?…]$/.test(texto) ? texto : texto + ".";
+  // Los textos de cada paso: [título, ayuda, nota]. En la práctica dicen qué se haría en un reporte de verdad
+  const textosDeLosPasos = () => e.practica ? {
+    foto: [t("Toma una foto"), t("En un reporte de verdad tomas tú la foto, en el lugar. Aquí usas una imagen de ejemplo."), ""],
+    lugar: [t("Marca el lugar"), t("En un reporte de verdad usas tu ubicación o tocas el mapa. Aquí usas un lugar de ejemplo."), ""],
+    enviar: [t("Envía tu reporte"), t("En un reporte de verdad, aquí inicias sesión con Google y envías. Ahora no se envía nada."), ""],
+  } : {
+    foto: [t("Toma una foto"), t("Muestra el huaico o la inundación. Tiene que ser tuya y de este momento."),
+           t("No sirve una noticia ni una foto reenviada. La foto no se guarda: la IA la revisa y se descarta.")],
+    lugar: [t("Marca el lugar"), t("Di dónde está ocurriendo: usa tu ubicación o toca el mapa."),
+            t("En el mapa público el punto se muestra aproximado (unos 100 m).")],
+    enviar: [t("Envía tu reporte"), t("La IA revisa la foto. Si ve un huaico o una inundación, VIGÍA avisa a los vecinos suscritos aguas abajo."),
+             t("Tu reporte queda en el mapa como «no verificado». VIGÍA nunca ordena evacuar ni reemplaza las alertas oficiales.")],
+  };
+  function pintarTextos() {
+    const textos = textosDeLosPasos();
+    PASOS.forEach((id, i) => {
+      const seccion = $("rep-paso-" + id), [titulo, ayuda, nota] = textos[id];
+      seccion.querySelector("h3").innerHTML = `<span class="rep-sr">${t("Paso {n} de 3", { n: i + 1 })}: </span>${titulo}`;
+      seccion.querySelector(".rep-ayuda").textContent = ayuda;
+      const pie = seccion.querySelector(".rep-paso-nota");
+      pie.textContent = nota;
+      pie.hidden = !nota;
+    });
+  }
+  // Lo que lee "Escuchar": lo que está escrito en el paso que se ve (o en la pantalla final)
+  function paraOir() {
+    const partes = [], final = !$("rep-resultado").hidden;
+    if (e.practica) partes.push(t("Práctica · no se envía nada").replace(" ·", ":"));
+    if (final) $("rep-resultado").querySelectorAll("h3, .rep-nivel p, .rep-traza li > div").forEach(x => partes.push(x.textContent));
+    else {                                                 // el título de cada paso ya dice "Paso 2 de 3"
+      if (e.paso === 1) partes.push(sinEtiquetas(t("<b>Si estás en peligro, no te quedes a tomar fotos.</b> Aléjate del cauce hacia una zona alta y llama:")) + " 115, 116, 105");
+      $("rep-paso-" + PASOS[e.paso - 1]).querySelectorAll("h3, .rep-ayuda, .nota").forEach(x => { if (!x.hidden) partes.push(x.textContent); });
+    }
+    return partes.map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean).map(conPunto).join(" ");
+  }
+  const oir = guardar => VIGIA.hayVoz && typeof botonOir === "function" ? botonOir(paraOir, { guardar }) : null;
+  function pintarAvance() {
+    const n = e.paso, caja = $("rep-avance");
+    caja.innerHTML = `<div class="rep-avance-fila"><span class="rotulo">${t("Paso {n} de 3", { n })}</span></div>
+      <ol class="rep-etapas" aria-hidden="true">${[t("Foto"), t("Lugar"), t("Enviar")].map((nombre, i) =>
+        `<li data-estado="${i + 1 < n ? "hecho" : i + 1 === n ? "actual" : "falta"}"><span>${i + 1 < n ? icono(VISTO) : ""}${nombre}</span></li>`).join("")}</ol>`;
+    // Los textos de los pasos son fijos: su audio se guarda. (El resultado de un reporte de verdad cambia cada vez: ese no.)
+    const boton = oir(true);
+    if (boton) caja.firstElementChild.appendChild(boton);
+  }
+  // El pie: volver y, cuando el paso está hecho, seguir. En el último paso, enviar
+  function pintarPie() {
+    const n = e.paso, hecho = n === 1 ? !!e.foto : n === 2 ? !!e.punto : e.practica || !!sesion();
+    $("rep-pie").innerHTML = (n === 1
+        ? `<button type="button" class="boton secundario" data-accion="cerrar">${t("Cancelar")}</button>`
+        : `<button type="button" class="boton secundario" data-accion="atras">${icono(ATRAS)}${t("Atrás")}</button>`)
+      + (!hecho ? "" : n < 3
+        ? `<button type="button" class="boton" id="rep-seguir" data-accion="seguir">${t("Siguiente")}${icono(ADELANTE)}</button>`
+        : `<button type="button" class="boton" id="rep-enviar" data-accion="enviar">${icono(AVION)}${e.practica ? t("Enviar práctica") : t("Enviar reporte")}</button>`);
+  }
+  // Paso 3: lo que se va a enviar (la foto y el lugar, en pequeño) y la sesión de Google
+  function pintarEnvio(mensaje = "") {
+    const p = e.punto;
+    $("rep-resumen").innerHTML = `<img src="${e.vista}" alt="">
+      <ul><li>${icono(VISTO)}<span>${e.practica ? t("Imagen de ejemplo") : t("Foto lista.")}</span></li>
+          <li>${icono(VISTO)}<span>${e.practica ? t("Lugar de ejemplo") : t("Lugar marcado.")}</span>${p && !e.practica ? `<span class="dato">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>` : ""}</li></ul>`;
+    if (e.practica) { $("rep-sesion").innerHTML = ""; pintarPie(); }
+    else pintarSesion(mensaje);
+  }
+  function pintarPaso({ foco = true } = {}) {
+    const id = PASOS[e.paso - 1];
+    VIGIA.callar();
+    PASOS.forEach(paso => { $("rep-paso-" + paso).hidden = paso !== id; });
+    $("rep-peligro").hidden = e.paso !== 1;                // antes de tomar la foto, el aviso completo
+    $("rep-llamar").hidden = e.paso === 1;                 // en los otros pasos, los teléfonos al final
+    if (e.paso === 3) pintarEnvio();
+    pintarAvance();
+    pintarPie();
+    $("rep-cuerpo").scrollTop = 0;
+    if (foco) $("rep-paso-" + id).querySelector("h3").focus();
+  }
+  function irAlPaso(n) {
+    e.paso = Math.min(3, Math.max(1, n));
+    quitarError();
+    decir("");
+    pintarPaso();
+  }
+
   // ----- Enviar -----
-  function mostrarError(mensaje) {
+  function mostrarError(mensaje) {                         // los teléfonos ya están a la vista en todos los pasos
     const caja = $("rep-error");
-    caja.innerHTML = `${esc(mensaje)}<br>${t("Si hay peligro, llama:")}${telefonos()}`;
+    caja.textContent = mensaje;
     caja.hidden = false;
-    $("rep-cuerpo").scrollTop = $("rep-cuerpo").scrollHeight;   // es lo último del formulario: que se vea entero
+    caja.scrollIntoView({ block: "nearest" });
   }
   function quitarError() { $("rep-error").hidden = true; }
   async function enviar() {
+    if (e.practica) return enviarPractica();
     const s = sesion();
-    const falta = !s ? ["sesion", t("Falta iniciar sesión con Google.")] : !e.foto ? ["foto", t("Falta la foto.")]
-                : !e.punto ? ["lugar", t("Falta marcar el lugar.")] : null;
-    if (falta) {                                           // se dice en el paso que falta y se lleva ahí
-      quitarError();
-      ({ sesion: pintarSesion, foto: pintarFoto, lugar: pintarLugar })[falta[0]](falta[1]);
-      const paso = $("rep-paso-" + falta[0]);
-      paso.scrollIntoView({ block: "nearest" });
-      (paso.querySelector("button") || paso.querySelector("h3")).focus();
-      return;
+    const falta = !e.foto ? [1, () => pintarFoto(t("Falta la foto."))] : !e.punto ? [2, () => pintarLugar(t("Falta marcar el lugar."))]
+                : !s ? [3, () => pintarSesion(t("Falta iniciar sesión con Google."))] : null;
+    if (falta) {                                           // se lleva al paso que falta y se dice ahí
+      irAlPaso(falta[0]);
+      return falta[1]();
     }
     quitarError();
+    VIGIA.callar();
     e.ocupado = true;
     e.enviado = e.punto;
     ver("espera");
@@ -579,25 +673,55 @@ VIGIA.traducciones("en", {
       return;
     }
     ver("form");
-    if (respuesta?.status === 401) {
+    const estado = respuesta?.status;
+    if (estado === 401) {
       cerrarSesion(false);
-      pintarSesion();
-      mostrarError(t("Tu sesión de Google venció. Inicia sesión otra vez y vuelve a enviar."));
-    } else mostrarError(
+      irAlPaso(3);
+      return pintarSesion(t("Tu sesión de Google venció. Inicia sesión otra vez y vuelve a enviar."));
+    }
+    // Lo que se puede arreglar se arregla en su paso: la foto en el 1 y el lugar en el 2
+    irAlPaso(estado === 413 || estado === 415 ? 1 : estado === 400 || estado === 422 ? 2 : 3);
+    mostrarError(
       !respuesta ? t("No hay conexión con VIGÍA: tu reporte no se envió. Revisa tu internet y vuelve a intentar.")
-      : respuesta.status === 413 ? t("La foto pesa demasiado. Toma otra o elige una más liviana.")
-      : respuesta.status === 415 ? t("Ese archivo no es una foto que se pueda leer. Usa una en JPG, PNG o WebP.")
-      : respuesta.status === 429 ? t("Ya enviaste varios reportes hace poco. Espera un rato para enviar otro.")
-      : respuesta.status === 503 ? t("El reporte desde la web no está disponible en este momento. Inténtalo otra vez en un minuto.")
-      : respuesta.status === 400 || respuesta.status === 422 ? t("El lugar o la fecha no son válidos. Vuelve a marcar el lugar.")
+      : estado === 413 ? t("La foto pesa demasiado. Toma otra o elige una más liviana.")
+      : estado === 415 ? t("Ese archivo no es una foto que se pueda leer. Usa una en JPG, PNG o WebP.")
+      : estado === 429 ? t("Ya enviaste varios reportes hace poco. Espera un rato para enviar otro.")
+      : estado === 503 ? t("El reporte desde la web no está disponible en este momento. Inténtalo otra vez en un minuto.")
+      : estado === 400 || estado === 422 ? t("El lugar o la fecha no son válidos. Vuelve a marcar el lugar.")
       : t("No se pudo enviar el reporte. Inténtalo otra vez."));
-    $("rep-enviar")?.focus();
+  }
+  // La práctica: se ve lo mismo que en un envío de verdad, pero de aquí no sale nada (ni al servidor ni a la IA)
+  function enviarPractica() {
+    VIGIA.callar();
+    e.ocupado = true;
+    ver("espera");
+    decir(t("La IA revisaría la foto aquí"));
+    setTimeout(() => {
+      e.ocupado = false;
+      decir("");
+      if (!e.practica) return;
+      e.resultado = { practica: true };
+      pintarFinDePractica();
+      ver("resultado");
+      $("rep-resultado-titulo").focus();
+      const avisar = e.alTerminar;                         // una sola vez, aunque después se repita la práctica
+      e.alTerminar = null;
+      if (typeof avisar === "function") { try { avisar(); } catch (error) { console.error(error); } }
+    }, SEGUNDOS_DE_PRACTICA * 1000);
   }
 
-  // ----- Resultado -----
+  // ----- La pantalla final: qué pasó con el reporte -----
   const mayuscula = texto => texto ? texto[0].toUpperCase() + texto.slice(1) : "";
+  // Una fila de "qué pasó": [se hizo o no, la frase, el detalle]. En la práctica, la marca es el número del paso
+  const filaDeTraza = ([hecho, frase, detalle], i) => `<li data-hecho="${hecho ? "si" : "no"}">
+    <i aria-hidden="true">${hecho === "numero" ? i + 1 : hecho ? icono(VISTO) : "–"}</i><div>${frase} ${detalle ? `<small>${detalle}</small>` : ""}</div></li>`;
+  function ponerOir(guardar) {
+    const boton = oir(guardar);
+    if (boton) $("rep-resultado").querySelector(".rep-que-paso").appendChild(boton);
+  }
   function pintarResultado(d) {
     const paleta = VIGIA.paleta(), foto = d.foto, sectores = esc((d.sectores || []).join(", "));
+    const eran = Number(d.destinatarios) || 0, llegaron = Number(d.avisados) || 0;
     let titulo, color = "", que;
     if (d.estado === "error") {
       titulo = t("No se pudo revisar la foto");
@@ -613,7 +737,6 @@ VIGIA.traducciones("en", {
     } else {
       titulo = { "aviso de vecino": t("Aviso de vecino"), "alerta comunitaria": t("Alerta comunitaria") }[d.nivel] || t("Sin aviso a vecinos");
       color = { "aviso de vecino": paleta.avisoVecino, "alerta comunitaria": paleta.alertaComunitaria }[d.nivel] || "";
-      const eran = Number(d.destinatarios) || 0, llegaron = Number(d.avisados) || 0;
       if (d.hubo_aviso && !eran) que = t("Todavía no hay suscriptores aguas abajo de ese punto, así que no se avisó a nadie.");
       else if (d.hubo_aviso && llegaron < eran)
         que = t("El aviso era para {m} suscriptores aguas abajo ({sectores}), pero por Telegram solo se pudo entregar a {n}.",
@@ -624,15 +747,23 @@ VIGIA.traducciones("en", {
       else que = foto?.tipo === "nada" ? t("En la foto no se ve un huaico ni una inundación, así que no se avisó a nadie.")
                                        : t("No se avisó a otros vecinos.");
     }
+    // Qué pasó, paso a paso: la foto, el cauce, el aviso y qué se guardó
+    const aceptado = d.estado === "aceptado";
     const TIPO = { huaico: t("Huaico"), "inundación": t("Inundación"), nada: t("Ni huaico ni inundación") };
     const GRAVEDAD = { baja: t("gravedad baja"), media: t("gravedad media"), alta: t("gravedad alta") };
-    const filas = [];
-    if (foto) filas.push([t("Lo que vio la IA"), esc([TIPO[foto.tipo] || foto.tipo, GRAVEDAD[foto.gravedad]].filter(Boolean).join(", "))
-                          + (foto.descripcion ? `<q lang="es">${esc(foto.descripcion)}</q>` : "")]);
-    if (d.quebrada) filas.push([t("Dónde"), esc(d.quebrada)]);
-    const porQue = d.estado === "aceptado" && d.motivo && foto?.tipo !== "nada" ? VIGIA.deServidor(d.motivo) : "";
-    if (porQue) filas.push([t("Por qué"), esc(mayuscula(porQue))]);
-    const enElMapa = d.estado === "aceptado" && foto && foto.tipo !== "nada";
+    const traza = [];
+    if (d.estado === "error") traza.push([false, t("La IA no pudo revisar la foto.")]);
+    else if (d.motivo === "fuera del distrito") traza.push([false, t("La foto no se revisó: el punto está fuera del distrito.")]);
+    else if (foto) traza.push([true, t("La IA revisó la foto."), esc([TIPO[foto.tipo] || foto.tipo, GRAVEDAD[foto.gravedad]].filter(Boolean).join(", "))
+                                                                + (foto.descripcion ? `<q lang="es">${esc(foto.descripcion)}</q>` : "")]);
+    const hayAlgo = aceptado && foto && foto.tipo !== "nada";      // la IA vio un huaico o una inundación
+    if (hayAlgo) traza.push(d.quebrada ? [true, t("Se ubicó el cauce más cercano."), esc(d.quebrada)]
+                                       : [false, t("No hay un cauce confirmado cerca de ese punto.")]);
+    const porQue = hayAlgo && d.motivo ? esc(mayuscula(VIGIA.deServidor(d.motivo))) : "";
+    traza.push(aceptado && d.hubo_aviso && llegaron > 0 ? [true, t("Se avisó a los vecinos aguas abajo."), porQue]
+             : aceptado && color && !d.hubo_aviso ? [false, t("No se repitió el aviso a los vecinos."), porQue]
+             : [false, t("No se avisó a nadie."), d.quebrada ? porQue : ""]);
+    traza.push([true, t("La foto no se guardó.")]);
     $("rep-resultado").innerHTML = `
       ${d.repeticion ? cartelDeSimulacion(d.fecha_simulada) : ""}
       <div class="rep-nivel"${color ? ` style="--c:${color}"` : ""}>
@@ -640,13 +771,36 @@ VIGIA.traducciones("en", {
         <h3 id="rep-resultado-titulo" tabindex="-1">${titulo}</h3>
         <p>${que}</p>
       </div>
-      ${filas.length ? `<dl class="rep-datos">${filas.map(([nombre, valor]) => `<dt class="rotulo">${nombre}</dt><dd>${valor}</dd>`).join("")}</dl>` : ""}
-      ${enElMapa ? `<p class="nota">${t("Tu reporte quedó en el mapa como «no verificado»: ninguna autoridad lo ha confirmado.")}</p>` : ""}
+      <div class="rep-que-paso"><span class="rotulo">${t("Qué pasó con tu reporte")}</span>
+        <ol class="rep-traza">${traza.map(filaDeTraza).join("")}</ol></div>
+      ${hayAlgo ? `<p class="nota">${t("Tu reporte quedó en el mapa como «no verificado»: ninguna autoridad lo ha confirmado.")}</p>` : ""}
       <div class="aviso-caja">${t("Si estás cerca del cauce, aléjate hacia una zona alta.")}${telefonos()}</div>
       <p class="nota">${esc(VIGIA.deServidor(d.aviso_legal || ""))}</p>`;
+    ponerOir(false);
     $("rep-pie").innerHTML = `<button type="button" class="boton secundario" data-accion="otro">${t("Enviar otro")}</button>
-      ${enElMapa ? `<button type="button" class="boton" data-accion="ver-mapa">${t("Ver en el mapa")}</button>`
-                 : `<button type="button" class="boton" data-accion="cerrar">${t("Cerrar")}</button>`}`;
+      ${hayAlgo ? `<button type="button" class="boton" data-accion="ver-mapa">${t("Ver en el mapa")}</button>`
+                : `<button type="button" class="boton" data-accion="cerrar">${t("Cerrar")}</button>`}`;
+  }
+  // El final de la práctica: no pasó nada; se cuenta qué pasa con un reporte de verdad
+  function pintarFinDePractica() {
+    const pasos = [t("La IA revisa la foto. Tarda unos 10 segundos."),
+      t("Si ve un huaico o una inundación junto a un cauce, VIGÍA avisa a los vecinos suscritos."),
+      t("El aviso solo va aguas abajo de la misma quebrada."),
+      t("Una foto reenviada o una captura de pantalla no avisa a nadie."),
+      t("Si la IA no responde, tampoco se avisa a nadie."),
+      t("La foto no se guarda. El reporte queda en el mapa como «no verificado».")];
+    $("rep-resultado").innerHTML = `
+      <div class="rep-nivel">
+        <span class="rotulo">${t("Resultado")}</span>
+        <h3 id="rep-resultado-titulo" tabindex="-1">${t("Práctica terminada")}</h3>
+        <p>${t("No se envió nada. La imagen y el lugar eran de ejemplo.")}</p>
+      </div>
+      <div class="rep-que-paso"><span class="rotulo">${t("Qué pasa con un reporte de verdad")}</span>
+        <ol class="rep-traza">${pasos.map((frase, i) => filaDeTraza(["numero", frase], i)).join("")}</ol></div>
+      <div class="aviso-caja">${t("<b>Si estás en peligro, no te quedes a tomar fotos.</b> Aléjate del cauce hacia una zona alta y llama:")}${telefonos()}</div>`;
+    ponerOir(true);
+    $("rep-pie").innerHTML = `<button type="button" class="boton secundario" data-accion="repetir">${t("Repetir la práctica")}</button>
+      <button type="button" class="boton" data-accion="cerrar">${t("Listo")}</button>`;
   }
   async function verEnMapa() {
     const d = e.resultado, p = e.enviado;
@@ -662,46 +816,46 @@ VIGIA.traducciones("en", {
   // ----- El diálogo -----
   const cartelDeSimulacion = fecha => `<p class="rep-sim"><b>${t("SIMULACIÓN · {fecha}: ejercicio", { fecha: esc(VIGIA.fechaCorta(String(fecha))) })}</b>
     ${t("No está pasando ahora. El aviso solo llega a quienes siguen esta misma simulación.")}</p>`;
-  function marcar(paso, listo) {
-    const seccion = $("rep-paso-" + paso);
-    seccion.dataset.listo = listo ? "si" : "no";
-    seccion.querySelector(".rep-num").innerHTML = listo ? icono(VISTO) : seccion.dataset.numero;
-    seccion.querySelector(".rep-sr").textContent = listo ? t("(listo)") : t("(falta)");
-  }
   function ver(vista) {                  // "cargando" | "problema" | "form" | "espera" | "resultado"
     for (const v of ["cargando", "problema", "form", "espera", "resultado"]) $("rep-" + v).hidden = v !== vista;
     $("rep-cerrar").hidden = vista === "espera";
+    $("rep-practica").hidden = !e.practica;
     const pie = $("rep-pie");
     pie.hidden = vista === "espera";
-    if (vista === "form") pie.innerHTML = `<button type="button" class="boton secundario" data-accion="cerrar">${t("Cancelar")}</button>
-      <button type="button" class="boton" id="rep-enviar" data-accion="enviar">${t("Enviar reporte")}</button>`;
+    if (vista === "form") pintarPie();
     else if (vista === "cargando" || vista === "problema")
       pie.innerHTML = `<button type="button" class="boton secundario" data-accion="cerrar">${t("Cerrar")}</button>`;
     if (vista === "espera") $("rep-espera").innerHTML = `
       <div class="rep-revisando"><img src="${e.vista}" alt=""></div>
-      <strong>${t("La IA está revisando la foto…")}</strong>
-      <p>${t("Puede tardar unos 10 segundos. No cierres esta ventana.")}</p>`;
+      <strong>${e.practica ? t("La IA revisaría la foto aquí") : t("La IA está revisando la foto…")}</strong>
+      <p>${e.practica ? t("En un reporte de verdad tarda unos 10 segundos. Ahora no se envía nada.")
+                      : t("Puede tardar unos 10 segundos. No cierres esta ventana.")}</p>`;
     $("rep-cuerpo").scrollTop = 0;
   }
   function limpiar() {                   // deja el formulario como nuevo (la sesión se conserva)
     ponerFoto(null);
     e.punto = e.enviado = e.resultado = null;
+    e.paso = 1;
   }
   function pintarFormulario() {
-    const dia = fechaDeSimulacion(), sim = $("rep-sim");
+    const dia = e.practica ? "" : fechaDeSimulacion(), sim = $("rep-sim");
     sim.hidden = !dia;
     sim.innerHTML = dia ? cartelDeSimulacion(dia) : "";
-    pintarSesion();
+    pintarTextos();
     pintarFoto();
     pintarLugar();
     quitarError();
     decir("");
     ver("form");
+    pintarPaso({ foco: false });
+    if (!e.practica) cargarGoogle().catch(() => null);     // así el botón de Google ya está cuando se llega al paso 3
   }
   async function preparar() {            // pregunta al servidor si se puede reportar desde la web y pinta lo que toque
+    if (e.practica) return pintarFormulario();             // la práctica no le pide nada al servidor
     if (e.config === undefined || e.config === null) {
       ver("cargando");
       e.config = await fetch("/api/config").then(r => r.ok ? r.json() : null).catch(() => null);
+      if (e.practica) return;                              // mientras cargaba se abrió la práctica
     }
     if (e.config?.google_client_id) return pintarFormulario();
     const enlace = e.config?.telegram_enlace;
@@ -715,36 +869,39 @@ VIGIA.traducciones("en", {
          <div class="aviso-caja">${t("<b>Si estás en peligro, no te quedes a tomar fotos.</b> Aléjate del cauce hacia una zona alta y llama:")}${telefonos()}</div>`;
     ver("problema");
   }
+  const enfocarSeguir = () => ($("rep-seguir") || $("rep-paso-" + PASOS[e.paso - 1]).querySelector("h3")).focus();
   const ACCIONES = {
     cerrar: () => dialogo.close(),
     config: () => { e.config = undefined; preparar(); },
+    seguir: () => irAlPaso(e.paso + 1),
+    atras: () => irAlPaso(e.paso - 1),
     // en estos dos el botón que se tocó desaparece: el foco pasa al título del paso
-    google: () => { pintarSesion(); $("rep-paso-sesion").querySelector("h3").focus(); },
-    salir: () => { cerrarSesion(); pintarSesion(); decir(t("Sesión cerrada.")); $("rep-paso-sesion").querySelector("h3").focus(); },
+    google: () => { pintarSesion(); $("rep-paso-enviar").querySelector("h3").focus(); },
+    salir: () => { cerrarSesion(); pintarSesion(); decir(t("Sesión cerrada.")); $("rep-paso-enviar").querySelector("h3").focus(); },
     camara: () => pedirFoto(true),
     galeria: () => pedirFoto(false),
     gps: usarUbicacion,
     mapa: elegirEnMapa,
+    // la práctica: la imagen y el lugar son de ejemplo; no se pide la cámara ni la ubicación
+    "foto-ejemplo": () => { ponerFoto("ejemplo", EJEMPLO.imagen); pintarFoto(); decir(t("Imagen de ejemplo lista.")); enfocarSeguir(); },
+    "lugar-ejemplo": () => { e.punto = { lat: EJEMPLO.lat, lon: EJEMPLO.lon, origen: "ejemplo" }; pintarLugar(); decir(t("Lugar de ejemplo marcado.")); enfocarSeguir(); },
     enviar,
     otro: () => { limpiar(); pintarFormulario(); $("rep-titulo").focus(); },
+    repetir: () => { limpiar(); pintarFormulario(); $("rep-titulo").focus(); },
     "ver-mapa": verEnMapa,
   };
   function crear() {
     if (dialogo) return;
-    const estilo = document.createElement("style");
-    estilo.textContent = ESTILOS;
-    document.head.appendChild(estilo);
-
     dialogo = document.createElement("dialog");
     dialogo.id = "reportar";
     dialogo.className = "dialogo";
     dialogo.setAttribute("aria-labelledby", "rep-titulo");
-    const paso = (numero, id, titulo, nota) => `
-      <section class="rep-paso" id="rep-paso-${id}" data-numero="${numero}" data-listo="no">
-        <span class="rep-num" aria-hidden="true">${numero}</span>
-        <h3 tabindex="-1">${titulo} <span class="rep-sr"></span></h3>
-        <div class="rep-caja" id="rep-${id}"></div>
-        <p class="nota">${nota}</p>
+    // Los textos de cada paso los pone pintarTextos(): cambian entre el reporte de verdad y la práctica
+    const paso = (id, caja) => `
+      <section class="rep-paso" id="rep-paso-${id}" hidden>
+        <h3 tabindex="-1"></h3>
+        ${caja}
+        <p class="nota rep-paso-nota"></p>
       </section>`;
     dialogo.innerHTML = `
       <div class="dialogo-cabeza">
@@ -752,17 +909,18 @@ VIGIA.traducciones("en", {
         <button type="button" class="dialogo-cerrar" id="rep-cerrar" data-accion="cerrar" aria-label="${t("Cerrar")}">${icono(EQUIS)}</button>
       </div>
       <div class="dialogo-cuerpo" id="rep-cuerpo">
+        <p class="rep-practica" id="rep-practica" hidden>${icono(BIRRETE)}${t("Práctica · no se envía nada")}</p>
         <div id="rep-cargando" hidden><p class="nota">${t("Cargando…")}</p></div>
         <div id="rep-problema" hidden></div>
         <div id="rep-form" hidden>
           <div id="rep-sim" hidden></div>
-          <div class="aviso-caja">${t("<b>Si estás en peligro, no te quedes a tomar fotos.</b> Aléjate del cauce hacia una zona alta y llama:")}${telefonos()}</div>
-          <p class="rep-intro">${t("Si ves un huaico o una inundación, tu foto avisa a los vecinos suscritos aguas abajo de la misma quebrada.")}</p>
-          ${paso(1, "sesion", t("Tu cuenta"), t("Solo sirve para limitar cuántos reportes envía cada persona. VIGÍA no guarda tu nombre ni tu correo."))}
-          ${paso(2, "foto", t("La foto"), t("Tiene que ser tuya y de este momento: no una noticia ni una foto reenviada. No se guarda: la IA la revisa y se descarta."))}
-          ${paso(3, "lugar", t("El lugar"), t("En el mapa público el punto se muestra aproximado (unos 100 m)."))}
-          <p class="nota">${t("Tu reporte queda en el mapa como «no verificado». VIGÍA nunca ordena evacuar ni reemplaza las alertas oficiales.")}</p>
+          <div class="rep-avance" id="rep-avance"></div>
+          <div class="aviso-caja rep-peligro" id="rep-peligro">${t("<b>Si estás en peligro, no te quedes a tomar fotos.</b> Aléjate del cauce hacia una zona alta y llama:")}${telefonos()}</div>
+          ${paso("foto", `<p class="rep-ayuda"></p><div class="rep-caja" id="rep-foto"></div>`)}
+          ${paso("lugar", `<p class="rep-ayuda"></p><div class="rep-caja" id="rep-lugar"></div>`)}
+          ${paso("enviar", `<div class="rep-resumen" id="rep-resumen"></div><p class="rep-ayuda"></p><div class="rep-caja rep-sesion" id="rep-sesion"></div>`)}
           <div class="aviso-caja" id="rep-error" role="alert" hidden></div>
+          <div class="aviso-caja rep-peligro" id="rep-llamar" hidden>${t("Si hay peligro, llama:")}${telefonos()}</div>
         </div>
         <div id="rep-espera" class="rep-espera" hidden></div>
         <div id="rep-resultado" hidden></div>
@@ -779,7 +937,13 @@ VIGIA.traducciones("en", {
     dialogo.addEventListener("cancel", tecla => { if (e.ocupado) tecla.preventDefault(); });   // Esc no corta un envío
     // Esc cierra solo este diálogo: que la página no cierre además el chat o la ficha que quedaron detrás
     document.addEventListener("keydown", tecla => { if (tecla.key === "Escape" && dialogo.open) tecla.stopPropagation(); }, true);
-    dialogo.addEventListener("close", () => { if (!e.eligiendo && e.resultado) limpiar(); });
+    dialogo.addEventListener("close", () => {
+      VIGIA.callar();
+      if (e.eligiendo || dialogo.open) return;             // se cerró un momento para marcar el lugar, o ya se volvió a abrir
+      if (e.resultado || e.practica) limpiar();            // de la práctica no queda nada
+      e.practica = false;
+      e.alTerminar = null;
+    });
     $("rep-archivo").addEventListener("change", cambio => {
       alElegirFoto(cambio.target.files[0]);
       cambio.target.value = "";                            // para poder elegir otra vez la misma foto
@@ -803,16 +967,32 @@ VIGIA.traducciones("en", {
     $("rep-elegir-listo").onclick = () => terminarDeElegir(true);
   }
 
-  // punto = { lat, lon } (opcional): abre con ese lugar ya marcado, por ejemplo desde un globo del mapa
-  window.abrirReporte = punto => {
+  // Abre el reporte guiado. punto = { lat, lon } (opcional): sale con ese lugar ya marcado, por ejemplo desde un
+  // globo del mapa. Con practica: true es la práctica: los mismos tres pasos con una imagen y un lugar de ejemplo,
+  // sin pedirle nada al servidor; alTerminar se llama una vez, al llegar a la pantalla final.
+  function abrir(punto, { practica = false, alTerminar = null } = {}) {
     crear();
     if (e.ocupado) return;
-    if (e.eligiendo) return terminarDeElegir(false);       // estaba marcando el lugar: vuelve al diálogo
-    if (!dialogo.open && e.resultado) limpiar();           // quedó el resultado anterior (el aviso de "close" llega tarde)
-    if (punto && Number.isFinite(+punto.lat) && Number.isFinite(+punto.lon)) e.punto = { lat: +punto.lat, lon: +punto.lon, origen: "mapa" };
+    if (e.eligiendo) {                                     // estaba marcando el lugar: vuelve al diálogo
+      terminarDeElegir(false);
+      if (!practica) return;
+    }
+    // La práctica empieza siempre de cero y no deja nada; también se limpia el resultado anterior (el aviso de "close" llega tarde)
+    if (practica || e.practica || (!dialogo.open && e.resultado)) limpiar();
+    e.practica = practica;
+    e.alTerminar = practica && typeof alTerminar === "function" ? alTerminar : null;
+    if (!practica && punto && Number.isFinite(+punto.lat) && Number.isFinite(+punto.lon)) e.punto = { lat: +punto.lat, lon: +punto.lon, origen: "mapa" };
+    if (!practica) e.paso = !e.foto ? 1 : !e.punto ? 2 : 3;   // si quedó un reporte a medias, sigue donde iba
+    $("rep-titulo").textContent = practica ? t("Práctica de reporte") : t("Reportar con foto");
     if (!dialogo.open) dialogo.showModal();
     $("rep-titulo").focus();
     preparar();
+  }
+  window.abrirReporte = punto => abrir(punto);
+  // Lo que usan otros archivos: abrir el reporte y la práctica (paso 5 de "Prepárate", web/prepara.js)
+  window.REPORTAR = {
+    abrir: punto => abrir(punto),
+    practicar: ({ alTerminar } = {}) => abrir(null, { practica: true, alTerminar }),
   };
-  if (boton) boton.addEventListener("click", () => window.abrirReporte());
+  if (boton) boton.addEventListener("click", () => abrir());
 })();

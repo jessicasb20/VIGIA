@@ -1,0 +1,150 @@
+/* VIGÍA · "Prepárate en 5 pasos" (vista <body data-vista="preparate">), su tarjeta en Mi zona y la bienvenida.
+
+   Se carga después de zona.css y usa sus clases y las de index.html (.vista, .tarjeta, .rotulo, .boton, .enlace,
+   .nota, .aviso-caja, .chip-nivel, .dialogo, .segmentos…). Las mismas reglas de diseño: un solo color de
+   interfaz (el agua) para lo que se toca y para el avance; los colores cálidos son solo datos (el nivel).
+   Una sola acción por pantalla y botones de 44 px o más: se usa con el pulgar, en la calle. */
+
+/* ── La vista ── */
+body[data-vista="preparate"] #vista-preparate { display:block; overflow-y:auto; overscroll-behavior:contain; }
+.prepara { max-width:640px; }
+.prep-volver { display:inline-flex; align-items:center; gap:4px; min-height:44px; margin:-6px 0 2px -8px; padding:0 12px 0 6px; border:0; border-radius:10px;
+               background:none; color:var(--agua-fuerte); font-size:14px; font-weight:600; transition:background .15s; }
+.prep-volver:hover { background:var(--tinta-2); }
+.prep-volver svg { width:18px; height:18px; }
+.prep-cabeza .titulo { font-size:24px; }
+
+/* El avance: cinco pasos que se pueden tocar. Hecho = relleno de agua con el visto; el actual, con aro */
+.prep-pasos { list-style:none; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:2px; margin:12px 0 4px; padding:0; }
+.prep-pasos li { position:relative; min-width:0; }
+.prep-pasos li + li::before { content:""; position:absolute; top:22px; right:calc(50% + 19px); left:calc(-50% + 19px); height:2px; border-radius:1px; background:var(--linea-2); }
+.prep-pasos li.listo + li.listo::before { background:var(--agua); }
+.prep-pasos button { position:relative; display:grid; justify-items:center; align-content:start; gap:5px; width:100%; min-height:64px; padding:7px 2px 6px; border:0; border-radius:11px;
+                     background:none; color:var(--tenue); font-size:11.5px; font-weight:600; line-height:1.15; transition:background .15s, color .15s; }
+.prep-pasos button:hover { background:var(--tinta-2); color:var(--texto); }
+.prep-pasos button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prep-pasos i { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--tinta-2); box-shadow:inset 0 0 0 1.5px var(--linea-2);
+                font-family:var(--mono); font-style:normal; font-size:13px; font-weight:700; color:var(--suave); }
+.prep-pasos i svg { width:16px; height:16px; stroke-width:3; }
+.prep-pasos li.listo i { background:var(--agua); box-shadow:none; color:var(--sobre-agua); }
+.prep-pasos li.listo button { color:var(--suave); }
+.prep-pasos button[aria-current="step"] { color:var(--agua-fuerte); }
+.prep-pasos button[aria-current="step"] i { box-shadow:inset 0 0 0 2px var(--agua), 0 0 0 4px var(--agua-fondo); color:var(--agua-fuerte); }
+.prep-pasos li.listo button[aria-current="step"] i { box-shadow:0 0 0 4px var(--agua-fondo); color:var(--sobre-agua); }
+.prep-cuenta { margin:0 0 12px; font-size:13.5px; font-weight:600; color:var(--suave); text-align:center; }
+.prep-cuenta .dato { font-size:15px; color:var(--agua-fuerte); }
+
+/* ── El paso: una tarjeta grande, con una sola cosa por hacer ── */
+.prepara .tarjeta.prep-paso { padding:16px 16px 18px; border-radius:16px; font-size:14.5px; line-height:1.5; outline:none; }
+.prep-rotulo { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; margin-bottom:2px; }
+.prep-oir .oir { min-height:40px; margin:0; padding:0 14px; border-radius:10px; font-size:13.5px; }
+.prep-oir .oir svg { width:17px; height:17px; }
+.prep-paso .prep-titulo { margin:0 0 10px; font-size:23px; font-weight:800; font-stretch:106%; line-height:1.2; text-wrap:balance; }
+.prep-paso .prep-texto { margin:0 0 12px; font-size:15.5px; line-height:1.5; color:var(--texto); text-wrap:pretty; }
+.prep-paso .prep-mini { margin:0 0 4px; font-family:var(--mono); font-stretch:80%; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--tenue); }
+.prep-paso .prep-pregunta { margin:0 0 6px; font-size:19px; font-weight:700; line-height:1.3; color:var(--texto); text-wrap:balance; }
+.prep-paso .prep-sub { margin:16px 0 8px; font-size:13px; font-weight:700; color:var(--suave); }
+.prep-paso .nota { font-size:13px; }
+.prep-paso .hueso { height:74px; margin:8px 0; }
+.prep-cita { margin:0 0 10px; padding:8px 0 8px 12px; border-left:2px solid var(--linea-2); font-size:13.5px; line-height:1.5; color:var(--suave); }
+
+/* Botones del paso: el principal ocupa el ancho; "Ahora no" queda como enlace debajo */
+.prep-botones { display:grid; gap:9px; margin-top:16px; }
+.prep-botones .boton { min-height:50px; padding:8px 16px; font-size:15.5px; line-height:1.25; white-space:normal; text-align:center; }
+.prep-botones .boton svg { width:20px; height:20px; }
+.prep-botones .enlace { justify-self:center; min-height:44px; padding:0 12px; font-size:14px; text-align:center; }
+@media (min-width:561px) {
+  .prep-botones { display:flex; flex-wrap:wrap; align-items:center; }
+  .prep-botones .boton { flex:1 1 220px; }
+  .prep-botones .enlace { flex:1 1 100%; }
+}
+
+/* Paso 1: la zona elegida */
+.prep-zona { display:flex; align-items:center; gap:10px; margin:0 0 8px; padding:12px 14px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea-2); }
+.prep-zona svg { flex:none; width:22px; height:22px; color:var(--agua); }
+.prep-zona b { min-width:0; font-size:19px; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+
+/* Paso 2: el nivel de hoy y los cuatro niveles (el color es el dato; el nombre va siempre escrito) */
+.prep-paso .semaforo-nivel { margin:0 0 12px; }
+.prep-paso .prep-titular { margin:0 0 8px; font-size:17px; font-weight:700; line-height:1.3; color:var(--texto); text-wrap:balance; }
+.prep-niveles { list-style:none; display:grid; gap:6px; margin:0 0 12px; padding:0; }
+.prep-niveles li { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:3px 10px; padding:10px 12px 10px 15px; border-radius:11px;
+                   background:var(--tinta-1); box-shadow:inset 3px 0 0 var(--c), inset 0 0 0 1px var(--linea); }
+.prep-niveles b { font-size:13.5px; font-weight:800; font-stretch:106%; letter-spacing:.04em; text-transform:uppercase; color:var(--c); }
+.prep-niveles small { justify-self:start; padding:2px 9px; border-radius:10px; background:var(--c); color:var(--tinta-0); font-size:11px; font-weight:700; line-height:1.3; }
+.prep-niveles span { grid-column:1 / -1; font-size:13.5px; line-height:1.45; color:var(--suave); }
+.prep-niveles li.hoy { background:color-mix(in srgb, var(--c) 10%, var(--tinta-1)); box-shadow:inset 3px 0 0 var(--c), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, var(--linea)); }
+.prep-niveles li.hoy span { color:var(--texto); }
+
+/* Paso 3: las opciones de cada pregunta. Varias respuestas = casilla; una sola = círculo */
+.prep-opciones { display:grid; gap:8px; margin:12px 0; }
+.prep-opcion { display:grid; grid-template-columns:22px minmax(0, 1fr); align-items:center; gap:12px; width:100%; min-height:54px; padding:9px 14px; border:0; border-radius:12px;
+               background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea-2); color:var(--texto); font-size:15px; font-weight:600; line-height:1.3; text-align:left;
+               transition:background .15s, box-shadow .15s, transform .1s; }
+.prep-opcion:hover { background:var(--tinta-3); box-shadow:inset 0 0 0 1px var(--agua); }
+.prep-opcion:active { transform:scale(.985); }
+.prep-opcion::before { content:""; width:22px; height:22px; border-radius:7px; background:var(--tinta-2); box-shadow:inset 0 0 0 1.5px var(--linea-2); }
+.prep-opcion.una::before { border-radius:50%; }
+.prep-opcion.falta::before { display:none; }
+.prep-opcion.falta i { display:grid; place-items:center; width:26px; height:26px; margin-left:-2px; border-radius:50%; background:var(--tinta-2); box-shadow:inset 0 0 0 1.5px var(--linea-2);
+                       font-family:var(--mono); font-style:normal; font-size:12px; font-weight:700; color:var(--suave); }
+.prep-opcion small { display:block; margin-top:1px; font-size:12.5px; font-weight:400; color:var(--suave); }
+.prep-opcion[aria-pressed="true"] { background:var(--agua-fondo); box-shadow:inset 0 0 0 1.5px var(--agua); }
+.prep-opcion[aria-pressed="true"]::before { box-shadow:none;
+  background:var(--agua) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306202b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 16px no-repeat; }
+
+/* El plan armado: se lee como una hoja. Los espacios en blanco los completa la familia */
+.prep-plan { margin:6px 0 10px; padding:2px 14px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); }
+.prep-plan section { padding:11px 0; border-top:1px solid var(--linea); }
+.prep-plan section:first-child { border-top:0; }
+.prep-plan h4 { margin:0 0 3px; font-size:11px; font-weight:600; font-stretch:80%; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); }
+.prep-paso .prep-plan p { margin:0 0 2px; font-size:14.5px; line-height:1.5; color:var(--texto); overflow-wrap:anywhere; }
+.prep-paso .prep-plan p.nota { margin-top:4px; font-size:12.5px; color:var(--tenue); }
+.prep-plan .blanco { display:inline-block; width:112px; max-width:60%; height:1em; margin-left:2px; border-bottom:1.5px dashed var(--tenue); vertical-align:baseline; }
+
+/* Pasos 4 y 5: la lista numerada de lo que hay que hacer y el código QR (solo en pantalla grande) */
+.prep-lista { margin:0 0 12px; padding:0; list-style:none; counter-reset:n; display:grid; gap:8px; }
+.prep-lista li { position:relative; min-height:28px; padding:3px 0 0 40px; font-size:15px; line-height:1.4; counter-increment:n; }
+.prep-lista li::before { content:counter(n); position:absolute; left:0; top:0; display:grid; place-items:center; width:28px; height:28px; border-radius:50%;
+                         background:var(--agua-fondo); color:var(--agua-fuerte); font-family:var(--mono); font-size:13px; font-weight:700; }
+.prep-telegram { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:16px; align-items:start; }
+.prep-qr { margin:0; width:132px; text-align:center; }
+.prep-qr img { display:block; width:116px; height:116px; margin:0 auto 6px; padding:6px; border-radius:10px; background:#fff; }
+.prep-qr .nota { font-size:11.5px; line-height:1.35; }
+@media (max-width:760px) { .prep-telegram { display:block; } .prep-qr { display:none; } }
+
+/* El cierre */
+.prep-fin { text-align:center; padding:8px 0 0; }
+.prep-sello { display:inline-grid; place-items:center; width:64px; height:64px; margin-bottom:12px; border-radius:50%; background:var(--agua); color:var(--sobre-agua);
+              box-shadow:0 0 0 8px var(--agua-fondo); }
+.prep-sello svg { width:34px; height:34px; stroke-width:2.8; }
+.prep-paso .prep-fin .prep-texto { color:var(--suave); }
+
+/* ── La tarjeta "Tu preparación" de Mi zona ── */
+.prep-resumen { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:14px; margin:2px 0 10px; }
+.prep-resumen > .dato { font-size:30px; font-weight:700; line-height:1; color:var(--agua-fuerte); }
+.prep-resumen > .dato small { font-size:15px; font-weight:400; color:var(--tenue); }
+.prep-resumen h3 { margin:0 0 2px; }
+.prep-resumen p { margin:0; color:var(--suave); }
+.prep-barra { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin:0 0 12px; }
+.prep-barra i { height:6px; border-radius:3px; background:var(--tinta-3); }
+.prep-barra i.on { background:var(--agua); }
+.prep-tarjeta .boton { min-height:44px; }
+
+/* ── La bienvenida (solo la primera vez): una pantalla, tres líneas, el idioma y "Empezar" ── */
+.bienvenida::backdrop { background:rgba(4, 8, 12, .9); }
+.bienvenida .dialogo-cuerpo { position:relative; padding:22px 22px 18px; }
+.bienvenida-saltar { position:absolute; top:8px; right:10px; min-height:44px; padding:0 10px !important; font-size:13.5px; font-weight:500 !important; color:var(--suave) !important; }
+.bienvenida-marca { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 12px; margin-bottom:16px; }
+.bienvenida-marca .isotipo { grid-row:1 / 3; width:46px; height:46px; }
+.bienvenida-marca b { font-size:25px; font-weight:800; font-stretch:118%; letter-spacing:.08em; line-height:1; }
+.bienvenida-marca b span { color:var(--agua); }
+.bienvenida h2 { margin:0 0 14px; font-size:24px; font-weight:800; font-stretch:106%; line-height:1.18; text-wrap:balance; }
+.bienvenida ul { list-style:none; display:grid; gap:11px; margin:0 0 18px; padding:0; }
+.bienvenida li { display:grid; grid-template-columns:24px minmax(0, 1fr); gap:12px; font-size:15px; line-height:1.45; color:var(--suave); text-wrap:pretty; }
+.bienvenida li svg { width:22px; height:22px; margin-top:1px; color:var(--agua); }
+.bienvenida .segmentos { margin-bottom:12px; }
+.bienvenida .segmentos button { min-height:44px; }
+.bienvenida-empezar { width:100%; min-height:54px; font-size:17px; }
+.bienvenida-yaku { display:block; width:100%; min-height:44px; margin-top:6px; text-align:center !important; font-size:14px; }
+.bienvenida .dialogo-cuerpo > .nota { margin:10px 0 0; text-align:center; }

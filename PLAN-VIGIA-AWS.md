@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.5, sábado 12 dic. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.6, domingo 13 dic. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -387,6 +387,29 @@ Lo que NO quedó como decía el plan, para que nadie lo busque:
 
 Es la forma de poner la recomendación en práctica. Va después de Mi zona y el copiloto.
 
+**Estado (13 dic): hecho.** Los 5 pasos tienen su propia vista (`#preparate`) y Mi zona muestra la tarjeta "Tu preparación: 2 de 5". Probado con las pruebas automáticas y en un navegador de prueba: el recorrido completo desde la bienvenida hasta "Tu preparación está completa", en celular y 1280 px, español e inglés, letra enorme, alto contraste y solo con el teclado. Falta la prueba que de verdad importa: una persona que nunca vio la app (lunes 14, 09:00).
+
+Cómo quedó:
+
+- **Dónde está** (`web/prepara.js`, `web/prepara.css`): una cuarta vista de la misma página, que se abre con `irA("preparate")` o con el enlace `/#preparate`. En la navegación sigue marcada "Mi zona". Arriba van el título, los cinco pasos (se puede tocar cualquiera) y "2 de 5 pasos listos".
+- **No usa IA ni manda nada al servidor:** solo lee `/api/mi_zona` y `/api/que_hacer`. Lo vigila `pruebas/test_prepara.py`.
+- **Paso 1:** el mismo buscador de Mi zona (barrio o "Usar mi ubicación"). Si ya había una zona elegida, solo pide confirmarla.
+- **Paso 2:** el nivel de hoy escrito, la frase del porqué, a qué nivel subiría la zona con un aviso o lluvia fuerte, y qué significa cada uno de los 4 niveles.
+- **Paso 3:** cuatro preguntas con botones, una por pantalla (quiénes viven contigo, punto de reunión, mochila, contacto) y al final el plan, que se puede escuchar y enviar por WhatsApp.
+- **Paso 4:** "Abrir Telegram" con el enlace del sector (en computadora, también el QR) y "Ya activé los avisos".
+- **Paso 5:** la práctica de reporte (sección 9, punto 7). El paso se marca solo al terminarla.
+- **Avance guardado** en el navegador (`vigia_preparacion`): se puede salir y volver al mismo paso. Si la persona cambia de zona, se le pide revisar el punto de reunión y los avisos, que dependen de la zona.
+- **Cierre:** "Tu preparación está completa", con "Enviar mi plan por WhatsApp", "Volver a Mi zona" y "Ver mi plan". Si quedaron pasos sin hacer, dice cuáles faltan.
+
+Lo que NO quedó como decía el plan, para que nadie lo busque:
+
+- **El plan no pregunta nombres ni teléfonos: deja líneas en blanco** ("Quién acompaña a las personas mayores: ______") para que la familia las llene a mano o en WhatsApp. Así no hay nada personal que guardar.
+- **La mochila no trae una lista de artículos:** `data/que_hacer.json` solo tiene el texto oficial y el enlace a la lista del INDECI, y no agregamos consejos propios. El plan lleva ese enlace.
+- **El punto de reunión** se elige entre los espacios abiertos que ya muestra Mi zona, "otro lugar que ya acordamos" o "todavía no lo decidimos". Siempre con la aclaración de que no es un punto de evacuación oficial.
+- **El paso 2 lee `/api/mi_zona`**, no `/api/alerta`: ya trae el nivel con su explicación.
+- **El audio del plan familiar no se guarda en el bucket** (dice quiénes viven en la casa). El de los otros pasos sí, como el resto de "Escuchar".
+- **"Menos de 5 minutos, sin ayuda"** no está medido con una persona. En el navegador de prueba el recorrido completo son menos de 20 toques.
+
 | Paso | Qué hace la persona | Con qué se construye |
 |---|---|---|
 | **1. Elige tu zona** | Toca "Usar mi ubicación" o busca su barrio | `ubicar` (ya existe) |
@@ -417,11 +440,15 @@ Es la forma de poner la recomendación en práctica. Va después de Mi zona y el
 
 Se mantienen los colores y las letras actuales. Pensar primero en el celular. Navegación con barra inferior: **Mi zona · Copiloto · Comunidad · Mapa**. Si Comunidad no entra, la pestaña se oculta.
 
+**Estado (13 dic): hecho.** La bienvenida, la simulación guiada, el reporte guiado y el mapa de tres interruptores están en la app. Cada punto de abajo dice cómo quedó y en qué se apartó del plan. Probado con las pruebas automáticas y en un navegador de prueba (celular y 1280 px, español e inglés, letra enorme); el reporte, con Google, la IA y Telegram simulados. Falta verlo en un celular de verdad.
+
 ### 4 · Bienvenida
 
 - Se muestra solo la primera vez.
 - Una pantalla: qué es VIGÍA en tres líneas, selector de idioma y el botón "Empezar".
 - Enlace a la simulación para quien quiere ver cómo funciona antes.
+
+**Cómo quedó (13 dic):** es una ventana sobre Mi zona (`bienvenida()` en `web/prepara.js`). "Empezar" lleva al paso 1 de "Prepárate"; "Saltar" deja a la persona en Mi zona; el enlace abre la simulación de Yaku. Sale solo a quien llega sin zona guardada y sin un enlace a un sector o a una vista (`?sector=`, `#mapa`…): quien recibe el enlace de un familiar ve directamente la zona. Que ya se vio queda en el navegador (`vigia_bienvenida`).
 
 ### 6 · Simulación guiada "Revive el ciclón Yaku"
 
@@ -431,16 +458,42 @@ Se mantienen los colores y las letras actuales. Pensar primero en el celular. Na
 - Franja amarilla fija "Simulación · Salir".
 - Es el guion de la demo del video.
 
+**Cómo quedó (13 dic)** (`web/yaku.js`, `web/yaku.css`, `app/simulacion.py`, `GET /api/simulacion/yaku`):
+
+- Un botón en la barra ("Ciclón Yaku"; en celular, "Yaku") reemplaza la lista de fechas. También se entra desde la bienvenida.
+- La guía tiene cinco momentos, cada uno con su día: **1 · lluvia** (8 mar: 15,6 mm, ya sobre el umbral, 4 días antes de los huaicos), **2 · aviso** (12 mar: aviso rojo del SENAMHI y los pasos oficiales), **3 · foto** (13 mar: el reporte de un vecino), **4 · aguas abajo** (13 mar: los sectores por donde sigue el cauce, con sus km, y el mensaje tal como llega por Telegram) y **5 · balance** (18 mar).
+- Una línea de tiempo de los 14 días (lluvia, umbral, color del aviso y días con huaicos) deja abrir cualquier día, también como tabla.
+- Cada momento pone su día en toda la página: se puede plegar la guía para ver Mi zona o el mapa de ese día y volver con "Volver a la guía". "Salir" regresa a hoy.
+- **Qué es real y qué no, dicho en pantalla:** la lluvia (GFS a 48 h) y el aviso meteorológico del SENAMHI son los de esos días. El reporte del vecino, su "foto" (un dibujo) y el mensaje están **recreados** y rotulados así: salen de aplicar las reglas de hoy de "la quebrada avisa". El SENAMHI no conserva el aviso de quebradas de 2023.
+- **El momento 5 no esconde el fallo:** 10 días seguidos con la alerta subida, 6 de los 7 días con huaicos cubiertos, y el 18 de marzo (sin aviso y 12,0 mm) con la frase "VIGÍA no lo habría anticipado".
+- No llama a Gemini, no escribe en la base y no envía nada por Telegram (`pruebas/test_yaku.py`).
+
+Lo que NO quedó como decía el plan: no hay reproducción automática (se avanza con "Siguiente"); el mensaje de Telegram del momento 4 sale en español también con la web en inglés, porque es el texto literal del bot; y la demo "con dos celulares" del video sigue siendo el reporte de verdad en modo Repetición (`/repeticion 13`), no esta guía.
+
 ### 7 · Reporte guiado
 
 - Tres pasos con una acción cada uno: foto, ubicación y enviar.
 - Gemini revisa la foto, como hoy. Las reglas no cambian: fotos reenviadas o capturas no avisan a nadie, y si el modelo falla tampoco.
 - Al final, una pantalla que explica qué pasó con el reporte.
 
+**Cómo quedó (13 dic)** (`web/reportar.js`, `web/reportar.css`):
+
+- Un paso por pantalla: **Foto → Lugar → Enviar**, con "Paso 2 de 3", barra de avance y "Escuchar". "Siguiente" aparece cuando el paso está hecho. Un error lleva al paso que lo arregla (foto muy pesada o de un tipo que no sirve, al 1; lugar que el servidor no acepta, al 2; sesión vencida, al 3).
+- La sesión de Google va dentro del paso "Enviar", no antes de empezar. Sin `GOOGLE_CLIENT_ID` la web sigue mandando a Telegram.
+- La pantalla final dice el nivel escrito y "Qué pasó con tu reporte": si la IA revisó la foto, en qué cauce cayó, si se avisó a alguien y que la foto no se guardó.
+- El aviso "Si estás en peligro, no te quedes a tomar fotos" con el 115, 116 y 105 está en los tres pasos.
+- **Modo práctica** (`REPORTAR.practicar`, lo usa el paso 5 de "Prepárate"): los mismos tres pasos con el rótulo "Práctica · no se envía nada", un dibujo propio (`web/ejemplo-reporte.svg`) y un lugar de ejemplo. No pide cámara, ubicación ni sesión, y no hace ningún pedido al servidor.
+- Las reglas del servidor no cambiaron (`app/reportes_web.py`, `app/avisos.py`).
+- Falta probarlo con Google, Gemini y Telegram de verdad, y con la cámara de un celular.
+
 ### 8 · Mapa simplificado
 
 - Tres interruptores: riesgo (sectores coloreados), reportes y espacios abiertos.
 - Las capas técnicas pasan a la página "Cómo funciona".
+
+**Cómo quedó (13 dic)** (panel "Capas" de `web/index.html`): arriba, tres interruptores grandes con una línea que explica cada uno: **Riesgo por sector**, **Reportes de vecinos** y **Espacios abiertos**. Todo lo demás está plegado en "Más capas" (lugares, cauces, capas técnicas del modelo y satélite). Apagar "Riesgo por sector" quita el color de los sectores y su leyenda; los bordes quedan para poder tocarlos.
+
+Lo que NO quedó como decía el plan: **las capas técnicas no se mudaron a "Cómo funciona"**. Son capas de mapa y necesitan el mapa, así que siguen ahí, plegadas, y la página "Cómo funciona" tiene un enlace que las abre (`/?capas=tecnicas#mapa`).
 
 ### Para todo el bloque
 
@@ -651,6 +704,7 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 | **Nota del 12 dic** | El Bloque A completo (grilla, notebook de SageMaker y resultados en la app) quedó hecho en la madrugada del sábado desde la PC de Jessica. Las tareas de Eduardo de "Antes de empezar" (la grilla), sábado en la mañana (notebook) y la primera mitad de la tarde (resultados) ya no hacen falta: puede empezar por el rol, EC2 y CloudFront | Primero `git pull`: bajan `data/grilla.csv`, `data/sagemaker/` y el cuaderno |
 | **Nota del 12 dic (tarde)** | El Bloque B completo (Mi zona, la cadena, el copiloto con botones sin IA, las tarjetas, `/api/mi_zona` y el respaldo si Gemini falla) quedó hecho desde la PC de Jessica | De la noche del sábado solo le queda `/api/voz` con Polly (Bloque E), además del rol, EC2 y CloudFront. Primero `git pull` |
 | **Nota del 12 dic (tarde, 2)** | `/api/voz` con Polly (Bloque E) y la publicación en AWS (Bloque F: rol, EC2, CloudFront y CloudWatch) también quedaron hechos desde la PC de Jessica. El control de las 22:00 ya se cumple | Le queda pasar la clave de Earth Engine para el servidor (`docs/aws.md`) y hacer `git pull` antes de seguir |
+| **Nota del 13 dic** | Los Bloques C y D completos (5 pasos, plan familiar, bienvenida, simulación guiada, reporte guiado, mapa de tres interruptores y sus traducciones) quedaron hechos el domingo en la tarde desde la PC de Jessica. Las filas del domingo de abajo ya están cumplidas, menos la decisión de las 18:00 | Primero `git pull`. Le queda probar el enlace en 2 celulares y el bot (lunes) |
 | **Dom 13 · mañana** | 5 pasos: estructura, avance guardado y plan familiar | Simulación guiada |
 | **Dom 13 · tarde** | 5 pasos: avisos y práctica de reporte. Bienvenida | Reporte guiado, mapa de 3 capas, página "Cómo funciona", CloudWatch, traducciones al inglés |
 | **Dom 13 · 18:00** | **Decisión:** qué opcionales entran (sección 12) | |

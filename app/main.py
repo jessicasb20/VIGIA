@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, telegram, voz
+from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, simulacion, telegram, voz
 from app.red import direccion_de
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -33,6 +33,8 @@ app = FastAPI(title="VIGÍA", version="0.1.0")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 # Reportar con foto desde la web (POST /api/reportar, con sesión de Google): está en app/reportes_web.py
 app.include_router(reportes_web.router)
+# Simulación guiada "Revive el ciclón Yaku": está en app/simulacion.py
+app.include_router(simulacion.router)
 
 # Solo estas capas se pueden pedir desde la web (evita leer archivos arbitrarios).
 CAPAS = {nombre: f"{nombre}.geojson" for nombre in

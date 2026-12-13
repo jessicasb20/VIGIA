@@ -53,9 +53,13 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 
 **El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice.
 
-**La voz.** El botón "Escuchar" de Mi zona, de cada respuesta del copiloto y de la ficha de un sector lee el texto con Amazon Polly (voz Lupe; con la página en inglés, Amy). El audio de cada texto se guarda en S3 para no pedirlo dos veces; el de la respuesta a una pregunta escrita no se guarda. Si Polly no responde, lee la voz del navegador.
+**Prepárate en 5 pasos.** Es la forma de poner la recomendación en práctica, con una sola acción por pantalla: elegir la zona, entender el nivel de hoy y qué significa cada uno de los cuatro, armar el plan familiar, activar los avisos por Telegram y practicar un reporte. El plan familiar sale de cuatro preguntas con botones (quiénes viven en casa, punto de reunión, mochila y contacto) y del texto oficial de gob.pe; no usa IA, así que nunca falla. No pide nombres ni teléfonos: deja líneas en blanco para llenarlas en familia, y se envía por WhatsApp desde el celular de la persona. El avance se guarda solo en el navegador y Mi zona lo muestra ("Tu preparación: 2 de 5"). Quien entra por primera vez ve una bienvenida de una pantalla que lleva a estos pasos.
 
-**La prueba con marzo de 2023.** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
+**El reporte guiado.** Reportar son tres pasos, uno por pantalla: la foto, el lugar y enviar. Al final, una pantalla explica qué pasó: si la IA revisó la foto, en qué cauce cayó el punto, si se avisó a alguien y que la foto no se guardó. Hay un modo práctica, con un dibujo y un lugar de ejemplo, que recorre los mismos pasos sin enviar nada.
+
+**La voz.** El botón "Escuchar" de Mi zona, de cada respuesta del copiloto y de la ficha de un sector lee el texto con Amazon Polly (voz Lupe; con la página en inglés, Amy). El audio de cada texto se guarda en S3 para no pedirlo dos veces; el de la respuesta a una pregunta escrita y el del plan familiar no se guardan. Si Polly no responde, lee la voz del navegador.
+
+**La prueba con marzo de 2023: "Revive el ciclón Yaku".** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. Un botón abre una guía de cinco momentos: la lluvia prevista que ya pasaba el umbral el 8 de marzo, el aviso rojo del SENAMHI del 12, la foto de un vecino, el aviso que llega aguas abajo y el balance. La lluvia y los avisos son los de esos días; el reporte del vecino y su mensaje están recreados con las reglas de hoy, y la pantalla lo dice. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
 
 Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 
@@ -72,11 +76,12 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Mapa, ficha del sector y panel "Hoy" | Funciona |
 | Repetición de marzo de 2023 | Funciona |
 | Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
-| "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic). Falta el avance de los 5 pasos |
+| "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic), con el avance de los 5 pasos (13 dic) |
 | Copiloto con preguntas de un toque (sin IA), respuestas en tarjetas y respaldo si Gemini falla | Funciona (12 dic) |
-| "Prepárate en 5 pasos" y plan familiar | **Pendiente** |
-| Simulación guiada "Revive el ciclón Yaku" | **Pendiente** |
-| Reporte guiado en 3 pasos y mapa de 3 capas | **Pendiente** |
+| Bienvenida, "Prepárate en 5 pasos" y plan familiar | Funciona (13 dic). Sin IA. Falta la prueba con una persona que no conozca la app |
+| Simulación guiada "Revive el ciclón Yaku" | Funciona (13 dic). Lluvia y avisos reales; el reporte del vecino es recreado y se dice |
+| Reporte guiado en 3 pasos, con modo práctica | Funciona (13 dic). Probado con Google, la IA y Telegram simulados |
+| Mapa con tres interruptores (riesgo, reportes, espacios abiertos) | Funciona (13 dic). Las demás capas quedan plegadas en "Más capas" |
 | Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
 | Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Cómo se actualiza: [docs/aws.md](docs/aws.md) |
 
@@ -159,6 +164,7 @@ La aplicación es FastAPI con una web sin frameworks ni paso de compilación (Ma
 - **Reportes desde la web:** el inicio de sesión con Google sirve solo para distinguir personas y limitar el abuso. Se guarda un número derivado de un resumen de un solo sentido del identificador de la cuenta; nunca el nombre ni el correo.
 - **Las fotos no se guardan.** El navegador reduce la foto y le quita los datos de la cámara, incluido el GPS. El servidor la pasa a Gemini y conserva solo la clasificación y una línea de descripción.
 - La base guarda el punto exacto de un reporte, necesario para seguir la quebrada. La API pública lo redondea a unos 100 m y nunca dice quién reportó.
+- **El plan familiar** y el avance de "Prepárate en 5 pasos" se guardan solo en el navegador de la persona. No se envían a VIGÍA ni a la IA, y no llevan nombres ni teléfonos.
 - Lo que se escribe en el chat no se guarda. Antes de enviar el texto a Gemini se quitan teléfonos, correos y números de documento.
 - Las preguntas y las fotos van a Gemini (Google), en su nivel gratuito. Por eso el chat pide no escribir nombre, teléfono ni dirección exacta.
 - Cada respuesta cita la fuente y la hora del dato y aclara que no reemplaza las alertas oficiales. Si falta un dato, lo dice.
@@ -183,7 +189,7 @@ uv run python scripts/verificar_entorno.py
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 324 pruebas, sin internet y sin claves
+uv run pytest                              # 364 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
@@ -198,7 +204,8 @@ El aviso del SENAMHI y el pronóstico de lluvia se descargan solos al abrir la w
 app/        Backend en FastAPI: páginas y API, asistente, copiloto sin IA (preguntas con botón y tarjetas),
             herramientas y reglas de alerta, llamadas a Gemini, voz con Polly, clasificador de fotos,
             reglas de los avisos, base SQLite
-web/        Web sin frameworks: Mi zona, copiloto, mapa con sus paneles, reporte con foto, "Cómo funciona la IA"
+web/        Web sin frameworks: Mi zona, copiloto, "Prepárate en 5 pasos", simulación de Yaku, mapa con sus
+            paneles, reporte guiado con foto, "Cómo funciona la IA"
 bot/        Bot de Telegram
 notebooks/  El cuaderno de SageMaker que entrena el modelo, ya ejecutado
 scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pronóstico),
