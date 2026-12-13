@@ -440,7 +440,7 @@ Lo que NO quedó como decía el plan, para que nadie lo busque:
 
 Se mantienen los colores y las letras actuales. Pensar primero en el celular. Navegación con barra inferior: **Mi zona · Copiloto · Comunidad · Mapa**. Si Comunidad no entra, la pestaña se oculta.
 
-**Estado (13 dic): hecho.** La bienvenida, la simulación guiada, el reporte guiado y el mapa de tres interruptores están en la app. Cada punto de abajo dice cómo quedó y en qué se apartó del plan. Probado con las pruebas automáticas y en un navegador de prueba (celular y 1280 px, español e inglés, letra enorme); el reporte, con Google, la IA y Telegram simulados. Falta verlo en un celular de verdad.
+**Estado (13 dic): hecho.** La bienvenida, la simulación guiada, el reporte guiado y el mapa de tres interruptores están en la app. Cada punto de abajo dice cómo quedó y en qué se apartó del plan. Probado con las pruebas automáticas y en un navegador de prueba (celular y 1280 px, español e inglés, letra enorme); el reporte, con Google, la IA y Telegram simulados. Ya está en el enlace público (servidor actualizado el 13 dic) y ahí se recorrió a tamaño de celular sin errores. Falta verlo en un celular de verdad.
 
 ### 4 · Bienvenida
 
