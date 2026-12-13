@@ -78,7 +78,7 @@ def textos_con_ingles() -> set:
     """Las claves de los diccionarios VIGIA.traducciones("en", {...}): el de web/textos-en.js y los que traen
     dentro web/reportar.js, web/prepara.js y web/yaku.js."""
     claves = set()
-    for archivo in ("textos-en.js", "reportar.js", "prepara.js", "yaku.js"):
+    for archivo in ("textos-en.js", "reportar.js", "prepara.js", "yaku.js", "cuenta.js", "comunidad.js"):
         codigo = (WEB / archivo).read_text(encoding="utf-8")
         claves |= {m.replace('\\"', '"') for m in re.findall(r"^\s*" + CADENA + r"\s*:", codigo, re.M)}
     return claves
@@ -86,7 +86,7 @@ def textos_con_ingles() -> set:
 
 def test_ningun_texto_de_la_pagina_principal_se_queda_sin_ingles():
     con_ingles = textos_con_ingles()
-    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js", "zona.js", "copiloto.js", "prepara.js", "yaku.js")
+    faltan = {texto: archivo for archivo in ("index.html", "inicio.js", "reportar.js", "zona.js", "copiloto.js", "prepara.js", "yaku.js", "cuenta.js", "comunidad.js")
               for texto in textos_usados(archivo) if texto and texto != "…" and texto not in con_ingles}
     assert not faltan, f"Agrega estos textos a web/textos-en.js (o al diccionario del propio archivo): {faltan}"
     assert len(con_ingles) > 400                       # si baja mucho, la prueba dejó de leer los diccionarios
@@ -116,7 +116,7 @@ def test_las_paginas_y_sus_archivos_se_sirven(cliente):
     for ruta in re.findall(r'<(?:script src|link rel="stylesheet" href)="(/static/[^"]+)"', inicio.text):
         assert cliente.get(ruta).status_code == 200, ruta
     assert {"/static/comun.js", "/static/textos-en.js", "/static/inicio.js", "/static/reportar.js", "/static/zona.js",
-            "/static/copiloto.js", "/static/prepara.js", "/static/yaku.js"} <= set(
+            "/static/cuenta.js", "/static/copiloto.js", "/static/comunidad.js", "/static/prepara.js", "/static/yaku.js"} <= set(
         re.findall(r'<script src="(/static/[^"]+)"', inicio.text))
     assert '<link rel="stylesheet" href="/static/zona.css">' in inicio.text
     for ruta in ("/como-funciona", "/how-it-works"):
@@ -127,12 +127,14 @@ def test_las_paginas_y_sus_archivos_se_sirven(cliente):
 
 def test_la_pagina_principal_carga_los_textos_antes_que_el_codigo_que_los_usa(cliente):
     orden = [cliente.get("/").text.index(f"/static/{archivo}") for archivo in
-             ("comun.js", "textos-en.js", "inicio.js", "reportar.js", "zona.js", "copiloto.js", "prepara.js", "yaku.js")]   # cada uno usa lo de los anteriores
+             ("comun.js", "textos-en.js", "inicio.js", "cuenta.js", "reportar.js", "zona.js", "copiloto.js", "comunidad.js",
+              "prepara.js", "yaku.js")]   # cada uno usa lo de los anteriores
     assert orden == sorted(orden)
 
 
 def test_el_mapa_tiene_tres_interruptores_y_lo_demas_plegado(cliente):
-    """Mapa simplificado: riesgo, reportes y espacios abiertos a la vista; las capas técnicas, en "Más capas"."""
+    """Mapa simplificado: riesgo, reportes y espacios abiertos a la vista; lugares y cauces, en "Más capas";
+    las capas técnicas se explican en "Cómo funciona" y solo aparecen al llegar con su enlace."""
     pagina = cliente.get("/").text
     inicio = pagina.index('<details id="capas-mas">')
     principales = pagina[pagina.index('class="capas-principales"'):inicio]
@@ -140,21 +142,30 @@ def test_el_mapa_tiene_tres_interruptores_y_lo_demas_plegado(cliente):
     for texto in ("Riesgo por sector", "Reportes de vecinos", "Espacios abiertos"):
         assert f"<b data-t>{texto}</b>" in principales, texto
     assert "verRiesgo(this.checked)" in principales and "window.verRiesgo" in pagina
-    plegado = pagina[inicio:pagina.index("</details>", inicio)]
-    for capa in ("colegios", "salud", "refugios", "quebradas", "modelo", "zonas", "ingemmet", "entrenamiento"):
+    tecnicas = pagina.index('<div id="capas-tecnicas" hidden>')
+    plegado, ocultas = pagina[inicio:tecnicas], pagina[tecnicas:pagina.index("</details>", inicio)]
+    for capa in ("colegios", "salud", "refugios", "quebradas"):
         assert f"verCapa('{capa}'" in plegado, capa
-    assert 'id="satelite"' in plegado
-    # Desde "Cómo funciona" se llega al mapa con las capas técnicas desplegadas
-    assert (WEB / "como-funciona.html").read_text(encoding="utf-8").count('href="/?capas=tecnicas#mapa"') == 2
-    assert 'get("capas") === "tecnicas"' in pagina
+    for capa in ("modelo", "zonas", "ingemmet", "entrenamiento"):
+        assert f"verCapa('{capa}'" in ocultas and f"verCapa('{capa}'" not in plegado, capa
+    assert 'id="satelite"' in ocultas
+    assert 'href="/como-funciona#capas-tecnicas"' in plegado            # dónde están ahora
+    # "Cómo funciona" explica cada capa y tiene el enlace que las muestra en el mapa
+    como = (WEB / "como-funciona.html").read_text(encoding="utf-8")
+    assert 'id="capas-tecnicas"' in como and como.count('href="/?capas=tecnicas#mapa"') == 2
+    for capa in ("Índice del modelo (por píxel)", "Zonas de huaico INGEMMET", "Huaicos registrados INGEMMET", "Ejemplos del modelo"):
+        assert f"<b>{capa}.</b>" in como, capa
+    assert 'get("capas") === "tecnicas"' in pagina and 'getElementById("capas-tecnicas").hidden = false' in pagina
 
 
 def test_la_pagina_tiene_las_tres_vistas_y_entra_por_mi_zona(cliente):
-    """Mi zona es la pantalla de entrada; el copiloto y el mapa son las otras dos vistas, cada una con su botón."""
+    """Mi zona es la pantalla de entrada; el copiloto, Prepárate, Comunidad y el mapa son las otras vistas, cada una con su botón."""
     pagina = cliente.get("/").text
-    for parte in ('id="vista-zona"', 'id="vista-copiloto"', 'id="mapa"', 'id="nav"'):
+    for parte in ('id="vista-zona"', 'id="vista-copiloto"', 'id="vista-preparate"', 'id="vista-comunidad"', 'id="mapa"', 'id="nav"'):
         assert parte in pagina, parte
-    assert re.findall(r'<button type="button" data-vista="(\w+)"', pagina) == ["zona", "copiloto", "mapa"]
+    assert re.findall(r'<button type="button" data-vista="(\w+)"', pagina) == ["zona", "copiloto", "preparate", "comunidad", "mapa"]
+    for vista in ("preparate", "comunidad"):            # lo que no se ve tampoco recibe el teclado
+        assert f'document.getElementById("vista-{vista}").inert = vista !== "{vista}"' in pagina, vista
     assert '|| "zona"' in pagina                        # sin #mapa ni #copiloto en el enlace, se entra por Mi zona
     # Mi zona y sus botones no llaman a Gemini: solo piden /api/mi_zona y datos que ya están en data/
     zona = (WEB / "zona.js").read_text(encoding="utf-8")
@@ -201,13 +212,14 @@ def test_los_archivos_js_no_tienen_errores_de_sintaxis():
 
 def test_config_da_el_bot_y_solo_un_identificador_de_google_de_verdad(cliente, monkeypatch):
     assert cliente.get("/api/config").json() == {"google_client_id": None, "telegram_bot": "vigia_de_prueba_bot",
-                                                 "telegram_enlace": "https://t.me/vigia_de_prueba_bot"}
+                                                 "telegram_enlace": "https://t.me/vigia_de_prueba_bot",
+                                                 "fotos_comunidad": False}       # sin FOTOS_COMUNIDAD no se guardan fotos
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "pega_aqui_tu_id")                  # el valor de ejemplo no cuenta
     assert cliente.get("/api/config").json()["google_client_id"] is None
     monkeypatch.setenv("GOOGLE_CLIENT_ID", " 123-abc.apps.googleusercontent.com ")
     assert cliente.get("/api/config").json()["google_client_id"] == "123-abc.apps.googleusercontent.com"
     # Lo único que sale de la instalación: nada de claves ni tokens
-    assert set(cliente.get("/api/config").json()) == {"google_client_id", "telegram_bot", "telegram_enlace"}
+    assert set(cliente.get("/api/config").json()) == {"google_client_id", "telegram_bot", "telegram_enlace", "fotos_comunidad"}
 
 
 def test_el_qr_abre_el_bot_y_con_sector_lleva_el_id_para_suscribir(cliente, monkeypatch):

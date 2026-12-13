@@ -25,6 +25,33 @@ Todos los recursos llevan la etiqueta `proyecto = vigia`.
 
 En total, unos 0,70 USD al día (cerca de 20 USD al mes) mientras el servidor esté encendido.
 
+## Comunidad y cuentas: lo que falta crear
+
+**Estado (13 dic): el código está en la app, pero estos recursos todavía NO existen.** Jessica autorizó crearlos el 13 dic; no se pudo porque la sesión de AWS estaba vencida. Mientras no existan, la app funciona igual: Comunidad guarda en la base del servidor, las fotos no se guardan y la web no muestra nada de cuentas.
+
+| Recurso | Nombre | Para qué | Costo aproximado |
+|---|---|---|---|
+| Tabla de DynamoDB (bajo demanda) | `vigia-comunidad` | Publicaciones y confirmaciones de Comunidad. Claves `pk` y `sk` (texto). Cada fila se borra sola a los 7 días (TTL en `caduca`) | Centavos o nada |
+| Tabla de DynamoDB (bajo demanda) | `vigia-lugares` | "Mis lugares" de cada cuenta. Claves `pk` y `sk` (texto) | Centavos o nada |
+| Regla de ciclo de vida del bucket | `fotos/` → 7 días | Borra sola la foto de cada reporte aceptado | Gratis |
+| Grupo de usuarios de Cognito (nivel Essentials) | `vigia-usuarios` | Cuentas con correo y contraseña, con su pantalla de inicio de sesión | Gratis hasta 10 000 personas activas al mes |
+| Permisos nuevos del rol | `vigia-ec2` | Escribir y consultar esas dos tablas, y guardar y leer `fotos/*` del bucket. Nada más | Gratis |
+
+Del grupo de usuarios: se entra con el correo, el correo se verifica con un código, y el cliente de la web es público (sin secreto), con el flujo de código y PKCE, los alcances `openid`, `email` y `aws.cognito.signin.user.admin`, revocación de tokens y rotación del token de renovación. Las direcciones de retorno y de salida son la dirección pública y `http://localhost:8000/` y `http://localhost:8010/`, todas con la barra final. No se activa nada de pago (ni protección avanzada ni WAF).
+
+Cuando existan, sus identificadores van en [scripts/servidor.env](../scripts/servidor.env) (no son secretos: el navegador los recibe de `/api/cuenta/config`) y se vuelve a encender la app con `bash scripts/desplegar.sh`, que al final dice qué encontró.
+
+### Agregar "Entrar con Google" a las cuentas (después)
+
+Lo hace Jessica o Eduardo en las consolas, porque necesita el secreto del cliente de Google, que no debe pasar por el chat, por un comando ni por el repositorio.
+
+1. En Google Cloud (el proyecto del equipo) → *APIs y servicios* → *Credenciales* → el cliente web "VIGÍA": en **URIs de redireccionamiento autorizados** agregar `https://<COGNITO_DOMINIO>/oauth2/idpresponse` (el valor de `COGNITO_DOMINIO` está en `scripts/servidor.env`). Copiar el **ID de cliente** y el **secreto**.
+2. En la consola de AWS → Amazon Cognito → `vigia-usuarios` → *Proveedores sociales y externos* → *Agregar un proveedor de identidad* → Google: pegar el ID de cliente y el secreto, alcances `openid email`, y asignar el atributo `email` de Google a `email`.
+3. En el mismo grupo → *Clientes de aplicación* → el cliente de la web → *Páginas de inicio de sesión* → *Editar*: marcar **Google** además de "Grupo de usuarios de Cognito". Guardar.
+4. Abrir la web, "Crear cuenta o entrar": la pantalla ya muestra el botón de Google. No hay que tocar el código.
+
+Ojo: una persona que entra con Google y otra que se registró con el mismo correo y contraseña son dos cuentas distintas.
+
 ## Cómo llegan las visitas
 
 ```
@@ -139,8 +166,8 @@ Al encender, la app arranca sola y la dirección pública es la misma. Al apagar
 ## Decisiones que conviene conocer
 
 - **El servidor nunca tuvo el puerto 80 abierto a todo internet.** El plan lo abría al principio y lo cerraba después; se creó ya cerrado, solo para CloudFront.
-- **El rol tiene menos permisos que los del plan:** del bucket solo toca `audios/`, y no tiene DynamoDB (la sección Comunidad no existe). Si se agrega Comunidad, se amplía.
-- **Las claves van en un archivo montado, no con `--env-file`:** así la app las lee igual que en las PCs (Docker no quita las comillas de un `--env-file`).
+- **El rol tiene menos permisos que los del plan:** del bucket solo toca `audios/`, y todavía no tiene DynamoDB ni `fotos/` (ver "Comunidad y cuentas: lo que falta crear").
+- **Las claves van en un archivo montado, no con `--env-file`:** así la app las lee igual que en las PCs (Docker no quita las comillas de un `--env-file`). Lo que no es secreto y solo vale en el servidor (tablas, Cognito) sí va con `--env-file`: es `scripts/servidor.env`, sin comillas, y manda sobre `~/vigia.env`.
 - **Créditos de CPU en modo "standard":** si un proceso se queda pegado al 100 %, el servidor se vuelve lento en vez de cobrar de más.
 - **Detrás de CloudFront, el límite por persona usa la dirección que pone CloudFront** (`app/red.py`, variable `VIGIA_TRAS_CLOUDFRONT=1` que pone `desplegar.sh`).
 - **CloudFront agrega cabeceras de seguridad** (`SecurityHeadersPolicy`) y no guarda nada en caché (`CachingDisabled`).

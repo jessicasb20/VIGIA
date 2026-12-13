@@ -684,13 +684,17 @@ def que_hacer(nivel: str = "normal", peligro: str = "huaico") -> dict:
     if not momentos:
         return {"hay_dato": False, "mensaje": f"Nivel desconocido: '{nivel}'.",
                 "niveles": NIVELES_ALERTA, "momentos": list(guia["momentos"])}
+    lista = guia["mochila"].get("lista")
+    if lista:                                   # como toda fuente, lleva de cuándo es el dato
+        lista = {**lista, "hora_dato": f"tríptico publicado el {lista['publicado']}"}
     return {
         "hay_dato": True, "peligro": clave, "nivel": nivel_norm or momentos[0],
         "recomendaciones": [{"momento": guia["momentos"][m], "pasos": parte[m]} for m in momentos],
         "mochila": guia["mochila"]["texto"],
-        # La lista de artículos no está copiada en data/: se da el enlace al documento oficial, no una lista propia
+        # La lista de artículos es la del tríptico del INDECI, copiada tal cual (no es una lista propia)
         "mochila_detalle": {"lista_completa_en": guia["mochila"].get("lista_completa"),
-                            "nota": "VIGÍA no tiene copiada la lista de artículos: está en ese documento del INDECI.",
+                            "lista": lista,
+                            "nota": "La lista de artículos es la oficial del INDECI, copiada tal cual. No agregar otros.",
                             "fuente": guia["mochila"]["fuente"], "url": guia["mochila"]["url"],
                             "hora_dato": f"página actualizada el {guia['mochila']['ultimo_cambio']}"},
         "telefonos": guia["telefonos"]["numeros"],

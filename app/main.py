@@ -19,7 +19,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import actualizar, asistente, avisos, copiloto, db, herramientas, reportes_web, simulacion, telegram, voz
+from app import (actualizar, asistente, avisos, comunidad, copiloto, cuentas, db, herramientas, reportes_web, simulacion,
+                 telegram, voz)
 from app.red import direccion_de
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -35,6 +36,8 @@ app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(reportes_web.router)
 # Simulación guiada "Revive el ciclón Yaku": está en app/simulacion.py
 app.include_router(simulacion.router)
+app.include_router(cuentas.router)
+app.include_router(comunidad.router)
 
 # Solo estas capas se pueden pedir desde la web (evita leer archivos arbitrarios).
 CAPAS = {nombre: f"{nombre}.geojson" for nombre in
@@ -70,11 +73,13 @@ def config():
 
     google_client_id: identificador público para "Iniciar sesión con Google" (None = sin configurar).
     telegram_bot: usuario del bot, para el enlace y el código QR (None = no hay token o Telegram no respondió).
+    fotos_comunidad: True si esta instalación guarda 7 días las fotos de los reportes aceptados (Comunidad).
     """
     bot = telegram.nombre_del_bot()
     cliente = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
     return {"google_client_id": cliente if cliente and not cliente.startswith("pega_") else None,
-            "telegram_bot": bot, "telegram_enlace": f"https://t.me/{bot}" if bot else None}
+            "telegram_bot": bot, "telegram_enlace": f"https://t.me/{bot}" if bot else None,
+            "fotos_comunidad": comunidad.fotos_activas()}
 
 
 @app.get("/api/telegram/qr.svg")

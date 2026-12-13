@@ -33,7 +33,14 @@ def datos_del_dia_fijos(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def sin_aws(monkeypatch):
-    """Ninguna prueba habla con AWS: la voz de Polly no está, salvo que la prueba ponga una de mentira (test_voz.py)."""
+    """Ninguna prueba habla con AWS: la voz de Polly no está, salvo que la prueba ponga una de mentira (test_voz.py).
+
+    Tampoco hay tablas de DynamoDB, fotos en S3 ni cuentas de Cognito, aunque el .env de esta PC las tenga
+    puestas: Comunidad y Mis lugares usan su almacén de SQLite. La prueba que las necesite las pone ella.
+    """
+    for variable in ("TABLA_COMUNIDAD", "TABLA_LUGARES", "FOTOS_COMUNIDAD", "COGNITO_POOL_ID", "COGNITO_CLIENT_ID",
+                     "COGNITO_DOMINIO"):
+        monkeypatch.delenv(variable, raising=False)
     def sin_sesion():
         raise voz.VozNoDisponible("Las pruebas no usan AWS.")
     monkeypatch.setattr(voz, "_clientes", sin_sesion)

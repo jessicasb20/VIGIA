@@ -22,7 +22,10 @@
      Es una página para leer: una columna de texto con el índice al costado.
      Los tamaños van en rem para que el ajuste "letra grande" (html[data-letra]) agrande todo.
      Cada texto está dos veces, con lang="es" y lang="en"; el CSS esconde el idioma que no toca.
-     OJO: no poner lang="es" a una palabra suelta dentro de un texto en inglés (se escondería). */
+     OJO: no poner lang="es" a una palabra suelta dentro de un texto en inglés (se escondería).
+     Lo que depende de la instalación lleva data-si: "fotos" / "sin-fotos" (¿se guardan 7 días las fotos de los
+     reportes?) y "cuentas" (¿hay cuentas con Amazon Cognito?). El script de abajo lo pregunta y marca <html>. */
+  html:not([data-fotos]) [data-si="fotos"], html[data-fotos] [data-si="sin-fotos"], html:not([data-cuentas]) [data-si="cuentas"] { display:none !important; }
   :root {
     color-scheme:dark;
     --tinta-0:#070c11; --tinta-1:#0d141b; --tinta-2:#141d26; --tinta-3:#1d2935;
@@ -448,8 +451,25 @@
         </figcaption>
       </figure>
 
-      <p lang="es">En el mapa, estas capas están en la pestaña «Capas», dentro de «Más capas»: el índice del modelo por píxel, las zonas y los huaicos que registró el INGEMMET y los ejemplos con los que aprendió el modelo. <a href="/?capas=tecnicas#mapa">Ver las capas técnicas en el mapa</a>.</p>
-      <p lang="en">On the map, these layers are in the “Layers” tab, under “More layers”: the model score per pixel, the zones and debris flows recorded by INGEMMET, and the examples the model learned from. <a href="/?capas=tecnicas#mapa">See the technical layers on the map</a>.</p>
+      <h3 id="capas-tecnicas"><span lang="es">Las capas técnicas del mapa</span><span lang="en">The technical layers of the map</span></h3>
+      <p lang="es">El mapa de todos los días muestra tres cosas: el riesgo por sector, los reportes de vecinos y los espacios abiertos. Las capas con las que se hizo y se revisa el modelo no están ahí a la vista, para no confundir: se abren desde aquí.</p>
+      <p lang="en">The everyday map shows three things: risk by sector, neighbours’ reports and open spaces. The layers used to build and check the model are not on view there, to avoid confusion: they open from here.</p>
+      <ul lang="es">
+        <li><b>Índice del modelo (por píxel).</b> Lo que calculó el modelo en cada punto de la grilla, uno cada 60 m, antes de promediarlo por sector.</li>
+        <li><b>Zonas de huaico INGEMMET.</b> Las áreas de flujo de detritos que mapeó el INGEMMET. Son zonas mapeadas, no eventos con fecha.</li>
+        <li><b>Huaicos registrados INGEMMET.</b> Los puntos del inventario de peligros geológicos del INGEMMET, con su tipo.</li>
+        <li><b>Ejemplos del modelo.</b> Los puntos con los que aprendió: con huaico o inundación mapeados, y sin peligro mapeado.</li>
+        <li><b>Satélite (Sentinel-2).</b> Imágenes de antes y después de marzo de 2023. Los cerros que reverdecieron dicen dónde llovió, no dónde hubo huaicos ni daños.</li>
+      </ul>
+      <ul lang="en">
+        <li><b>Model score (per pixel).</b> What the model computed at each grid point, one every 60 m, before averaging by sector.</li>
+        <li><b>INGEMMET debris-flow zones.</b> The debris-flow areas mapped by INGEMMET. They are mapped zones, not dated events.</li>
+        <li><b>INGEMMET recorded debris flows.</b> The points of INGEMMET’s geological hazard inventory, with their type.</li>
+        <li><b>Model training examples.</b> The points it learned from: with a mapped debris flow or flood, and with no mapped hazard.</li>
+        <li><b>Satellite (Sentinel-2).</b> Images from before and after March 2023. Hills that turned green show where it rained, not where debris flows or damage occurred.</li>
+      </ul>
+      <p lang="es"><a href="/?capas=tecnicas#mapa">Abrir el mapa con las capas técnicas</a></p>
+      <p lang="en"><a href="/?capas=tecnicas#mapa">Open the map with the technical layers</a></p>
 
       <h3><span lang="es">Cómo leer los cuatro resultados</span><span lang="en">How to read the four results</span></h3>
       <ul lang="es">
@@ -789,7 +809,7 @@
             <tr><th scope="row"><span lang="es">Aviso de vecino</span><span lang="en">Neighbour notice</span></th>
               <td><span lang="es">Un reporte de huaico o inundación con gravedad media o alta.</span><span lang="en">One report of a debris flow or flood with medium or high severity.</span></td></tr>
             <tr><th scope="row"><span lang="es">Alerta comunitaria</span><span lang="en">Community alert</span></th>
-              <td><span lang="es">Dos reportes de personas distintas en la misma quebrada en <span data-v="min_segundo">30</span> minutos, o un reporte mientras el SENAMHI tiene un aviso de Nivel <span data-v="nivel_min">3</span> o más para el distrito.</span><span lang="en">Two reports from different people on the same ravine within <span data-v="min_segundo">30</span> minutes, or one report while SENAMHI has a Level <span data-v="nivel_min">3</span> or higher warning for the district.</span></td></tr>
+              <td><span lang="es">Dos reportes de personas distintas en la misma quebrada en <span data-v="min_segundo">30</span> minutos, o un reporte mientras el SENAMHI tiene un aviso de Nivel <span data-v="nivel_min">3</span> o más para el distrito. También cuando dos vecinos distintos, que no son quien reportó, confirman un reporte en «Comunidad» con «Yo también lo veo» en esos mismos minutos.</span><span lang="en">Two reports from different people on the same ravine within <span data-v="min_segundo">30</span> minutes, or one report while SENAMHI has a Level <span data-v="nivel_min">3</span> or higher warning for the district. Also when two different neighbours, other than the reporter, confirm a report in “Community” with “I see it too” within those same minutes.</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -813,8 +833,10 @@
       </ul>
 
       <h3><span lang="es">Reportar desde la web</span><span lang="en">Reporting from the website</span></h3>
-      <p lang="es">También se puede reportar desde la web, iniciando sesión con Google, con las mismas reglas que en Telegram. De tu cuenta solo se guarda un código derivado de ella, que sirve para contar tus reportes por hora: ni tu nombre, ni tu correo, ni tu foto de perfil. La foto del reporte tampoco se guarda.</p>
-      <p lang="en">You can also report from the website by signing in with Google, under the same rules as on Telegram. Only a code derived from your account is stored, used to count your reports per hour: not your name, your e-mail or your profile picture. The photo of the report is not stored either.</p>
+      <p lang="es">También se puede reportar desde la web, iniciando sesión con Google<span data-si="cuentas"> o con tu cuenta de VIGÍA</span>, con las mismas reglas que en Telegram. De tu cuenta solo se guarda un código derivado de ella, que sirve para contar tus reportes por hora: ni tu nombre, ni tu correo, ni tu foto de perfil. <span data-si="sin-fotos">La foto del reporte tampoco se guarda.</span><span data-si="fotos">La foto de un reporte aceptado se guarda 7 días, en privado, para «Comunidad».</span></p>
+      <p lang="en">You can also report from the website by signing in with Google<span data-si="cuentas"> or with your VIGÍA account</span>, under the same rules as on Telegram. Only a code derived from your account is stored, used to count your reports per hour: not your name, your e-mail or your profile picture. <span data-si="sin-fotos">The photo of the report is not stored either.</span><span data-si="fotos">The photo of an accepted report is stored privately for 7 days, for “Community”.</span></p>
+      <p lang="es">La pestaña «Comunidad» muestra los reportes aceptados de las últimas 24 horas, siempre como «Sin verificar» y primero los de tu zona. Cada vecino puede marcar una vez «Yo también lo veo» o «Ya pasó». Comunidad no usa la IA generativa: solo muestra lo que ya revisó al recibir la foto.</p>
+      <p lang="en">The “Community” tab shows the accepted reports from the last 24 hours, always as “Unverified” and with those from your area first. Each neighbour can mark “I see it too” or “It has passed” once. Community does not use generative AI: it only shows what was already reviewed when the photo arrived.</p>
       <p class="chico" id="sin-google" hidden></p>
 
       <h3><span lang="es">Qué tan bien reconoce las fotos</span><span lang="en">How well it recognises photos</span></h3>
@@ -878,21 +900,27 @@
       <ul lang="es">
         <li><b>En Telegram:</b> solo el número de chat, la zona a la que te suscribes y tus reportes con su ubicación. Ni nombre, ni teléfono, ni fotos.</li>
         <li><b>En la web con Google:</b> solo un código derivado de tu cuenta. Ni nombre, ni correo, ni foto de perfil.</li>
-        <li><b>Las fotos de los reportes:</b> se reducen y se vuelven a guardar como JPG antes de enviarlas a Gemini, con lo que pierden el GPS y los demás datos ocultos. No se guardan.</li>
+        <li data-si="cuentas"><b>Con una cuenta de VIGÍA (opcional):</b> VIGÍA funciona sin cuenta. Si creas una, tu correo y tu contraseña quedan en Amazon Cognito, el servicio de cuentas de AWS: VIGÍA no ve tu contraseña ni guarda tu correo en su base. De ti guardamos solo los sectores que marcas como tus lugares (casa, trabajo, colegio…), junto a un número que sale de tu cuenta y no dice quién eres. La sesión queda en este navegador: ciérrala si el celular no es tuyo. En «Mi cuenta» puedes quitar cada lugar, cerrar sesión o borrar tu cuenta y tus datos.</li>
+        <li data-si="sin-fotos"><b>Las fotos de los reportes:</b> se reducen y se vuelven a guardar como JPG antes de enviarlas a Gemini, con lo que pierden el GPS y los demás datos ocultos. No se guardan.</li>
+        <li data-si="fotos"><b>Las fotos de los reportes:</b> se reducen y se vuelven a guardar como JPG antes de enviarlas a Gemini, con lo que pierden el GPS y los demás datos ocultos. Si la IA ve un huaico o una inundación y el reporte se acepta, esa foto reducida se guarda 7 días en un bucket privado de Amazon S3, para que los vecinos la vean en «Comunidad» con un enlace que vale 10 minutos. Después se borra sola. Las fotos rechazadas no se guardan.</li>
+        <li><b>En «Comunidad»:</b> de cada reporte se muestra solo la zona de quien reportó («Vecino de Pedregal Alto»), nunca su nombre. De quien confirma con «Yo también lo veo» o «Ya pasó» se guarda un código sin nombre ni correo, para contar a cada persona una sola vez. Las publicaciones y las confirmaciones se guardan 7 días.</li>
         <li><b>La ubicación de un reporte:</b> en el mapa se publica redondeada a unos 100 m y nunca dice quién reportó.</li>
         <li><b>El chat de la web:</b> la conversación vive solo en la página. Al cerrarla, se pierde.</li>
         <li><b>Leer en voz alta:</b> el texto que se lee va a Amazon Polly, que devuelve el audio. Los audios de «Mi zona», de las preguntas con botón, de los pasos de «Prepárate» y de la ficha de un sector se guardan para no pedirlos dos veces, sin ningún dato de quién los pidió. El de la respuesta a una pregunta que escribiste y el de tu plan familiar no se guardan. Si Polly no responde, lee tu navegador.</li>
-        <li><b>Tu plan familiar y tu avance en «Prepárate en 5 pasos»:</b> se arman con botones y quedan guardados solo en tu navegador. No se envían a VIGÍA ni pasan por la IA. No se piden nombres ni teléfonos: el plan deja espacios en blanco que completas tú. Si lo compartes, sale de tu celular por WhatsApp.</li>
+        <li><b>Tu plan familiar y tu avance en «Prepárate en 5 pasos»:</b> quedan guardados solo en tu navegador. No se envían a VIGÍA ni pasan por la IA. En el plan puedes escribir nombres, un lugar y un teléfono: es opcional, tampoco salen de tu navegador y «Escuchar» no los lee. Lo que dejas vacío queda como una línea en blanco. Si compartes el plan, sale de tu celular por WhatsApp.</li>
         <li><b>El idioma y los ajustes de accesibilidad:</b> se guardan solo en tu navegador.</li>
       </ul>
       <ul lang="en">
         <li><b>On Telegram:</b> only the chat number, the area you subscribe to and your reports with their location. No name, phone number or photos.</li>
         <li><b>On the website with Google:</b> only a code derived from your account. No name, e-mail or profile picture.</li>
-        <li><b>Report photos:</b> they are downsized and re-saved as JPG before being sent to Gemini, which strips the GPS and other hidden data. They are not stored.</li>
+        <li data-si="cuentas"><b>With a VIGÍA account (optional):</b> VIGÍA works without an account. If you create one, your e-mail and password are kept in Amazon Cognito, the AWS accounts service: VIGÍA never sees your password and does not keep your e-mail in its own database. About you we store only the sectors you mark as your places (home, work, school…), next to a number derived from your account that does not say who you are. The session stays in this browser: sign out if the phone is not yours. In “My account” you can remove each place, sign out, or delete your account and your data.</li>
+        <li data-si="sin-fotos"><b>Report photos:</b> they are downsized and re-saved as JPG before being sent to Gemini, which strips the GPS and other hidden data. They are not stored.</li>
+        <li data-si="fotos"><b>Report photos:</b> they are downsized and re-saved as JPG before being sent to Gemini, which strips the GPS and other hidden data. If the AI sees a debris flow or a flood and the report is accepted, that downsized photo is stored for 7 days in a private Amazon S3 bucket, so that neighbours can see it in “Community” through a link valid for 10 minutes. Then it is deleted automatically. Rejected photos are not stored.</li>
+        <li><b>In “Community”:</b> each report shows only the reporter’s area (“Neighbour from Pedregal Alto”), never a name. For those who confirm with “I see it too” or “It has passed”, only a code with no name or e-mail is stored, so that each person counts once. Posts and confirmations are kept for 7 days.</li>
         <li><b>The location of a report:</b> on the map it is published rounded to about 100 m and never says who reported.</li>
         <li><b>The website chat:</b> the conversation lives only in the page. When you close it, it is gone.</li>
         <li><b>Read aloud:</b> the text being read goes to Amazon Polly, which returns the audio. The audio for “My area”, the button questions, the “Get ready” steps and a sector’s details is stored so that it is not requested twice, with nothing about who asked for it. The audio of the answer to a question you typed and the audio of your family plan are not stored. If Polly does not respond, your browser reads it.</li>
-        <li><b>Your family plan and your progress in “Get ready in 5 steps”:</b> they are built with buttons and saved only in your browser. They are not sent to VIGÍA and do not go through the AI. No names or phone numbers are asked for: the plan leaves blanks that you fill in yourself. If you share it, it leaves your phone through WhatsApp.</li>
+        <li><b>Your family plan and your progress in “Get ready in 5 steps”:</b> they are saved only in your browser. They are not sent to VIGÍA and do not go through the AI. In the plan you can write names, a place and a phone number: it is optional, they do not leave your browser either, and “Listen” does not read them. Anything you leave empty stays as a blank line. If you share the plan, it leaves your phone through WhatsApp.</li>
         <li><b>Language and accessibility settings:</b> stored only in your browser.</li>
       </ul>
       <h3><span lang="es">Qué sale hacia otros servicios</span><span lang="en">What goes out to other services</span></h3>
@@ -900,11 +928,13 @@
         <li><b>Gemini (Google)</b> recibe tus preguntas, sin teléfonos, correos ni números de documento, y las fotos de los reportes. Usamos el nivel gratuito: no escribas datos personales en el chat.</li>
         <li><b>Google Fonts, OpenFreeMap y Terrain Tiles (AWS)</b> sirven las letras y el mapa. Como cualquier sitio web, ven la dirección de internet desde la que se abre la página.</li>
         <li><b>Telegram</b> entrega los mensajes del bot.</li>
+        <li data-si="cuentas"><b>Amazon Cognito (AWS)</b> guarda el correo y la contraseña de quien crea una cuenta, y muestra la pantalla para entrar.</li>
       </ul>
       <ul lang="en">
         <li><b>Gemini (Google)</b> receives your questions, without phone numbers, e-mail addresses or ID numbers, and the report photos. We use the free tier: do not type personal data in the chat.</li>
         <li><b>Google Fonts, OpenFreeMap and Terrain Tiles (AWS)</b> serve the fonts and the map. Like any website, they see the internet address the page is opened from.</li>
         <li><b>Telegram</b> delivers the bot’s messages.</li>
+        <li data-si="cuentas"><b>Amazon Cognito (AWS)</b> keeps the e-mail and password of anyone who creates an account, and shows the sign-in screen.</li>
       </ul>
       <h3><span lang="es">Uso responsable</span><span lang="en">Responsible use</span></h3>
       <ul lang="es">
@@ -1067,6 +1097,11 @@
 (() => {
   const EN = VIGIA.idioma === "en";
   const L = (es, en) => EN ? en : es;
+  // Lo que cambia según la instalación (ver data-si en el CSS): si se guardan fotos y si hay cuentas
+  const preguntar = (ruta, campo, marca) => fetch(ruta).then(r => r.ok ? r.json() : null)
+    .then(d => { if (d?.[campo]) document.documentElement.setAttribute(marca, ""); }).catch(() => {});
+  preguntar("/api/config", "fotos_comunidad", "data-fotos");
+  preguntar("/api/cuenta/config", "activa", "data-cuentas");
   const el = id => document.getElementById(id);
   const num = VIGIA.numero;
   const dec = (valor, decimales) => num(Number(valor).toFixed(decimales));

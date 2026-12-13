@@ -178,6 +178,17 @@ VIGIA.traducciones("en", {
   "Se avisó a los vecinos aguas abajo.": "The neighbours downstream were notified.",
   "No se avisó a nadie.": "Nobody was notified.",
   "La foto no se guardó.": "The photo was not stored.",
+  "Si el reporte se acepta, la foto se guarda 7 días en privado. Queda en Comunidad como «sin verificar».":
+    "If the report is accepted, the photo is stored privately for 7 days. It stays in Community as “unverified”.",
+  "La foto se guardó en privado para que los vecinos la vean en Comunidad. Se borra a los 7 días.":
+    "The photo was stored privately so that neighbours can see it in Community. It is deleted after 7 days.",
+  "No sirve una noticia ni una foto reenviada. Si es un huaico o una inundación, se guarda 7 días en privado para Comunidad.":
+    "A news image or a forwarded photo will not do. If it shows a debris flow or a flood, it is stored privately for 7 days for Community.",
+  "Sesión iniciada con tu cuenta de VIGÍA": "Signed in with your VIGÍA account",
+  "Para enviar, entra a tu cuenta.": "To send, sign in to your account.",
+  "Entrar a mi cuenta": "Sign in to my account",
+  "Falta entrar a tu cuenta.": "You still need to sign in to your account.",
+  "Tu sesión venció. Entra otra vez a tu cuenta y vuelve a enviar.": "Your session expired. Sign in to your account again and resend.",
   // La práctica
   "Práctica de reporte": "Report practice",
   "Práctica · no se envía nada": "Practice · nothing is sent",
@@ -283,6 +294,8 @@ VIGIA.traducciones("en", {
     if (aProposito) window.google?.accounts?.id?.disableAutoSelect();   // que Google no vuelva a entrar solo
   }
   function cargarGoogle() {
+    // Sin Google en esta instalación, o con la cuenta de VIGÍA ya iniciada, no se le pide nada a Google
+    if (!e.config?.google_client_id || cuenta()) return Promise.reject(new Error("no hace falta Google"));
     if (window.google?.accounts?.id) return Promise.resolve();
     e.google ||= new Promise((listo, fallo) => {
       const script = document.createElement("script");
@@ -304,9 +317,23 @@ VIGIA.traducciones("en", {
     decir(t("Sesión iniciada."));
     $("rep-enviar")?.focus();                              // ya se puede enviar
   }
+  // La cuenta de VIGÍA (web/cuenta.js), si la persona ya entró: con ella no hace falta la sesión de Google
+  const cuenta = () => window.CUENTA?.sesion?.() || null;
   function pintarSesion(mensaje = "") {
     const caja = $("rep-sesion"), s = sesion();
     if (e.paso === 3) pintarPie();                         // "Enviar reporte" solo aparece con la sesión iniciada
+    if (cuenta()) {
+      caja.innerHTML = `${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}
+        <p class="rep-hecho">${icono(VISTO)}<span>${t("Sesión iniciada con tu cuenta de VIGÍA")}</span></p>`;
+      return;
+    }
+    if (!s && !e.config?.google_client_id) {               // aquí no hay Google: solo se entra con la cuenta
+      caja.innerHTML = `${mensaje ? `<p class="aviso-caja" role="alert">${esc(mensaje)}</p>` : ""}
+        <p class="rep-pedir"><b>${t("Para enviar, entra a tu cuenta.")}</b></p>
+        <button type="button" class="boton" data-accion="cuenta">${t("Entrar a mi cuenta")}</button>
+        <p class="nota">${t("Solo sirve para limitar cuántos reportes envía cada persona. VIGÍA no guarda tu nombre ni tu correo.")}</p>`;
+      return;
+    }
     if (s) {
       caja.innerHTML = `<p class="rep-hecho">${icono(VISTO)}<span>${s.nombre ? t("Sesión iniciada como <b>{nombre}</b>", { nombre: esc(s.nombre) })
                                                                              : t("Sesión iniciada con Google")}</span></p>
@@ -555,7 +582,9 @@ VIGIA.traducciones("en", {
     enviar: [t("Envía tu reporte"), t("En un reporte de verdad, aquí inicias sesión con Google y envías. Ahora no se envía nada."), ""],
   } : {
     foto: [t("Toma una foto"), t("Muestra el huaico o la inundación. Tiene que ser tuya y de este momento."),
-           t("No sirve una noticia ni una foto reenviada. La foto no se guarda: la IA la revisa y se descarta.")],
+           e.config?.fotos_comunidad      // esta instalación guarda 7 días las fotos de los reportes aceptados
+             ? t("No sirve una noticia ni una foto reenviada. Si es un huaico o una inundación, se guarda 7 días en privado para Comunidad.")
+             : t("No sirve una noticia ni una foto reenviada. La foto no se guarda: la IA la revisa y se descarta.")],
     lugar: [t("Marca el lugar"), t("Di dónde está ocurriendo: usa tu ubicación o toca el mapa."),
             t("En el mapa público el punto se muestra aproximado (unos 100 m).")],
     enviar: [t("Envía tu reporte"), t("La IA revisa la foto. Si ve un huaico o una inundación, VIGÍA avisa a los vecinos suscritos aguas abajo."),
@@ -595,7 +624,7 @@ VIGIA.traducciones("en", {
   }
   // El pie: volver y, cuando el paso está hecho, seguir. En el último paso, enviar
   function pintarPie() {
-    const n = e.paso, hecho = n === 1 ? !!e.foto : n === 2 ? !!e.punto : e.practica || !!sesion();
+    const n = e.paso, hecho = n === 1 ? !!e.foto : n === 2 ? !!e.punto : e.practica || !!sesion() || !!cuenta();
     $("rep-pie").innerHTML = (n === 1
         ? `<button type="button" class="boton secundario" data-accion="cerrar">${t("Cancelar")}</button>`
         : `<button type="button" class="boton secundario" data-accion="atras">${icono(ATRAS)}${t("Atrás")}</button>`)
@@ -641,9 +670,10 @@ VIGIA.traducciones("en", {
   function quitarError() { $("rep-error").hidden = true; }
   async function enviar() {
     if (e.practica) return enviarPractica();
-    const s = sesion();
+    const deCuenta = cuenta() ? await window.CUENTA.token().catch(() => null) : null;
+    const s = deCuenta ? { token: deCuenta } : sesion();
     const falta = !e.foto ? [1, () => pintarFoto(t("Falta la foto."))] : !e.punto ? [2, () => pintarLugar(t("Falta marcar el lugar."))]
-                : !s ? [3, () => pintarSesion(t("Falta iniciar sesión con Google."))] : null;
+                : !s ? [3, () => pintarSesion(e.config?.google_client_id ? t("Falta iniciar sesión con Google.") : t("Falta entrar a tu cuenta."))] : null;
     if (falta) {                                           // se lleva al paso que falta y se dice ahí
       irAlPaso(falta[0]);
       return falta[1]();
@@ -675,9 +705,10 @@ VIGIA.traducciones("en", {
     ver("form");
     const estado = respuesta?.status;
     if (estado === 401) {
-      cerrarSesion(false);
+      if (!deCuenta) cerrarSesion(false);
       irAlPaso(3);
-      return pintarSesion(t("Tu sesión de Google venció. Inicia sesión otra vez y vuelve a enviar."));
+      return pintarSesion(deCuenta ? t("Tu sesión venció. Entra otra vez a tu cuenta y vuelve a enviar.")
+                                   : t("Tu sesión de Google venció. Inicia sesión otra vez y vuelve a enviar."));
     }
     // Lo que se puede arreglar se arregla en su paso: la foto en el 1 y el lugar en el 2
     irAlPaso(estado === 413 || estado === 415 ? 1 : estado === 400 || estado === 422 ? 2 : 3);
@@ -763,7 +794,8 @@ VIGIA.traducciones("en", {
     traza.push(aceptado && d.hubo_aviso && llegaron > 0 ? [true, t("Se avisó a los vecinos aguas abajo."), porQue]
              : aceptado && color && !d.hubo_aviso ? [false, t("No se repitió el aviso a los vecinos."), porQue]
              : [false, t("No se avisó a nadie."), d.quebrada ? porQue : ""]);
-    traza.push([true, t("La foto no se guardó.")]);
+    traza.push([true, d.foto_guardada ? t("La foto se guardó en privado para que los vecinos la vean en Comunidad. Se borra a los 7 días.")
+                                      : t("La foto no se guardó.")]);
     $("rep-resultado").innerHTML = `
       ${d.repeticion ? cartelDeSimulacion(d.fecha_simulada) : ""}
       <div class="rep-nivel"${color ? ` style="--c:${color}"` : ""}>
@@ -788,7 +820,10 @@ VIGIA.traducciones("en", {
       t("El aviso solo va aguas abajo de la misma quebrada."),
       t("Una foto reenviada o una captura de pantalla no avisa a nadie."),
       t("Si la IA no responde, tampoco se avisa a nadie."),
-      t("La foto no se guarda. El reporte queda en el mapa como «no verificado».")];
+      // Si esta instalación guarda las fotos, se dice (lo sabe la página desde que cargó: aquí no se pide nada)
+      typeof telegram !== "undefined" && telegram.fotos_comunidad
+        ? t("Si el reporte se acepta, la foto se guarda 7 días en privado. Queda en Comunidad como «sin verificar».")
+        : t("La foto no se guarda. El reporte queda en el mapa como «no verificado».")];
     $("rep-resultado").innerHTML = `
       <div class="rep-nivel">
         <span class="rotulo">${t("Resultado")}</span>
@@ -857,7 +892,7 @@ VIGIA.traducciones("en", {
       e.config = await fetch("/api/config").then(r => r.ok ? r.json() : null).catch(() => null);
       if (e.practica) return;                              // mientras cargaba se abrió la práctica
     }
-    if (e.config?.google_client_id) return pintarFormulario();
+    if (e.config?.google_client_id || window.CUENTA?.activa?.()) return pintarFormulario();   // con Google o con la cuenta de VIGÍA
     const enlace = e.config?.telegram_enlace;
     $("rep-problema").innerHTML = !e.config
       ? `<p>${t("No se pudo conectar con VIGÍA. Revisa tu internet.")}</p>
@@ -877,6 +912,7 @@ VIGIA.traducciones("en", {
     atras: () => irAlPaso(e.paso - 1),
     // en estos dos el botón que se tocó desaparece: el foco pasa al título del paso
     google: () => { pintarSesion(); $("rep-paso-enviar").querySelector("h3").focus(); },
+    cuenta: () => window.CUENTA?.entrar({ volver: location.hash }),
     salir: () => { cerrarSesion(); pintarSesion(); decir(t("Sesión cerrada.")); $("rep-paso-enviar").querySelector("h3").focus(); },
     camara: () => pedirFoto(true),
     galeria: () => pedirFoto(false),
@@ -991,6 +1027,7 @@ VIGIA.traducciones("en", {
   window.abrirReporte = punto => abrir(punto);
   // Lo que usan otros archivos: abrir el reporte y la práctica (paso 5 de "Prepárate", web/prepara.js)
   window.REPORTAR = {
+    sesion: () => sesion()?.token || null,     // el token de Google de esta pestaña, si hay: Comunidad confirma con él
     abrir: punto => abrir(punto),
     practicar: ({ alTerminar } = {}) => abrir(null, { practica: true, alTerminar }),
   };

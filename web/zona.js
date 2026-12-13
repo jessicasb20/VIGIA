@@ -459,6 +459,7 @@
         ${ajena ? `<button type="button" class="enlace" id="zona-volver">${t("Volver a mi zona: {sector}", { sector: esc(mio.nombre) })}</button>
                    <button type="button" class="enlace" id="zona-guardar">${t("Guardar esta como mi zona")}</button>` : ""}
       </header>
+      <div class="zona-lugares" id="zona-lugares" hidden></div>
       ${notaDeZona ? `<p class="nota zona-nota">${esc(notaDeZona)}</p>` : ""}
       <div class="zona-columnas">
         <div class="zona-col">
@@ -501,6 +502,7 @@
           ${tarjetaEspacio(d)}
           <section class="tarjeta aviso-tg" id="zona-telegram" hidden></section>
           ${tarjetaVecinos(d)}
+          <section class="tarjeta cuenta-tarjeta" id="zona-cuenta" hidden></section>
         </div>
       </div>
       <nav class="telefonos" aria-label="${t("Teléfonos de emergencia")}">

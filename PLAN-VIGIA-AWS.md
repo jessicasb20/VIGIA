@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.6, domingo 13 dic. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.7, domingo 13 dic (tarde). Cambios de la 3.7: entraron los opcionales 11 (Comunidad) y 13 (cuentas con Cognito y "Mis lugares"), programados y probados con todo simulado; falta crear sus recursos en AWS (sección 12). Además, a pedido de Jessica: el plan familiar deja escribir nombres (quedan en el navegador), la mochila trae la lista oficial del INDECI, "Prepárate" y "Comunidad" tienen pestaña, las capas técnicas se mudaron a "Cómo funciona" y quien llega con el enlace de un sector ve un saludo corto (secciones 8 y 9). Jessica probó el enlace público en un celular de verdad y funciona. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -391,11 +391,13 @@ Es la forma de poner la recomendación en práctica. Va después de Mi zona y el
 
 Cómo quedó:
 
-- **Dónde está** (`web/prepara.js`, `web/prepara.css`): una cuarta vista de la misma página, que se abre con `irA("preparate")` o con el enlace `/#preparate`. En la navegación sigue marcada "Mi zona". Arriba van el título, los cinco pasos (se puede tocar cualquiera) y "2 de 5 pasos listos".
+- **Dónde está** (`web/prepara.js`, `web/prepara.css`): una vista de la misma página, con su pestaña "Prepárate" en la navegación (desde el 13 dic en la tarde; antes se entraba solo por la tarjeta de Mi zona). También se abre con el enlace `/#preparate`. Arriba van el título, los cinco pasos (se puede tocar cualquiera) y "2 de 5 pasos listos".
 - **No usa IA ni manda nada al servidor:** solo lee `/api/mi_zona` y `/api/que_hacer`. Lo vigila `pruebas/test_prepara.py`.
 - **Paso 1:** el mismo buscador de Mi zona (barrio o "Usar mi ubicación"). Si ya había una zona elegida, solo pide confirmarla.
 - **Paso 2:** el nivel de hoy escrito, la frase del porqué, a qué nivel subiría la zona con un aviso o lluvia fuerte, y qué significa cada uno de los 4 niveles.
 - **Paso 3:** cuatro preguntas con botones, una por pantalla (quiénes viven contigo, punto de reunión, mochila, contacto) y al final el plan, que se puede escuchar y enviar por WhatsApp.
+  - **El plan deja escribir** (desde el 13 dic en la tarde, pedido de Jessica): quién acompaña a las niñas y los niños, a las personas mayores y a quien necesita ayuda, quién lleva a las mascotas, el lugar acordado, y el nombre y el teléfono de la persona a quien llamar. Es opcional: lo vacío sale como una línea en blanco. Lo escrito se guarda solo en el navegador: no va al servidor ni a Gemini, y "Escuchar" lo salta (la voz es de Amazon Polly). Solo viaja cuando la persona envía su plan por WhatsApp. Hay un botón "Borrar lo que escribí".
+  - **La mochila trae la lista oficial del INDECI** para marcar lo que ya se tiene: 27 artículos indispensables en 7 grupos y los específicos (bebés, uso femenino, mascotas, adulto mayor, otros). Está copiada tal cual del tríptico "El combo de la supervivencia" (INDECI, 2019) en `data/que_hacer.json` → `mochila.lista`, sin agregar ni cambiar artículos. Se llega al responder "Todavía no" o desde el plan. El plan dice cuántos artículos hay y, si faltan 8 o menos, cuáles.
 - **Paso 4:** "Abrir Telegram" con el enlace del sector (en computadora, también el QR) y "Ya activé los avisos".
 - **Paso 5:** la práctica de reporte (sección 9, punto 7). El paso se marca solo al terminarla.
 - **Avance guardado** en el navegador (`vigia_preparacion`): se puede salir y volver al mismo paso. Si la persona cambia de zona, se le pide revisar el punto de reunión y los avisos, que dependen de la zona.
@@ -403,8 +405,7 @@ Cómo quedó:
 
 Lo que NO quedó como decía el plan, para que nadie lo busque:
 
-- **El plan no pregunta nombres ni teléfonos: deja líneas en blanco** ("Quién acompaña a las personas mayores: ______") para que la familia las llene a mano o en WhatsApp. Así no hay nada personal que guardar.
-- **La mochila no trae una lista de artículos:** `data/que_hacer.json` solo tiene el texto oficial y el enlace a la lista del INDECI, y no agregamos consejos propios. El plan lleva ese enlace.
+- **Los nombres del plan no se guardan en VIGÍA:** se escriben en el plan, pero quedan en el navegador de la persona (ver "Paso 3"). La primera versión, del 13 dic en la mañana, dejaba solo líneas en blanco.
 - **El punto de reunión** se elige entre los espacios abiertos que ya muestra Mi zona, "otro lugar que ya acordamos" o "todavía no lo decidimos". Siempre con la aclaración de que no es un punto de evacuación oficial.
 - **El paso 2 lee `/api/mi_zona`**, no `/api/alerta`: ya trae el nivel con su explicación.
 - **El audio del plan familiar no se guarda en el bucket** (dice quiénes viven en la casa). El de los otros pasos sí, como el resto de "Escuchar".
@@ -448,7 +449,7 @@ Se mantienen los colores y las letras actuales. Pensar primero en el celular. Na
 - Una pantalla: qué es VIGÍA en tres líneas, selector de idioma y el botón "Empezar".
 - Enlace a la simulación para quien quiere ver cómo funciona antes.
 
-**Cómo quedó (13 dic):** es una ventana sobre Mi zona (`bienvenida()` en `web/prepara.js`). "Empezar" lleva al paso 1 de "Prepárate"; "Saltar" deja a la persona en Mi zona; el enlace abre la simulación de Yaku. Sale solo a quien llega sin zona guardada y sin un enlace a un sector o a una vista (`?sector=`, `#mapa`…): quien recibe el enlace de un familiar ve directamente la zona. Que ya se vio queda en el navegador (`vigia_bienvenida`).
+**Cómo quedó (13 dic):** es una ventana sobre Mi zona (`bienvenida()` en `web/prepara.js`). "Empezar" lleva al paso 1 de "Prepárate"; "Saltar" deja a la persona en Mi zona; el enlace abre la simulación de Yaku. La ventana sale solo a quien llega sin zona guardada y sin un enlace a un sector o a una vista (`?sector=`, `#mapa`…). Quien recibe el enlace de un familiar ve directamente la zona y, arriba, un saludo corto de primera vez ("VIGÍA te dice el nivel de alerta de esta zona…", con "Prepárate en 5 pasos" y "Entendido"), que no tapa nada (`saludo()`, desde el 13 dic en la tarde). Que ya se vio queda en el navegador (`vigia_bienvenida`). Al volver de la página de inicio de sesión no sale ninguna de las dos.
 
 ### 6 · Simulación guiada "Revive el ciclón Yaku"
 
@@ -491,9 +492,9 @@ Lo que NO quedó como decía el plan: no hay reproducción automática (se avanz
 - Tres interruptores: riesgo (sectores coloreados), reportes y espacios abiertos.
 - Las capas técnicas pasan a la página "Cómo funciona".
 
-**Cómo quedó (13 dic)** (panel "Capas" de `web/index.html`): arriba, tres interruptores grandes con una línea que explica cada uno: **Riesgo por sector**, **Reportes de vecinos** y **Espacios abiertos**. Todo lo demás está plegado en "Más capas" (lugares, cauces, capas técnicas del modelo y satélite). Apagar "Riesgo por sector" quita el color de los sectores y su leyenda; los bordes quedan para poder tocarlos.
+**Cómo quedó (13 dic)** (panel "Capas" de `web/index.html`): arriba, tres interruptores grandes con una línea que explica cada uno: **Riesgo por sector**, **Reportes de vecinos** y **Espacios abiertos**. Los lugares (colegios, salud, refugios) y los cauces están plegados en "Más capas". Apagar "Riesgo por sector" quita el color de los sectores y su leyenda; los bordes quedan para poder tocarlos.
 
-Lo que NO quedó como decía el plan: **las capas técnicas no se mudaron a "Cómo funciona"**. Son capas de mapa y necesitan el mapa, así que siguen ahí, plegadas, y la página "Cómo funciona" tiene un enlace que las abre (`/?capas=tecnicas#mapa`).
+**Las capas técnicas se mudaron a "Cómo funciona"** (13 dic en la tarde): la página explica cada una (índice del modelo por píxel, zonas y huaicos del INGEMMET, ejemplos del modelo y satélite) en la parte "Las capas técnicas del mapa", y su enlace "Abrir el mapa con las capas técnicas" (`/?capas=tecnicas#mapa`) es lo único que las muestra en el panel. Sin ese enlace, el panel solo dice dónde están. Siguen siendo capas del mapa, porque necesitan el mapa para verse.
 
 ### Para todo el bloque
 
@@ -680,6 +681,22 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 - Funciona con el inicio de sesión con Google que ya existe.
 - **Privacidad:** hoy la web dice que las fotos no se guardan. Si entra Comunidad, ese texto cambia: se guardan 7 días.
 
+**Estado (13 dic): programada y probada con todo simulado. Falta crear en AWS la tabla y la regla del bucket** (Jessica ya lo autorizó; se crean cuando haya sesión de AWS). Mientras tanto funciona con la base del servidor y sin guardar fotos.
+
+Cómo quedó (`app/comunidad.py`, `web/comunidad.js`, `web/comunidad.css`, `pruebas/test_comunidad.py`):
+
+- **Pestaña "Comunidad"** (`#comunidad`): los reportes aceptados de huaico o inundación de las últimas 24 h, primero los de la zona elegida y los que bajan hacia ella, y después el resto del distrito. En simulación, solo los de ese día.
+- **Cada tarjeta:** tipo, "Sin verificar" siempre, hace cuánto, "Vecino de <zona>", lo que vio la revisión automática, los dos contadores y "Ver foto" si se guardó.
+- **Confirmar:** "Yo también lo veo" y "Ya pasó", una vez por persona, con la cuenta de VIGÍA o la sesión de Google de esa pestaña. Quien reportó no puede dar "lo veo" a su propio reporte.
+- **Regla** (`avisos.procesar_confirmacion`): dos "lo veo" de personas distintas, y distintas de quien reportó, en 30 minutos dan alerta comunitaria. No se repite antes de 20 minutos, va solo a la misma quebrada, respeta la fecha simulada y no avisa a quien confirma. Dos "Ya pasó" lo dicen en la tarjeta y no envían nada.
+- **API:** `GET /api/comunidad?sector_id=&fecha=`, `POST /api/comunidad/{id}/confirmar` (40 por hora por IP) y `GET /api/comunidad/{id}/foto` (enlace de 10 minutos).
+- **Dónde se guarda:** DynamoDB si existe `TABLA_COMUNIDAD` (`pk` = `REP#<id>`; `sk` = `PUB` o `CONF#<tipo>#<persona>`; se borran solas a los 7 días con el atributo `caduca`); si no, dos tablas en SQLite. Las fotos, solo con `FOTOS_COMUNIDAD=1`: `fotos/<fecha>/<id>.jpg`, de 1280 px y sin metadatos.
+- **No usa Gemini** (lo vigila su prueba). El reporte web se publica al guardarse; los de Telegram, la primera vez que alguien abre Comunidad.
+
+Lo que NO quedó como decía el plan: muestra los reportes de todo el distrito (los de la quebrada del usuario van primero), no solo los de su quebrada. La misma persona con Google y con cuenta de VIGÍA cuenta como dos. El aviso dice "3 vecinos reportaron" (quien reportó más los dos que confirman), porque reutiliza el texto que ya existía. Dos confirmaciones disparan la alerta aunque la foto original fuera de gravedad baja.
+
+No probado: DynamoDB, S3 y el enlace de la foto de verdad; Telegram de verdad; un celular.
+
 ### 12 · Quechua en prueba
 
 - Diccionario `web/textos-qu.js`, igual que el de inglés. Un primer borrador se puede generar con Gemini.
@@ -692,6 +709,21 @@ Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 - Grupo de usuarios de Cognito con Google como proveedor. En Google Cloud hay que crear un identificador con la dirección de retorno de Cognito (lo hace Eduardo).
 - La web manda a la pantalla de inicio de sesión de Cognito y recibe el token. El backend lo verifica con las llaves públicas del grupo.
 - "Mis lugares" (casa, trabajo, colegio): tabla `vigia-lugares` en DynamoDB.
+
+**Estado (13 dic): programado y probado con un Cognito simulado. Falta crear en AWS el grupo de usuarios y la tabla** (Jessica ya lo autorizó; se crean cuando haya sesión de AWS). Hasta entonces la web no muestra nada de cuentas.
+
+Para qué sirve una cuenta (la duda de Jessica: "¿para qué es, si el usuario no tiene un perfil?"): ahora sí hay perfil. La persona guarda sus lugares y ve el nivel de hoy de cada uno en cualquier celular; y con esa misma sesión confirma reportes en Comunidad y reporta sin identificarse cada vez. Sin cuenta, VIGÍA funciona igual que siempre.
+
+Cómo quedó (`app/cuentas.py`, `web/cuenta.js`, `web/cuenta.css`, `pruebas/test_cuentas.py`):
+
+- **Entrar:** correo y contraseña en la pantalla de inicio de sesión de Cognito (en español o inglés). La web usa el flujo de código con PKCE, sin secreto; la sesión queda en el navegador y se renueva sola.
+- **El backend** comprueba el ID token con las llaves públicas del grupo (firma, emisor, cliente, que sea un ID token y que no haya vencido). De la persona guarda solo un número sacado de su identificador; el correo queda en Cognito.
+- **Mis lugares:** casa, trabajo, colegio, familia y otro. En Mi zona salen arriba, con el nivel de hoy escrito; un toque cambia de zona. `GET /api/mis_lugares`, `PUT` y `DELETE /api/mis_lugares/{clave}`. En DynamoDB si existe `TABLA_LUGARES`; si no, en SQLite.
+- **Mi cuenta** (tarjeta en Mi zona y fila en Ajustes): el correo, los lugares, qué se guarda, cerrar sesión y borrar la cuenta con sus datos (`DELETE /api/cuenta` y `DeleteUser` de Cognito).
+
+Lo que NO quedó como decía el plan: **se entra con correo y contraseña, no con Google** (decisión de Jessica, 13 dic: "correo ahora, Google después"). Google aparecerá en la misma pantalla cuando Jessica o Eduardo lo configuren en la consola de Cognito; los pasos están en `docs/aws.md`. El secreto del cliente de Google no pasa por Claude ni por el repositorio.
+
+No probado: Cognito y DynamoDB de verdad; un celular; dos pestañas renovando la sesión a la vez.
 
 ### Solo si sobra tiempo
 

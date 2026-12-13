@@ -204,6 +204,61 @@ def procesar_reporte(chat_id: int, lat: float, lon: float, clasificacion: dict, 
     return r
 
 
+# ------------------------------ "Yo también lo veo" (Comunidad) ------------------------------
+
+def procesar_confirmacion(reporte_id: int, confirmaciones: list, quien: int, ahora=None) -> dict:
+    """Aplica la regla de Comunidad: dos "Yo también lo veo" de personas distintas, y distintas de quien
+    reportó, en MINUTOS_SEGUNDO_REPORTE minutos sobre el mismo reporte → alerta comunitaria.
+
+    confirmaciones: [{"persona", "ts"}], todas las de ese reporte (las junta app/comunidad.py).
+    quien: la persona que acaba de confirmar; a ella no se le manda el aviso.
+    Valen los mismos cuidados que en procesar_reporte: no se repite antes de MINUTOS_SIN_REPETIR, solo se avisa
+    a los sectores de la misma quebrada y un reporte de la simulación solo llega a chats en esa fecha simulada.
+    Devuelve {"nivel", "motivo", "alerta_id", "avisos": [{"chat_id", "texto"}], "sectores", "personas"}.
+    No guarda ni cambia el reporte.
+    """
+    r = {"nivel": SIN_AVISO, "motivo": None, "alerta_id": None, "avisos": [], "sectores": [], "personas": 0}
+    rep = db.reporte(reporte_id)
+    if not rep or rep["estado"] != "aceptado" or rep["tipo"] not in PELIGRO:
+        r["motivo"] = "el reporte no existe o no es de un huaico ni de una inundación"
+        return r
+    desde = db._hora(ahora)[0] - MINUTOS_SEGUNDO_REPORTE * 60
+    personas = {c["persona"] for c in confirmaciones if c["persona"] != rep["chat_id"] and c["ts"] >= desde}
+    r["personas"] = len(personas)
+    if len(personas) < 2:
+        r["motivo"] = f"hacen falta dos confirmaciones de personas distintas en {MINUTOS_SEGUNDO_REPORTE} minutos"
+        return r
+    if not rep["quebrada_id"]:
+        r["motivo"] = f"el punto está a más de {h.MAX_DIST_REPORTE_M} m de una quebrada o río confirmado"
+        return r
+    fecha, quebrada_id, quebrada = rep["fecha_simulada"] or "", rep["quebrada_id"], rep["quebrada"]
+    r["nivel"] = ALERTA_COMUNITARIA
+    if db.ultima_alerta(quebrada_id, ALERTA_COMUNITARIA, MINUTOS_SIN_REPETIR, fecha, ahora):
+        r["motivo"] = f"ya se envió un aviso de este nivel para esta quebrada hace menos de {MINUTOS_SIN_REPETIR} minutos"
+        return r
+
+    # Los sectores aguas abajo, con su nombre y su orden: los mismos que se guardaron con el reporte
+    abajo = h.aguas_abajo(f"{rep['lat']}, {rep['lon']}")
+    sectores = [s for s in abajo.get("sectores_aguas_abajo", []) if s["id"] in rep["sectores_abajo"]]
+    nombre_de = {s["id"]: s["nombre"] for s in sectores}
+    orden = {s["id"]: s["orden"] for s in sectores}
+    no_avisar = personas | {quien}       # a quien confirma no se le manda su propio aviso
+    avisados = {}                        # chat_id -> sector por el que se le avisa (el primero aguas abajo)
+    for sus in sorted(db.suscriptores_de(nombre_de, fecha), key=lambda s: orden[s["sector_id"]]):
+        if sus["chat_id"] not in no_avisar:
+            avisados.setdefault(sus["chat_id"], sus["sector_id"])
+    con_aviso = h.aviso_vigente(fecha=fecha).get("sube_la_alerta") is True
+    # Cuentan quien reportó y quienes confirman que también lo ven
+    r["avisos"] = [{"chat_id": c, "texto": texto_aviso(ALERTA_COMUNITARIA, rep["tipo"], quebrada, sid, nombre_de[sid],
+                                                       sid == rep["sector_id"], len(personas) + 1, con_aviso, fecha)}
+                   for c, sid in avisados.items()]
+    r["sectores"] = [nombre_de[sid] for sid in nombre_de if sid in set(avisados.values())]
+    r["motivo"] = f"{len(personas)} vecinos confirmaron el reporte en {MINUTOS_SEGUNDO_REPORTE} minutos"
+    r["alerta_id"] = db.guardar_alerta("reporte", ALERTA_COMUNITARIA, r["sectores"], len(avisados), reporte_id,
+                                       quebrada_id, quebrada, r["motivo"], fecha, ahora)
+    return r
+
+
 # ------------------------------ avisos cuando sube el nivel de alerta ------------------------------
 
 def revisar_niveles(ahora=None) -> list:

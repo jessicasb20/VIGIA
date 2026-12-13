@@ -423,7 +423,12 @@ function marcarAjustes() {
   const mio = miSector();
   document.getElementById("ajustes-sector").textContent = mio ? mio.nombre : t("Ninguna. Se elige en «Mi zona» o con la estrella de la ficha de un sector.");
   document.getElementById("ajustes-olvidar").hidden = !mio;
+  // La cuenta es opcional: la fila sale solo si hay cuentas, y dice si hay sesión
+  const conCuentas = !!window.CUENTA?.activa(), sesion = conCuentas && CUENTA.sesion();
+  document.getElementById("ajustes-cuenta").hidden = !conCuentas;
+  document.getElementById("ajustes-cuenta-estado").textContent = sesion ? sesion.correo : t("Sin sesión. Es opcional: guarda tus lugares.");
 }
+document.getElementById("ajustes-cuenta-boton").onclick = () => { ajustes.close(); CUENTA.abrir(); };
 ajustes.querySelectorAll("[data-ajuste] button").forEach(boton => boton.onclick = () => {
   const clave = boton.closest("[data-ajuste]").dataset.ajuste;
   if (clave === "idioma") VIGIA.cambiarIdioma(boton.dataset.valor);      // recarga la página en el otro idioma

@@ -77,7 +77,33 @@
     "url": "https://www.gob.pe/institucion/indeci/campa%C3%B1as/44189-combo-de-la-supervivencia",
     "ultimo_cambio": "21 octubre 2026",
     "texto": "Contiene artículos indispensables para que podamos sobrevivir las primeras 24 horas después de la emergencia. Lo recomendable es una mochila por cada 2 personas.",
-    "lista_completa": "https://www.gob.pe/institucion/indeci/informes-publicaciones/879233-triptico-el-combo-de-la-supervivencia"
+    "lista_completa": "https://www.gob.pe/institucion/indeci/informes-publicaciones/879233-triptico-el-combo-de-la-supervivencia",
+    "lista": {
+      "fuente": "INDECI: tríptico «El combo de la supervivencia» (2019), parte «Mochila para emergencias»",
+      "url": "https://www.gob.pe/institucion/indeci/informes-publicaciones/879233-triptico-el-combo-de-la-supervivencia",
+      "publicado": "29 julio 2019",
+      "consultado": "2026-12-13",
+      "copia": "Los artículos y sus grupos están copiados tal cual del tríptico. No se agregó, quitó ni cambió ninguno.",
+      "indispensables": [
+        {"grupo": "Higiene", "articulos": ["Gel antibacterial", "Papel higiénico", "Toalla de mano y cara", "Paquete de paños húmedos"]},
+        {"grupo": "Botiquín", "articulos": ["Botiquín de Primeros Auxilios"],
+         "contiene": ["Manual de Primeros Auxilios", "Alcohol Etílico", "Gasa Estéril", "Esparadrapo", "Vendas Adhesivas", "Vendas Elásticas", "Antibióticos/Antiinflamatorios", "Crema antibiótica"]},
+        {"grupo": "Abrigo", "articulos": ["Manta polar", "Calzado"]},
+        {"grupo": "Alimentos No Perecibles", "articulos": ["Agua en botella sin gas (½ litro)", "Barra de cereal", "Comida enlatada", "Chocolates"]},
+        {"grupo": "Dinero", "articulos": ["En efectivo, de preferencia monedas"]},
+        {"grupo": "Comunicación", "articulos": ["Linterna y pilas", "Radio portátil", "Pilas de repuesto", "Silbato", "Agenda con teléfonos de emergencias", "Útiles para escribir"]},
+        {"grupo": "Diversos", "articulos": ["Bolsas de plástico resistente", "Cuchilla multipropósito", "Guantes de trabajo", "Cuerdas de poliester", "Encendedor", "Plástico para piso o techo", "Cinta adhesiva multiusos", "Tapete (alfombra para piso)", "Mascarillas"]}
+      ],
+      "especificos_titulo": "Según lo necesario para cada persona",
+      "especificos": [
+        {"grupo": "Para bebés e infantes", "articulos": ["Lata de leche en polvo/evaporada", "Biberón", "Papilla", "Pañales descartables", "Juego de cubiertos para niños", "Medicamentos", "Abrigo y ropa de cambio", "Juguetes"]},
+        {"grupo": "Uso femenino", "articulos": ["Toallas higiénicas"]},
+        {"grupo": "Mascotas", "articulos": ["Comida y agua", "Correa y recipientes"]},
+        {"grupo": "Adulto mayor", "articulos": ["Pañales geriátricos", "Ropa de cambio", "Medicamento"]},
+        {"grupo": "Otros", "articulos": ["Duplicado de llaves", "Lentes adicionales", "Fotocopia: DNI, licencia de conducir y pasaporte", "Fotocopia: Carnets de seguros y escrituras"]}
+      ],
+      "notas": ["Los artículos se pueden adecuar según la realidad de cada zona geográfica.", "Renovar según fecha de caducidad, mientras permanezcan almacenados."]
+    }
   },
   "telefonos": {
     "fuente": "Presidencia del Consejo de Ministros (gob.pe): Teléfonos de emergencia",

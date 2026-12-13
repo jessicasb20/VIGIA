@@ -232,6 +232,8 @@ VIGIA.traducciones("en", {
 
   // ── Capas y mapa ──
   "Lugares": "Places",
+  "Prepárate": "Get ready",
+  "Comunidad": "Community",
   "Riesgo por sector": "Risk by sector",
   "El color de cada sector, de bajo a alto": "The colour of each sector, from low to high",
   "Fotos de vecinos, no verificadas": "Neighbours' photos, unverified",
@@ -251,7 +253,11 @@ VIGIA.traducciones("en", {
   "Zonas de huaico INGEMMET": "INGEMMET debris-flow zones",
   "Huaicos registrados INGEMMET": "INGEMMET recorded debris flows",
   "Ejemplos del modelo": "Model training examples",
-  "Cómo se hizo el modelo y cuánto acierta": "How the model was built and how well it does",
+  "Capas técnicas del modelo y del satélite: están en «Cómo funciona»": "Technical model and satellite layers: see “How it works”",
+  "Qué muestra cada capa técnica": "What each technical layer shows",
+  "Mi cuenta": "My account",
+  "Abrir": "Open",
+  "Sin sesión. Es opcional: guarda tus lugares.": "Not signed in. It is optional: it saves your places.",
   "Satélite (Sentinel-2)": "Satellite (Sentinel-2)",
   "Imagen de satélite": "Satellite image",
   "Sin imagen de satélite": "No satellite image",

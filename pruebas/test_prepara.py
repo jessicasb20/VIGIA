@@ -2,7 +2,7 @@
 archivos y llamando al API. No usan internet. Cómo se ve y cómo se recorre se revisa con Playwright (CLAUDE.md).
 
 Lo que vigilan: que la vista exista y se llegue a ella, que NO use Gemini (así nunca se queda sin cuota), que
-el plan familiar salga de los textos oficiales, que no se guarden nombres ni teléfonos y que las frases sean cortas.
+el plan familiar salga de los textos oficiales, que lo escrito en el plan no salga del navegador y que las frases sean cortas.
 """
 import re
 from pathlib import Path
@@ -34,9 +34,9 @@ def test_la_vista_existe_y_se_llega_por_su_enlace(cliente):
     pagina = cliente.get("/").text
     assert 'id="vista-preparate"' in pagina and 'id="preparate"' in pagina
     assert '"#preparate": "preparate"' in pagina              # se puede entrar directo con el enlace
-    assert 'const VISTAS = ["zona", "copiloto", "mapa", "preparate"]' in pagina
-    # No tiene botón propio en la navegación: se llega desde Mi zona (la tarjeta) y desde la bienvenida
-    assert re.findall(r'<button type="button" data-vista="(\w+)"', pagina) == ["zona", "copiloto", "mapa"]
+    assert '"preparate"' in pagina[pagina.index("const VISTAS = ["):pagina.index("]", pagina.index("const VISTAS = ["))]
+    # Tiene su pestaña en la navegación, y además se llega desde Mi zona (la tarjeta) y desde la bienvenida
+    assert '<button type="button" data-vista="preparate">' in pagina
     zona = (WEB / "zona.js").read_text(encoding="utf-8")
     assert 'id="zona-preparacion"' in zona and "vigia:zona-pintada" in zona
     assert "vigia:zona-pintada" in CODIGO and "window.PREPARA" in CODIGO
@@ -63,11 +63,21 @@ def test_no_usa_gemini_ni_envia_nada_al_servidor():
     assert "https://wa.me/?text=" in CODIGO and 'CLAVE = "vigia_preparacion"' in CODIGO
 
 
-def test_el_plan_no_pide_nombres_ni_telefonos():
-    """No hay campos para escribir: las respuestas son botones y el plan deja espacios en blanco."""
-    assert "<input" not in CODIGO and "<textarea" not in CODIGO and "prompt(" not in CODIGO
-    assert 'BLANCO = "______"' in CODIGO
-    assert "VIGÍA no pide ni guarda nombres ni teléfonos" in CODIGO
+def test_lo_escrito_en_el_plan_no_sale_del_navegador():
+    """El plan deja escribir nombres, un lugar y un teléfono. Es opcional y se queda en el navegador:
+    no va al servidor ni a Gemini, "Escuchar" lo salta (la voz es de Polly) y solo viaja por WhatsApp."""
+    # Los únicos campos de texto son los del plan (y el buscador de zona, que es de zona.js)
+    campos = re.findall(r"<input[^>]*>", CODIGO, re.S)
+    assert len(campos) == 1 and 'data-campo="${l.campo}"' in campos[0] and 'autocomplete="off"' in campos[0], campos
+    assert "<textarea" not in CODIGO and "prompt(" not in CODIGO
+    # Lo que se lee en voz alta quita lo escrito antes de armar el texto
+    lee = CODIGO.split("function textoDe(cuerpo) {")[1].split("\n  }")[0]
+    assert 'copia.querySelectorAll(".prep-campo input").forEach(x => x.replaceWith("…"))' in lee
+    # Vacío, sale como la línea en blanco de siempre
+    assert 'BLANCO = "______"' in CODIGO and '|| BLANCO}' in CODIGO
+    assert "Lo que escribes se guarda solo en este navegador: VIGÍA no lo recibe." in CODIGO
+    # Se puede borrar de un toque
+    assert 'id="prep-borrar"' in CODIGO and "p.escrito = {}" in CODIGO
 
 
 def test_los_textos_respetan_las_reglas_del_proyecto():
@@ -90,6 +100,12 @@ def test_el_plan_sale_de_los_textos_oficiales(cliente):
         antes = cliente.get("/api/que_hacer", params={"nivel": "preparate", "peligro": peligro}).json()
         assert antes["hay_dato"] and any(re.search(r"puntos? de reuni[oó]n", paso, re.I) for paso in antes["recomendaciones"][0]["pasos"])
         assert antes["mochila"] and antes["mochila_detalle"]["lista_completa_en"].startswith("https://www.gob.pe/")
+        # La lista para marcar es la del tríptico del INDECI: 27 artículos indispensables en 7 grupos
+        lista = antes["mochila_detalle"]["lista"]
+        assert [g["grupo"] for g in lista["indispensables"]] == ["Higiene", "Botiquín", "Abrigo", "Alimentos No Perecibles",
+                                                                "Dinero", "Comunicación", "Diversos"]
+        assert sum(len(g["articulos"]) for g in lista["indispensables"]) == 27
+        assert lista["url"].startswith("https://www.gob.pe/") and "INDECI" in lista["fuente"]
         alerta = cliente.get("/api/que_hacer", params={"nivel": "alerta", "peligro": peligro}).json()
         assert alerta["hay_dato"] and len(alerta["recomendaciones"][0]["pasos"]) >= 3 and alerta["url"].startswith("https://www.gob.pe/")
     zona = cliente.get("/api/mi_zona", params={"sector_id": "Pedregal Alto"}).json()
@@ -102,3 +118,14 @@ def test_la_bienvenida_sale_solo_la_primera_vez_y_lleva_a_los_pasos():
     assert 'VIGIA.leer("vigia_bienvenida")' in CODIGO and 'VIGIA.guardar("vigia_bienvenida", 1)' in CODIGO
     assert "showModal()" in CODIGO and "VIGIA.cambiarIdioma(" in CODIGO      # selector de idioma
     assert 't("Empezar")' in CODIGO and "window.YAKU.abrir()" in CODIGO     # y el enlace a la simulación
+
+
+def test_quien_llega_con_un_enlace_ve_un_saludo_corto_y_no_una_ventana():
+    """Con ?sector= la ventana de bienvenida no tapa la zona: sale un saludo arriba de Mi zona, una sola vez.
+    Y al volver de la página de inicio de sesión (?code=) no sale ninguna de las dos."""
+    ventana = CODIGO.split("function bienvenida() {")[1].split("showModal()")[0]
+    assert 'pedido.has("sector") || pedido.has("code") || window.CUENTA?.volviendo' in ventana
+    saludo = CODIGO.split("function saludo() {")[1].split("\n  }")[0]
+    assert 'VIGIA.leer("vigia_bienvenida")' in saludo and 'VIGIA.guardar("vigia_bienvenida", 1)' in saludo
+    assert "conVentana" in saludo and 'has("code")' in saludo and "showModal" not in saludo
+    assert 'document.addEventListener("vigia:zona-pintada", () => { pintarTarjeta(); saludo(); });' in CODIGO

@@ -53,9 +53,13 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 
 **El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice.
 
-**Prepárate en 5 pasos.** Es la forma de poner la recomendación en práctica, con una sola acción por pantalla: elegir la zona, entender el nivel de hoy y qué significa cada uno de los cuatro, armar el plan familiar, activar los avisos por Telegram y practicar un reporte. El plan familiar sale de cuatro preguntas con botones (quiénes viven en casa, punto de reunión, mochila y contacto) y del texto oficial de gob.pe; no usa IA, así que nunca falla. No pide nombres ni teléfonos: deja líneas en blanco para llenarlas en familia, y se envía por WhatsApp desde el celular de la persona. El avance se guarda solo en el navegador y Mi zona lo muestra ("Tu preparación: 2 de 5"). Quien entra por primera vez ve una bienvenida de una pantalla que lleva a estos pasos.
+**Prepárate en 5 pasos.** Es la forma de poner la recomendación en práctica, con una sola acción por pantalla: elegir la zona, entender el nivel de hoy y qué significa cada uno de los cuatro, armar el plan familiar, activar los avisos por Telegram y practicar un reporte. El plan familiar sale de cuatro preguntas con botones (quiénes viven en casa, punto de reunión, mochila y contacto) y del texto oficial de gob.pe; no usa IA, así que nunca falla. La mochila trae la lista oficial del INDECI para marcar lo que ya se tiene, copiada tal cual. En el plan se puede escribir quién acompaña a quién, el lugar acordado y a quién llamar: es opcional, queda solo en el navegador (no va al servidor ni a la IA, y "Escuchar" no lo lee) y lo vacío sale como una línea en blanco. El plan se envía por WhatsApp desde el celular de la persona. El avance se guarda solo en el navegador y Mi zona lo muestra ("Tu preparación: 2 de 5"). Quien entra por primera vez ve una bienvenida de una pantalla que lleva a estos pasos.
 
-**El reporte guiado.** Reportar son tres pasos, uno por pantalla: la foto, el lugar y enviar. Al final, una pantalla explica qué pasó: si la IA revisó la foto, en qué cauce cayó el punto, si se avisó a alguien y que la foto no se guardó. Hay un modo práctica, con un dibujo y un lugar de ejemplo, que recorre los mismos pasos sin enviar nada.
+**El reporte guiado.** Reportar son tres pasos, uno por pantalla: la foto, el lugar y enviar. Al final, una pantalla explica qué pasó: si la IA revisó la foto, en qué cauce cayó el punto, si se avisó a alguien y qué pasó con la foto. Hay un modo práctica, con un dibujo y un lugar de ejemplo, que recorre los mismos pasos sin enviar nada.
+
+**Comunidad.** Una pestaña muestra los reportes aceptados de las últimas 24 horas, siempre como "Sin verificar", primero los de la zona de la persona y los que bajan hacia ella. De quien reportó solo se ve la zona ("Vecino de San Antonio"). Cada vecino puede marcar una vez "Yo también lo veo" o "Ya pasó". Dos "Yo también lo veo" de personas distintas en 30 minutos envían la alerta comunitaria aguas abajo, con las mismas reglas fijas de los avisos; dos "Ya pasó" lo dicen en la publicación y no envían nada. Comunidad no usa IA generativa.
+
+**Mi cuenta (opcional).** VIGÍA funciona sin cuenta. Quien crea una (correo y contraseña, con Amazon Cognito) guarda sus lugares (casa, trabajo, colegio, familia) y ve el nivel de hoy de cada uno en cualquier celular; con esa misma sesión confirma reportes en Comunidad y reporta sin identificarse cada vez. De la persona se guarda solo un número derivado de su cuenta y los sectores que eligió; el correo queda en Cognito. Desde "Mi cuenta" se cierra la sesión o se borran la cuenta y sus datos.
 
 **La voz.** El botón "Escuchar" de Mi zona, de cada respuesta del copiloto y de la ficha de un sector lee el texto con Amazon Polly (voz Lupe; con la página en inglés, Amy). El audio de cada texto se guarda en S3 para no pedirlo dos veces; el de la respuesta a una pregunta escrita y el del plan familiar no se guardan. Si Polly no responde, lee la voz del navegador.
 
@@ -78,12 +82,14 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
 | "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic), con el avance de los 5 pasos (13 dic) |
 | Copiloto con preguntas de un toque (sin IA), respuestas en tarjetas y respaldo si Gemini falla | Funciona (12 dic) |
-| Bienvenida, "Prepárate en 5 pasos" y plan familiar | Funciona (13 dic). Sin IA. Falta la prueba con una persona que no conozca la app |
+| Bienvenida, "Prepárate en 5 pasos" y plan familiar | Funciona (13 dic). Sin IA. Con la lista oficial de la mochila (INDECI) y campos opcionales para nombres, que quedan en el navegador. Falta la prueba con una persona que no conozca la app |
 | Simulación guiada "Revive el ciclón Yaku" | Funciona (13 dic). Lluvia y avisos reales; el reporte del vecino es recreado y se dice |
 | Reporte guiado en 3 pasos, con modo práctica | Funciona (13 dic). Probado con Google, la IA y Telegram simulados |
-| Mapa con tres interruptores (riesgo, reportes, espacios abiertos) | Funciona (13 dic). Las demás capas quedan plegadas en "Más capas" |
+| Comunidad: reportes de las últimas 24 h, "Yo también lo veo" y "Ya pasó" | Funciona (13 dic) con la base del servidor. Probada con Google, la IA y Telegram simulados. La tabla de DynamoDB y las fotos por 7 días en S3 están programadas; falta crear esos recursos en AWS |
+| Cuentas con Amazon Cognito y "Mis lugares" | Programado y probado con un Cognito simulado (13 dic). Falta crear el grupo de usuarios en AWS: hasta entonces la web no muestra nada de cuentas |
+| Mapa con tres interruptores (riesgo, reportes, espacios abiertos) | Funciona (13 dic). Lugares y cauces, plegados en "Más capas"; las capas técnicas se explican y se abren desde "Cómo funciona la IA" |
 | Lectura en voz alta con Amazon Polly | **Funciona (12 dic).** Si Polly no responde, lee la voz del navegador |
-| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Cómo se actualiza: [docs/aws.md](docs/aws.md) |
+| Publicación en AWS (EC2, CloudFront, S3, CloudWatch) | **Publicada (12 dic).** Funcionan Mi zona, el copiloto (botones y pregunta escrita), el mapa, la voz, el bot y la descarga automática del aviso y del pronóstico. Probada en un celular de verdad (13 dic). Cómo se actualiza: [docs/aws.md](docs/aws.md) |
 
 ## El modelo de riesgo
 
@@ -150,21 +156,24 @@ flowchart LR
 | Amazon CloudFront | Da HTTPS y la dirección pública | Funciona (12 dic). El servidor solo acepta visitas que llegan por CloudFront |
 | Amazon Polly | Lee en voz alta el nivel, los pasos y las respuestas | Funciona (12 dic), con el rol de la instancia y tope de gasto diario |
 | Amazon CloudWatch | Registros de la app y alarma si el servidor se cae | Funciona (12 dic): registros por 7 días y alarma con aviso por correo |
-| Amazon DynamoDB y Amazon Cognito | Comunidad y cuentas | Opcionales |
+| Amazon DynamoDB | Publicaciones y confirmaciones de Comunidad (se borran solas a los 7 días) y "Mis lugares" | Programado (13 dic); falta crear las tablas. Sin ellas la app guarda en su base SQLite |
+| Amazon Cognito | Cuentas opcionales: correo y contraseña, con su pantalla de inicio de sesión | Programado (13 dic); falta crear el grupo de usuarios |
 
 **IA generativa: Gemini, como API externa.** Redacta las respuestas del asistente y clasifica las fotos. Amazon Bedrock no se usa porque no tenía cupo en la cuenta gratuita del proyecto.
 
 Fuera de AWS: Google Earth Engine (variables del terreno y pronóstico), Telegram, OpenStreetMap y OpenFreeMap (mapa), y los datos del SENAMHI y el INGEMMET.
 
-La aplicación es FastAPI con una web sin frameworks ni paso de compilación (MapLibre GL JS), un bot de Telegram y una base SQLite. Todo corre en una sola imagen de Docker.
+La aplicación es FastAPI con una web sin frameworks ni paso de compilación (MapLibre GL JS), un bot de Telegram y una base SQLite. Comunidad y "Mis lugares" usan DynamoDB cuando sus tablas están configuradas y esa misma base SQLite cuando no, así que en una PC funcionan sin AWS. Todo corre en una sola imagen de Docker.
 
 ## Privacidad y uso responsable
 
 - **Telegram:** se guarda el número de chat, necesario para enviar avisos, y nada más de la persona.
-- **Reportes desde la web:** el inicio de sesión con Google sirve solo para distinguir personas y limitar el abuso. Se guarda un número derivado de un resumen de un solo sentido del identificador de la cuenta; nunca el nombre ni el correo.
-- **Las fotos no se guardan.** El navegador reduce la foto y le quita los datos de la cámara, incluido el GPS. El servidor la pasa a Gemini y conserva solo la clasificación y una línea de descripción.
+- **Reportes desde la web y confirmaciones en Comunidad:** el inicio de sesión (con Google o con la cuenta de VIGÍA) sirve solo para distinguir personas y limitar el abuso. Se guarda un número derivado de un resumen de un solo sentido del identificador de la cuenta; nunca el nombre ni el correo.
+- **Cuentas (opcionales):** el correo y la contraseña quedan en Amazon Cognito; VIGÍA no ve la contraseña ni guarda el correo en su base. Guarda solo los sectores que la persona marca como sus lugares, junto a ese número. La persona puede borrar su cuenta y sus datos desde "Mi cuenta".
+- **Las fotos.** El navegador reduce la foto y le quita los datos de la cámara, incluido el GPS. El servidor la pasa a Gemini y conserva la clasificación y una línea de descripción. Donde está activado el guardado para Comunidad (`FOTOS_COMUNIDAD`), la foto reducida de un reporte aceptado se guarda 7 días en un bucket privado de S3 y se ve con un enlace que vale 10 minutos; después se borra sola. Las fotos rechazadas nunca se guardan. Sin esa opción, ninguna foto se guarda.
+- **En Comunidad** solo se muestra la zona de quien reportó, nunca su nombre.
 - La base guarda el punto exacto de un reporte, necesario para seguir la quebrada. La API pública lo redondea a unos 100 m y nunca dice quién reportó.
-- **El plan familiar** y el avance de "Prepárate en 5 pasos" se guardan solo en el navegador de la persona. No se envían a VIGÍA ni a la IA, y no llevan nombres ni teléfonos.
+- **El plan familiar** y el avance de "Prepárate en 5 pasos" se guardan solo en el navegador de la persona. No se envían a VIGÍA ni a la IA. Los nombres y el teléfono que la persona escribe en su plan tampoco salen del navegador, salvo cuando ella misma envía el plan por WhatsApp.
 - Lo que se escribe en el chat no se guarda. Antes de enviar el texto a Gemini se quitan teléfonos, correos y números de documento.
 - Las preguntas y las fotos van a Gemini (Google), en su nivel gratuito. Por eso el chat pide no escribir nombre, teléfono ni dirección exacta.
 - Cada respuesta cita la fuente y la hora del dato y aclara que no reemplaza las alertas oficiales. Si falta un dato, lo dice.
@@ -189,7 +198,7 @@ uv run python scripts/verificar_entorno.py
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 364 pruebas, sin internet y sin claves
+uv run pytest                              # 416 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.
@@ -203,14 +212,14 @@ El aviso del SENAMHI y el pronóstico de lluvia se descargan solos al abrir la w
 ```
 app/        Backend en FastAPI: páginas y API, asistente, copiloto sin IA (preguntas con botón y tarjetas),
             herramientas y reglas de alerta, llamadas a Gemini, voz con Polly, clasificador de fotos,
-            reglas de los avisos, base SQLite
-web/        Web sin frameworks: Mi zona, copiloto, "Prepárate en 5 pasos", simulación de Yaku, mapa con sus
-            paneles, reporte guiado con foto, "Cómo funciona la IA"
+            reglas de los avisos, Comunidad, cuentas (Cognito) y "Mis lugares", base SQLite
+web/        Web sin frameworks: Mi zona, copiloto, "Prepárate en 5 pasos", Comunidad, Mi cuenta, simulación
+            de Yaku, mapa con sus paneles, reporte guiado con foto, "Cómo funciona la IA"
 bot/        Bot de Telegram
 notebooks/  El cuaderno de SageMaker que entrena el modelo, ya ejecutado
 scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pronóstico),
             aplicar_riesgo.py (pasa a la app los resultados de SageMaker), desplegar.sh (enciende la app
-            en el servidor), verificaciones
+            en el servidor) y servidor.env (lo que no es secreto y solo vale en el servidor), verificaciones
 docs/       aws.md: cómo está publicada en AWS y cómo se actualiza
 pruebas/    Pruebas automáticas (pytest) y las 30 preguntas de prueba del asistente
 data/       Capas GeoJSON, tablas del modelo, sus resultados (data/sagemaker/) y archivos de marzo de 2023

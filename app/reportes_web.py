@@ -12,12 +12,16 @@ El pedido:   POST /api/reportar?lat=-11.92&lon=-76.70&fecha=
 Privacidad
 - De Google solo se usa el identificador de la cuenta ("sub"), y ni siquiera ese se guarda: la base recibe un
   número calculado a partir de él (persona_de), que sirve para contar los reportes de cada persona y nada más.
-- No se guardan ni se escriben en los registros el nombre, el correo ni la foto. La foto solo pasa por la
-  memoria para que la IA la clasifique (app/vision.py le quita los metadatos). A Gemini va solo la imagen.
-- La respuesta nunca incluye a la persona ni nada que venga de Google.
+- No se guardan ni se escriben en los registros el nombre ni el correo. La foto pasa por la memoria para que
+  la IA la clasifique (app/vision.py le quita los metadatos). A Gemini va solo la imagen.
+- La foto solo se guarda si esta instalación tiene Comunidad con fotos (FOTOS_COMUNIDAD=1 y VIGIA_BUCKET) y el
+  reporte fue aceptado como huaico o inundación: queda privada 7 días (app/comunidad.py) y la respuesta lo dice
+  en "foto_guardada". Sin eso, la foto se descarta como siempre.
+- La respuesta nunca incluye a la persona ni nada que venga de Google o de la cuenta.
 
-Para activarlo hace falta GOOGLE_CLIENT_ID en .env (ver .env.example). Sin esa variable el servidor responde
-503 y la web ofrece reportar por Telegram.
+Quién reporta: primero se prueba si el token es de una cuenta de VIGÍA (app/cuentas.py, Amazon Cognito); si no
+lo es, se comprueba con Google como siempre. Hace falta al menos una de las dos cosas (cuentas o
+GOOGLE_CLIENT_ID en .env); sin ninguna el servidor responde 503 y la web ofrece reportar por Telegram.
 """
 import asyncio
 import hashlib
@@ -33,7 +37,7 @@ from google.auth.transport import requests as transporte_google
 from google.oauth2 import id_token
 from PIL import Image, UnidentifiedImageError
 
-from app import avisos, db, herramientas, telegram, vision
+from app import avisos, cuentas, db, herramientas, telegram, vision
 from app.red import direccion_de
 
 router = APIRouter()
@@ -100,10 +104,24 @@ def persona_de(sub: str) -> int:
 
 
 async def persona_del_pedido(request: Request) -> int:
-    """Lee el ID token de la cabecera Authorization y devuelve la persona. Si no vale, responde 401."""
+    """Lee el ID token de la cabecera Authorization y devuelve la persona. Si no vale, responde 401.
+
+    Primero se mira si es de una cuenta de VIGÍA (Cognito); si no lo es, se comprueba con Google.
+    """
     partes = request.headers.get("authorization", "").split()
     if len(partes) != 2 or partes[0].lower() != "bearer":
         raise HTTPException(401, NECESITA_SESION)
+    try:
+        cuenta = await asyncio.to_thread(cuentas.verificar, partes[1])    # puede salir a internet (llaves de Cognito)
+    except cuentas.SesionInvalida:
+        raise HTTPException(401, cuentas.SESION_INVALIDA)
+    except cuentas.SinConexion:
+        raise HTTPException(503, "No se pudo comprobar tu sesión en este momento. Inténtalo otra vez en un minuto. "
+                                 + avisos.EMERGENCIAS)
+    if cuenta and cuenta.get("sub"):
+        return cuentas.persona_de(str(cuenta["sub"]))
+    if not cliente_google():           # el token no es de una cuenta de VIGÍA y aquí no hay sesión de Google
+        raise HTTPException(401, SESION_INVALIDA)
     try:
         datos = await asyncio.to_thread(verificar_token, partes[1])    # puede salir a internet: fuera del hilo del servidor
     except errores_google.TransportError:
@@ -174,6 +192,11 @@ def revisar_y_avisar(persona: int, lat: float, lon: float, foto: bytes, fecha: s
         llegaron = telegram.enviar([{**aviso, "alerta_id": r["alerta_id"]} for aviso in r["avisos"]])
         avisados = llegaron.get(r["alerta_id"], 0)
         db.anotar_enviados(r["alerta_id"], avisados)
+    # Comunidad: el reporte aceptado de huaico o inundación queda como publicación (y su foto, si se guardan)
+    r["foto_guardada"] = False
+    if r["estado"] == "aceptado" and r["reporte_id"] and clasificacion.get("ok") and clasificacion.get("tipo") in avisos.PELIGRO:
+        from app import comunidad          # aquí y no arriba: comunidad.py importa este archivo
+        r["foto_guardada"] = comunidad.publicar_reporte(r["reporte_id"], foto)["foto_guardada"]
     return clasificacion, r, avisados
 
 
@@ -187,7 +210,7 @@ def _motivo(r: dict, fecha: str):
 @router.post("/api/reportar")
 async def reportar(request: Request, lat: float, lon: float, fecha: str = ""):
     """Recibe una foto y un punto, los revisa con las reglas de "la quebrada avisa" y avisa aguas abajo."""
-    if not cliente_google():
+    if not cliente_google() and not cuentas.configurada():
         raise HTTPException(503, SIN_CONFIGURAR)
     persona = await persona_del_pedido(request)
 
@@ -230,6 +253,7 @@ async def reportar(request: Request, lat: float, lon: float, fecha: str = ""):
         "foto": ({clave: clasificacion.get(clave) for clave in ("tipo", "gravedad", "descripcion")}
                  if clasificacion.get("ok") else None),
         "respuesta": r["respuesta"],
+        "foto_guardada": bool(r.get("foto_guardada")),   # cierto solo si quedó guardada 7 días para Comunidad
         "repeticion": bool(fecha),
         "fecha_simulada": fecha or None,
         "aviso_legal": herramientas.AVISO_LEGAL,

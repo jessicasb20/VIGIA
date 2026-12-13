@@ -1,0 +1,56 @@
+/* VIGÍA — "Mi cuenta" y "Mis lugares" (web/cuenta.js).
+   Se carga después del <style> de index.html y de zona.css: usa sus variables (--tinta-*, --agua, --n0 a --n3)
+   y sus clases comunes (.tarjeta, .rotulo, .boton, .enlace, .nota, .estado, .dialogo). Las mismas reglas de
+   diseño: un solo color de interfaz (el agua); los cálidos solo para el dato (el punto del nivel, que además va
+   escrito); todo lo que se toca mide 44 px o más; pensado primero para el celular. */
+
+/* ----- En Mi zona: mis lugares, debajo del nombre de la zona ----- */
+.zona-lugares { margin:0 0 12px; }
+.zona-lugares[hidden], .cuenta-tarjeta[hidden] { display:none; }
+.zona-lugares > .rotulo { display:block; margin-bottom:6px; }
+.lugares-fila { display:flex; gap:8px; overflow-x:auto; margin:0 -2px; padding:2px; scrollbar-width:none; }
+.lugares-fila::-webkit-scrollbar { display:none; }
+.lugar { flex:none; display:inline-flex; align-items:center; gap:8px; min-height:44px; max-width:100%; padding:6px 13px 6px 10px; border:0; border-radius:12px;
+         background:var(--tinta-2); color:var(--texto); box-shadow:inset 0 0 0 1px var(--linea-2); font:inherit; font-size:13px; line-height:1.25; text-align:left; cursor:pointer;
+         transition:background .15s; }
+.lugar:hover { background:var(--tinta-3); }
+.lugar[aria-current="true"] { box-shadow:inset 0 0 0 2px var(--agua); }
+.lugar svg, .cuenta-clave svg, .cuenta-lugar svg, .cuenta-abrir svg, .cuenta-entrar svg {
+  flex:none; width:18px; height:18px; fill:none; stroke:var(--agua); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.lugar-texto { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lugar-nivel { display:inline-flex; align-items:center; gap:6px; font-weight:700; white-space:nowrap; }
+.lugar-nivel::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--c, var(--n0)); }
+@media (min-width:761px) { .lugares-fila { flex-wrap:wrap; overflow:visible; } }
+
+/* ----- En Mi zona: la tarjeta de la cuenta ----- */
+.cuenta-para { margin:8px 0 12px; font-size:14px; line-height:1.5; text-wrap:pretty; }
+.cuenta-tarjeta .nota, .cuenta-ventana .cuenta-entrar + .nota, .cuenta-ventana .fila-botones + .nota { margin:10px 0 0; }
+.cuenta-entrar { min-height:44px; }
+.cuenta-correo-corto { max-width:62%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:none; letter-spacing:0; }
+.cuenta-guardar { margin:8px 0; font-size:14px; line-height:1.4; }
+.cuenta-claves { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+.cuenta-clave { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 15px 0 11px; border:0; border-radius:22px; background:var(--tinta-2); color:var(--texto);
+                box-shadow:inset 0 0 0 1px var(--linea-2); font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; transition:background .15s; }
+.cuenta-clave:hover { background:var(--tinta-3); }
+.cuenta-clave[aria-pressed="true"] { background:color-mix(in srgb, var(--agua) 16%, var(--tinta-2)); box-shadow:inset 0 0 0 2px var(--agua); }
+.cuenta-clave:disabled { opacity:.6; cursor:progress; }
+.cuenta-abrir { display:inline-flex; align-items:center; gap:7px; min-height:44px; }
+
+/* ----- La ventana "Mi cuenta" ----- */
+.cuenta-ventana .dialogo-cerrar { width:44px; height:44px; }
+.cuenta-ventana h3.rotulo { display:block; margin:18px 0 8px; }
+.cuenta-correo { display:flex; flex-direction:column; gap:2px; margin:0; overflow-wrap:anywhere; }
+.cuenta-correo b { font-size:14.5px; }
+.cuenta-lugares { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; }
+.cuenta-lugares li { display:flex; align-items:center; gap:4px; }
+.cuenta-lugar { flex:1; min-width:0; display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 12px; border:0; border-radius:12px; background:var(--tinta-2);
+                color:var(--texto); box-shadow:inset 0 0 0 1px var(--linea-2); font:inherit; font-size:13.5px; line-height:1.3; text-align:left; cursor:pointer; transition:background .15s; }
+.cuenta-lugar:hover { background:var(--tinta-3); }
+.cuenta-lugar-texto { flex:1; min-width:0; display:flex; flex-direction:column; }
+.cuenta-lugar-texto span { color:var(--suave); font-size:12.5px; overflow-wrap:anywhere; }
+.cuenta-lugar .estado { display:inline-flex; align-items:center; gap:6px; margin:0; font-size:12.5px; font-weight:700; white-space:nowrap; }
+.cuenta-quitar { flex:none; min-width:44px; min-height:44px; padding:0 8px; }
+.cuenta-guarda { display:flex; flex-direction:column; gap:5px; margin:0; padding-left:18px; color:var(--suave); font-size:13px; line-height:1.45; }
+.cuenta-pie { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 14px; margin-top:20px; }
+.cuenta-pie .boton, .cuenta-pie .enlace { min-height:44px; }
+@media (max-width:420px) { .cuenta-lugar .estado { font-size:12px; } .cuenta-pie .boton { flex:1; } }

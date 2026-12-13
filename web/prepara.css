@@ -93,6 +93,17 @@ body[data-vista="preparate"] #vista-preparate { display:block; overflow-y:auto; 
 .prep-opcion[aria-pressed="true"]::before { box-shadow:none;
   background:var(--agua) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306202b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 16px no-repeat; }
 
+/* La lista oficial de la mochila: filas más bajas, por grupos, y los artículos específicos plegados */
+.prep-opciones.chicas { gap:6px; margin:0 0 4px; }
+.prep-opcion.chica { min-height:46px; padding:6px 12px; font-size:14.5px; font-weight:500; }
+.prep-grupo { margin:14px 0 6px; font-size:11px; font-weight:600; font-stretch:80%; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); }
+.prep-paso .prep-tengo { margin:8px 0 12px; font-size:14.5px; font-weight:600; color:var(--texto); }
+.prep-especificos { margin:16px 0 10px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); }
+.prep-especificos summary { display:flex; align-items:center; min-height:48px; padding:8px 14px; font-size:14.5px; font-weight:600; color:var(--agua-fuerte); cursor:pointer; }
+.prep-especificos[open] { padding:0 10px 10px; }
+.prep-especificos[open] summary { padding-left:4px; }
+.prep-plan section > .enlace { min-height:44px; padding:0; font-size:14px; }
+
 /* El plan armado: se lee como una hoja. Los espacios en blanco los completa la familia */
 .prep-plan { margin:6px 0 10px; padding:2px 14px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); }
 .prep-plan section { padding:11px 0; border-top:1px solid var(--linea); }
@@ -100,7 +111,16 @@ body[data-vista="preparate"] #vista-preparate { display:block; overflow-y:auto; 
 .prep-plan h4 { margin:0 0 3px; font-size:11px; font-weight:600; font-stretch:80%; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); }
 .prep-paso .prep-plan p { margin:0 0 2px; font-size:14.5px; line-height:1.5; color:var(--texto); overflow-wrap:anywhere; }
 .prep-paso .prep-plan p.nota { margin-top:4px; font-size:12.5px; color:var(--tenue); }
-.prep-plan .blanco { display:inline-block; width:112px; max-width:60%; height:1em; margin-left:2px; border-bottom:1.5px dashed var(--tenue); vertical-align:baseline; }
+/* Los campos del plan: se ven como la línea en blanco de un formulario de papel. Lo escrito se queda en el navegador */
+.prep-campo { display:block; margin:6px 0 4px; }
+.prep-campo span { display:block; font-size:14.5px; line-height:1.4; color:var(--texto); }
+.prep-campo input { display:block; width:100%; min-height:46px; margin-top:2px; padding:6px 2px 4px; border:0; border-bottom:1.5px dashed var(--tenue); border-radius:0;
+  background:none; color:var(--texto); font:inherit; font-size:16px; font-weight:600; }      /* 16 px: con menos, el iPhone acerca la página al escribir */
+.prep-campo input::placeholder { color:var(--tenue); font-weight:400; opacity:1; }
+.prep-campo input:hover { border-bottom-color:var(--suave); }
+.prep-campo input:focus-visible { outline:0; border-bottom:2px solid var(--agua); padding-bottom:3.5px; }
+.prep-campo input:not(:placeholder-shown) { border-bottom-style:solid; border-bottom-color:var(--linea-2); }
+.prep-campo input:not(:placeholder-shown):focus-visible { border-bottom-color:var(--agua); }
 
 /* Pasos 4 y 5: la lista numerada de lo que hay que hacer y el código QR (solo en pantalla grande) */
 .prep-lista { margin:0 0 12px; padding:0; list-style:none; counter-reset:n; display:grid; gap:8px; }
@@ -130,6 +150,13 @@ body[data-vista="preparate"] #vista-preparate { display:block; overflow-y:auto; 
 .prep-barra i { height:6px; border-radius:3px; background:var(--tinta-3); }
 .prep-barra i.on { background:var(--agua); }
 .prep-tarjeta .boton { min-height:44px; }
+
+/* ── El saludo corto de la primera vez, arriba de Mi zona (a quien llega con el enlace de un sector) ── */
+.prep-saludo { margin:0 0 14px; padding:14px 16px 10px; border-radius:14px; background:var(--agua-fondo); box-shadow:inset 0 0 0 1px var(--agua); }
+.prep-saludo p { margin:4px 0 8px; font-size:15px; line-height:1.45; color:var(--texto); text-wrap:pretty; }
+.prep-saludo-botones { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; }
+.prep-saludo-botones .boton { min-height:46px; }
+.prep-saludo-botones .enlace { min-height:44px; padding:0 8px; }
 
 /* ── La bienvenida (solo la primera vez): una pantalla, tres líneas, el idioma y "Empezar" ── */
 .bienvenida::backdrop { background:rgba(4, 8, 12, .9); }

@@ -171,7 +171,8 @@ def test_un_reporte_desde_la_web_avisa_al_suscriptor_aguas_abajo(web):
     assert d["repeticion"] is False and d["fecha_simulada"] is None and d["aviso_legal"] == h.AVISO_LEGAL
     assert "no verificado" in d["respuesta"] and "aviso de vecino" in d["respuesta"]
     assert set(d) == {"estado", "nivel", "motivo", "reporte_id", "quebrada", "sectores", "hubo_aviso", "destinatarios",
-                      "avisados", "foto", "respuesta", "repeticion", "fecha_simulada", "aviso_legal"}
+                      "avisados", "foto", "respuesta", "foto_guardada", "repeticion", "fecha_simulada", "aviso_legal"}
+    assert d["foto_guardada"] is False                     # sin Comunidad con fotos, la foto se descarta como siempre
 
     # A Gemini fue la foto tal cual y nada más; por Telegram salió el aviso para el suscriptor
     assert web.fotos_revisadas == [imagen()]
