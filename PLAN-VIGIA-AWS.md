@@ -780,6 +780,8 @@ No probado: crear la cuenta con un correo de verdad (que llegue el código) y re
 
 ### README (en español)
 
+**Estado (13 dic, noche):** el README ya sigue este esquema completo y tiene sus capturas (`docs/capturas/`: Mi zona, copiloto, "Prepárate", la simulación de Yaku y el mapa, tomadas del enlace público). Queda repasarlo el lunes contra la lista final de abajo.
+
 1. La frase de la sección 2 y el enlace de la demo.
 2. El problema: la predicción existe, pero como un número o un mapa técnico que el vecino no entiende.
 3. Cómo funciona: el modelo predice, VIGÍA lo traduce y los vecinos se avisan. Con capturas de Mi zona, el copiloto y los 5 pasos.

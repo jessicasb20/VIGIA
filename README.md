@@ -29,6 +29,14 @@ La predicción existe: hay mapas de peligro, avisos oficiales y pronósticos de 
 
 ## Cómo funciona
 
+<p align="center">
+  <img src="docs/capturas/mi-zona.png" width="24%" alt="Mi zona: el nivel de hoy escrito, el porqué y el camino de la predicción a la recomendación">
+  <img src="docs/capturas/copiloto.png" width="24%" alt="Copiloto: una pregunta con botón respondida al instante con los datos de la zona, sin IA generativa">
+  <img src="docs/capturas/preparate.png" width="24%" alt="Prepárate en 5 pasos: el primer paso, elegir la zona">
+  <img src="docs/capturas/yaku.png" width="24%" alt="Simulación guiada del ciclón Yaku: el aviso rojo del 12 de marzo de 2023 y la lluvia prevista día por día">
+</p>
+<p align="center"><em>Mi zona, el copiloto, "Prepárate en 5 pasos" y la simulación del ciclón Yaku. Capturas del enlace público en un celular de 390 px, 13 dic 2026.</em></p>
+
 **1. El modelo predice.** Un modelo de aprendizaje automático ordena el terreno del distrito de menos a más propenso a huaicos e inundaciones. El distrito está dividido en 44 sectores y cada uno tiene un índice de 0 a 100.
 
 **2. VIGÍA lo traduce.** Para cada sector responde tres preguntas:
@@ -65,7 +73,8 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 
 **La prueba con marzo de 2023: "Revive el ciclón Yaku".** La app puede repetir, día por día, lo que habría dicho entre el 8 y el 21 de marzo de 2023. Un botón abre una guía de cinco momentos: la lluvia prevista que ya pasaba el umbral el 8 de marzo, el aviso rojo del SENAMHI del 12, la foto de un vecino, el aviso que llega aguas abajo y el balance. La lluvia y los avisos son los de esos días; el reporte del vecino y su mensaje están recreados con las reglas de hoy, y la pantalla lo dice. De los 7 días con huaicos habría tenido una alerta activa en 6. **No habría anticipado el 18 de marzo** (sin aviso vigente y 12,0 mm previstos, bajo el umbral), y la app lo dice. Un solo episodio no alcanza para calcular una tasa de aciertos.
 
-Capturas de pantalla: pendientes (se toman con la interfaz nueva).
+<p align="center"><img src="docs/capturas/mapa.jpg" width="96%" alt="El mapa: el índice de riesgo de cada sector, las quebradas y el resumen de hoy en el distrito"></p>
+<p align="center"><em>El mapa, en pantalla grande: índice de riesgo por sector, quebradas y el resumen de hoy.</em></p>
 
 ## Estado del proyecto
 
@@ -225,6 +234,7 @@ scripts/    Descarga de datos, Earth Engine (variables, grilla, quebradas, pron�
             aplicar_riesgo.py (pasa a la app los resultados de SageMaker), desplegar.sh (enciende la app
             en el servidor) y servidor.env (lo que no es secreto y solo vale en el servidor), verificaciones
 docs/       aws.md: cómo está publicada en AWS y cómo se actualiza
+            capturas/: las imágenes de este README
 pruebas/    Pruebas automáticas (pytest) y las 30 preguntas de prueba del asistente
 data/       Capas GeoJSON, tablas del modelo, sus resultados (data/sagemaker/) y archivos de marzo de 2023
 ```

@@ -72,6 +72,7 @@ data/sagemaker/    Los resultados tal como salieron de SageMaker: metricas.json,
 data/ingemmet/     Peligros geológicos del INGEMMET: procesos (polígonos), inventario y zonas_criticas (puntos)
 Dockerfile         Imagen del servidor (python:3.12-slim + uv; arranca scripts/arrancar_servidor.py)
 docs/aws.md        Cómo está publicada en AWS y cómo se actualiza, se suben las claves, se ven los registros y se apaga
+docs/capturas/     Las imágenes del README (Mi zona, copiloto, Prepárate, Yaku y el mapa), tomadas del enlace público el 13 dic con Playwright. Si cambia una pantalla, volver a tomarlas
 .claude/settings.json   Permisos de Claude Code: bloquea leer/editar .env, pip install y git push --force
 ```
 
