@@ -524,6 +524,14 @@
   #chat-form button:active { transform:scale(.93); }
   #chat-form button:disabled { opacity:.45; cursor:default; }
   #chat-form button svg { width:19px; height:19px; stroke-width:2; }
+  #chat-form button[hidden] { display:none; }
+  /* El micrófono es el botón secundario (Enviar sigue siendo el principal); lleno y latiendo = está escuchando */
+  #chat-form #chat-micro { border:1px solid var(--linea-2); background:none; color:var(--agua); }
+  #chat-form #chat-micro:hover { border-color:var(--agua); background:var(--agua-fondo); }
+  #chat-form #chat-micro[aria-pressed="true"] { border-color:var(--agua); background:var(--agua); color:var(--sobre-agua); animation:oyendo 1.3s ease-in-out infinite; }
+  @keyframes oyendo { 50% { box-shadow:0 0 0 5px var(--agua-fondo); } }
+  .chat-dictado { margin:0; padding:0 16px 6px; font-size:12.5px; line-height:1.4; color:var(--suave); }
+  .chat-dictado[hidden] { display:none; }
   .chat-nota { margin:0; padding:0 16px 11px; font-size:11.5px; color:var(--tenue); line-height:1.4; }
   .chat-nota a { color:var(--suave); text-underline-offset:2px; }
 
@@ -612,7 +620,7 @@
     .leyenda label { min-height:46px; }
     .fila { padding:11px 10px 12px; }
     #buscar, #pregunta { font-size:16px; }                         /* con menos de 16 px el iPhone acerca la pantalla al escribir */
-    #chat-form button { width:42px; height:42px; }
+    #chat-form button { width:44px; height:44px; }
     #sugerencias button { padding:9px 12px; }
   }
   @media (prefers-reduced-motion:reduce) {
@@ -828,8 +836,11 @@
       <div id="sugerencias"></div>
       <form id="chat-form">
         <textarea id="pregunta" rows="2" maxlength="500" placeholder="Escribe tu barrio y tu pregunta…" aria-label="Tu pregunta" data-t-attr="placeholder aria-label"></textarea>
-        <button type="submit" aria-label="Enviar" title="Enviar" data-t-attr="aria-label title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <!-- Dictar la pregunta: solo aparece si el navegador sabe convertir la voz en texto (ver "Hablarle al copiloto") -->
+        <button type="button" id="chat-micro" hidden aria-pressed="false" aria-label="Dictar la pregunta con el micrófono" title="Dictar la pregunta con el micrófono" data-t-attr="aria-label title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg></button>
+        <button type="submit" id="chat-enviar" aria-label="Enviar" title="Enviar" data-t-attr="aria-label title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </form>
+      <p id="chat-dictado" class="chat-dictado" role="status" hidden></p>
       <p class="chat-nota"><span data-t>No escribas tu nombre, teléfono ni dirección exacta. VIGÍA no reemplaza las alertas oficiales.</span>
         <a href="/como-funciona" data-t>Cómo funciona la IA</a></p>
     </section>
@@ -1835,7 +1846,7 @@ async function preguntar(texto) {
   texto = texto.trim();
   if (!texto || esperando) return;
   esperando = true;
-  document.querySelector("#chat-form button").disabled = true;
+  document.getElementById("chat-enviar").disabled = true;
   document.getElementById("sugerencias").classList.add("usado");     // ya no hacen falta las preguntas de ejemplo
   const pregunta = burbuja("usuario", esc(texto));
   conversacion.push({ rol: "usuario", texto });
@@ -1878,7 +1889,7 @@ async function preguntar(texto) {
   const caja = document.getElementById("mensajes");
   caja.scrollTop += pregunta.getBoundingClientRect().top - caja.getBoundingClientRect().top - 8;
   esperando = false;
-  document.querySelector("#chat-form button").disabled = false;
+  document.getElementById("chat-enviar").disabled = false;
 }
 
 document.getElementById("chat-form").onsubmit = e => {
@@ -1892,6 +1903,60 @@ document.getElementById("chat-form").onsubmit = e => {
 document.getElementById("pregunta").onkeydown = e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("chat-form").requestSubmit(); }
 };
+
+// ── Hablarle al copiloto ──
+// El navegador convierte la voz en texto (SpeechRecognition) y el texto queda en el cuadro de la pregunta: la persona
+// lo revisa y toca Enviar. Aquí no se envía nada: ni la pregunta ni el audio (VIGÍA nunca recibe el audio; el
+// navegador puede mandarlo a su fabricante para reconocerlo, y "Cómo funciona" lo dice). Donde el navegador no
+// lo tiene (Firefox, por ejemplo) el micrófono no aparece.
+(() => {
+  const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reconocedor) return;
+  const boton = document.getElementById("chat-micro"), estado = document.getElementById("chat-dictado"),
+        campo = document.getElementById("pregunta");
+  const MAXIMO = Number(campo.getAttribute("maxlength")) || 500;
+  const FALLOS = {
+    "not-allowed": () => t("El navegador no tiene permiso para usar el micrófono. Puedes escribir tu pregunta."),
+    "service-not-allowed": () => t("El navegador no tiene permiso para usar el micrófono. Puedes escribir tu pregunta."),
+    "audio-capture": () => t("No se encontró un micrófono. Puedes escribir tu pregunta."),
+    "network": () => t("El dictado necesita conexión a internet. Puedes escribir tu pregunta."),
+    "no-speech": () => t("No se oyó nada. Toca el micrófono y habla de nuevo."),
+  };
+  let oyente = null;
+  const avisar = texto => { estado.textContent = texto; estado.hidden = !texto; };
+  const parar = () => { try { oyente?.stop(); } catch { /* ya estaba detenido */ } };
+
+  function empezar() {
+    VIGIA.callar();                                   // que el micrófono no oiga la lectura en voz alta
+    const o = new Reconocedor(), antes = campo.value.trim();
+    let fallo = "", dicho = "";
+    o.lang = VIGIA.idioma === "en" ? "en-GB" : "es-PE";
+    o.interimResults = true;                          // el texto va saliendo mientras la persona habla
+    o.continuous = false;                             // una pregunta: se detiene solo al callar
+    o.onstart = () => { boton.setAttribute("aria-pressed", "true"); avisar(t("Escuchando. No digas tu nombre ni tu teléfono.")); };
+    o.onresult = e => {
+      dicho = Array.from(e.results, r => r[0].transcript).join(" ").replace(/\s+/g, " ").trim();
+      campo.value = ((antes ? antes + " " : "") + dicho).slice(0, MAXIMO);
+    };
+    o.onerror = e => { fallo = e.error; };
+    o.onend = () => {
+      oyente = null;
+      boton.setAttribute("aria-pressed", "false");
+      if (dicho) avisar(t("Listo. Revisa el texto y toca Enviar."));
+      else if (fallo === "aborted") avisar("");
+      else avisar((FALLOS[fallo] || FALLOS["no-speech"])());
+    };
+    oyente = o;
+    try { o.start(); }
+    catch { oyente = null; avisar(t("No se pudo usar el micrófono. Puedes escribir tu pregunta.")); }
+  }
+
+  boton.hidden = false;
+  boton.onclick = () => oyente ? parar() : empezar();
+  document.getElementById("chat-form").addEventListener("submit", () => { parar(); avisar(""); });
+  document.addEventListener("vigia:vista", parar);    // al cambiar de vista o salir de la página se deja de escuchar
+  addEventListener("pagehide", parar);
+})();
 </script>
 <!-- Pestaña "Hoy" del mapa, ficha del sector, ajustes y compartir -->
 <script src="/static/inicio.js"></script>

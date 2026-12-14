@@ -412,7 +412,7 @@ VIGIA.traducciones("en", {
     const mini = `<p class="prep-mini">${t("Pregunta {n} de {total}", { n: pregunta + 1, total: 4 })}</p>`;
     const atras = `<button type="button" class="enlace" id="prep-atras">${t("Anterior")}</button>`;
     const sigue = () => { pregunta++; VIGIA.guardar(CLAVE, e); pintar(); alPaso(); };
-    const alAtras = () => { const b = cuerpo.querySelector("#prep-atras"); if (b) b.onclick = () => { conLista = false; pregunta--; pintar(); }; };
+    const alAtras = () => { const b = cuerpo.querySelector("#prep-atras"); if (b) b.onclick = () => { conLista = false; pregunta--; pintar(); alPaso(); }; };
     // Una opción de las preguntas de una sola respuesta: al tocarla se guarda y se pasa a la siguiente
     const unica = (valor, texto, detalle = "") => `<button type="button" class="prep-opcion una" data-valor="${esc(valor)}">
       <span>${texto}${detalle ? `<small>${detalle}</small>` : ""}</span></button>`;
@@ -529,7 +529,7 @@ VIGIA.traducciones("en", {
       borrar.onclick = () => { p.escrito = {}; VIGIA.guardar(CLAVE, e); pintar(); alPaso(); avisar(t("Se borró lo que escribiste.")); };
       cuerpo.querySelector("#prep-guardar").onclick = () => hecho(3);
       cuerpo.querySelector("#prep-enviar").onclick = () => enviar(d, plan(d, of));
-      cuerpo.querySelector("#prep-rehacer").onclick = () => { conLista = false; pregunta = 0; pintar(); };
+      cuerpo.querySelector("#prep-rehacer").onclick = () => { conLista = false; pregunta = 0; pintar(); alPaso(); };
       const revisar = cuerpo.querySelector("#prep-revisar-lista");
       if (revisar) revisar.onclick = () => { conLista = true; pregunta = 2; pintar(); alPaso(); };
     }
@@ -729,7 +729,13 @@ VIGIA.traducciones("en", {
       <p>${t("VIGÍA te dice el nivel de alerta de esta zona para las próximas 48 horas y qué hacer.")}</p>
       <div class="prep-saludo-botones"><button type="button" class="boton">${t("Prepárate en 5 pasos")}</button>
         <button type="button" class="enlace">${t("Entendido")}</button></div>`;
-    const visto = () => { VIGIA.guardar("vigia_bienvenida", 1); caja.remove(); };
+    // Al quitar el saludo, el teclado y el lector de pantalla siguen en Mi zona, no al principio de la página
+    const visto = () => {
+      VIGIA.guardar("vigia_bienvenida", 1);
+      const conFoco = caja.contains(document.activeElement), sigue = document.querySelector("#zona .zona-cabeza");
+      caja.remove();
+      if (conFoco && sigue) { sigue.tabIndex = -1; sigue.focus({ preventScroll: true }); }
+    };
     caja.querySelector(".boton").onclick = () => { visto(); abrir(); };
     caja.querySelector(".enlace").onclick = visto;
     cabeza.before(caja);

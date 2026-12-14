@@ -201,6 +201,28 @@ def test_sin_pronostico_el_mensaje_es_para_el_vecino_y_tiene_ingles(datos):
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="Sin Node en esta PC no se puede revisar la sintaxis de los .js")
+def test_el_microfono_del_copiloto_dicta_pero_no_envia_ni_aparece_si_el_navegador_no_lo_tiene():
+    pagina = (WEB / "index.html").read_text(encoding="utf-8")
+    boton = re.search(r'<button type="button" id="chat-micro"[^>]*>', pagina).group(0)
+    assert " hidden" in boton and 'aria-pressed="false"' in boton and "aria-label=" in boton      # oculto hasta saber que hay dictado
+    assert pagina.index('id="pregunta"') < pagina.index('id="chat-micro"') < pagina.index('id="chat-enviar"')   # orden del teclado
+    assert 'id="chat-dictado" class="chat-dictado" role="status"' in pagina                       # el estado se anuncia
+    dictado = pagina[pagina.index("// ── Hablarle al copiloto ──"):]
+    dictado = dictado[:dictado.index("</script>")]
+    assert "window.SpeechRecognition || window.webkitSpeechRecognition" in dictado and "if (!Reconocedor) return;" in dictado
+    assert '"es-PE"' in dictado and '"en-GB"' in dictado
+    assert "VIGIA.callar()" in dictado                               # no se graba la lectura en voz alta
+    assert "No digas tu nombre ni tu teléfono" in dictado
+    # Dictar solo llena el cuadro: enviar sigue siendo cosa de la persona, y el audio nunca pasa por VIGÍA
+    for prohibido in ("preguntar(", "fetch(", "requestSubmit", "/api/"):
+        assert prohibido not in dictado, prohibido
+    # Los dos archivos que apagan "Enviar" mientras responde lo buscan por su id, no como "el primer botón"
+    for archivo in ("index.html", "copiloto.js"):
+        assert '#chat-form button")' not in (WEB / archivo).read_text(encoding="utf-8"), archivo
+    como = (WEB / "como-funciona.html").read_text(encoding="utf-8")
+    assert "VIGÍA no recibe ni guarda el audio" in como and "VIGÍA neither receives nor stores the audio" in como
+
+
 def test_los_archivos_js_no_tienen_errores_de_sintaxis():
     """Un nombre declarado dos veces deja la página entera en blanco: Node lo detecta sin abrir un navegador."""
     for archivo in sorted(WEB.glob("*.js")):

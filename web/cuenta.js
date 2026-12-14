@@ -256,9 +256,28 @@ VIGIA.traducciones("en", {
     irA("zona");
   }
 
+  // Las dos piezas de Mi zona se pintan enteras cada vez. Para que el teclado y el lector de pantalla no
+  // pierdan su lugar, el botón que tenía el foco lo vuelve a tener (volverA: el que se acaba de apretar,
+  // que queda apagado mientras se guarda y por eso suelta el foco).
+  let volverA = "";
+  function marcaDe(f) {
+    if (!f?.matches) return "";
+    if (f.matches("#zona-cuenta .cuenta-clave")) return `#zona-cuenta .cuenta-clave[data-clave="${f.dataset.clave}"]`;
+    if (f.matches("#zona-cuenta .cuenta-abrir")) return "#zona-cuenta .cuenta-abrir";
+    if (f.matches("#zona-cuenta .cuenta-entrar")) return "#zona-cuenta .cuenta-entrar";
+    if (f.matches("#zona-lugares .lugar")) return `#zona-lugares .lugar[data-id="${f.dataset.id}"]`;
+    return "";
+  }
   function pintarEnMiZona() {
     const fila = document.getElementById("zona-lugares"), tarjeta = document.getElementById("zona-cuenta");
     if (!fila || !tarjeta) return;
+    const f = document.activeElement;
+    const marca = fila.contains(f) || tarjeta.contains(f) ? marcaDe(f) : f === document.body ? volverA : "";
+    if (f === document.body || marca) volverA = "";
+    pintarLasDos(fila, tarjeta);
+    if (marca) document.querySelector(marca)?.focus({ preventScroll: true });
+  }
+  function pintarLasDos(fila, tarjeta) {
     const zona = zonaActual();
     if (!config.activa) { fila.hidden = tarjeta.hidden = true; return; }
 
@@ -294,6 +313,7 @@ VIGIA.traducciones("en", {
     tarjeta.querySelectorAll(".cuenta-clave").forEach(b => {
       b.onclick = () => {
         const clave = b.dataset.clave;
+        volverA = document.activeElement === b ? marcaDe(b) : "";      // solo si de verdad tenía el foco (con el dedo, en iPhone, no lo tiene)
         tarjeta.querySelectorAll(".cuenta-clave").forEach(x => { x.disabled = true; });
         if (b.getAttribute("aria-pressed") === "true") cambiar("DELETE", clave, null, t("Quitado: {lugar}", { lugar: nombre(clave) }));
         else cambiar("PUT", clave, { sector_id: zona.id }, t("Guardado: {lugar} · {zona}", { lugar: nombre(clave), zona: zona.nombre }));
@@ -310,6 +330,8 @@ VIGIA.traducciones("en", {
 
   // ----- La ventana "Mi cuenta" -----
   let confirmando = false;     // se está preguntando si de verdad se borra la cuenta
+  let abridor = null;          // quién abrió la ventana: ahí vuelve el foco al cerrarla
+  let trasQuitar = -1;         // fila del lugar que se acaba de quitar: el foco sigue en esa parte de la lista
 
   function ventana() {
     let d = document.getElementById("cuenta-ventana");
@@ -323,7 +345,15 @@ VIGIA.traducciones("en", {
         <div class="dialogo-cuerpo"></div>`;
       d.querySelector(".dialogo-cerrar").onclick = () => d.close();
       d.addEventListener("click", e => { if (e.target === d) d.close(); });      // clic fuera del cuadro
-      d.addEventListener("close", () => { confirmando = false; });
+      d.addEventListener("close", () => {
+        confirmando = false;
+        // El navegador devuelve el foco a quien abrió la ventana, pero la tarjeta de Mi zona se repintó mientras
+        // estaba abierta y ese botón ya no existe: se busca el de ahora
+        const a = abridor;
+        abridor = null;
+        const f = document.activeElement;
+        if (a && (!f || f === document.body || d.contains(f))) (typeof a === "string" ? document.querySelector(a) : a)?.focus?.();
+      });
       document.body.appendChild(d);
     }
     return d;
@@ -333,6 +363,7 @@ VIGIA.traducciones("en", {
     if (!config.activa) return;
     confirmando = false;
     const d = ventana();
+    if (!d.open) abridor = marcaDe(document.activeElement) || document.activeElement;
     if (!d.open) d.showModal();
     pintarVentana();
     if (sesion) cargarLugares();                // el nivel de cada lugar, al día
@@ -343,16 +374,29 @@ VIGIA.traducciones("en", {
     if (!d?.open) return;
     const cuerpo = d.querySelector(".dialogo-cuerpo");
     d.querySelector("h2").textContent = confirmando ? t("¿Borrar tu cuenta?") : t("Mi cuenta");
+    // El cuerpo se pinta entero: lo que tenía el foco lo vuelve a tener (focoDeVentana, al final de cada camino)
+    const f = document.activeElement, dentro = cuerpo.contains(f);
+    const marca = !dentro ? "" : f.matches(".cuenta-lugar") ? `.cuenta-lugar[data-id="${f.dataset.id}"]`
+      : f.matches(".cuenta-quitar") ? `.cuenta-quitar[data-clave="${f.dataset.clave}"]`
+      : "." + ([...f.classList].find(c => c.startsWith("cuenta-")) || "cuenta-salir");
+    const focoDeVentana = () => {
+      const quitar = cuerpo.querySelectorAll(".cuenta-quitar");
+      if (trasQuitar >= 0 && (dentro || f === document.body))
+        (quitar[Math.min(trasQuitar, quitar.length - 1)] || cuerpo.querySelector(".cuenta-salir, .cuenta-entrar"))?.focus();
+      else if (dentro) (cuerpo.querySelector(marca) || d.querySelector(".dialogo-cerrar")).focus();
+      trasQuitar = -1;
+    };
     if (!sesion) {
       cuerpo.innerHTML = paraQueSirve();
       cuerpo.querySelector(".cuenta-entrar").onclick = () => entrar();
+      focoDeVentana();
       return;
     }
     if (confirmando) {
       cuerpo.innerHTML = `<p>${t("Se borran tus lugares guardados y tu correo de Amazon Cognito. No se puede deshacer.")}</p>
         <div class="cuenta-pie"><button type="button" class="boton secundario cuenta-no">${t("No, volver")}</button>
           <button type="button" class="boton cuenta-si">${t("Sí, borrar todo")}</button></div>`;
-      cuerpo.querySelector(".cuenta-no").onclick = () => { confirmando = false; pintarVentana(); };
+      cuerpo.querySelector(".cuenta-no").onclick = () => { confirmando = false; pintarVentana(); cuerpo.querySelector(".cuenta-borrar")?.focus(); };
       cuerpo.querySelector(".cuenta-si").onclick = e => borrarCuenta(e.currentTarget);
       cuerpo.querySelector(".cuenta-no").focus();
       return;
@@ -377,10 +421,15 @@ VIGIA.traducciones("en", {
         <button type="button" class="enlace cuenta-borrar">${t("Borrar mi cuenta y mis datos")}</button></div>`;
     cuerpo.querySelectorAll(".cuenta-lugar").forEach(b => { b.onclick = () => { d.close(); irALugar(b.dataset.id); }; });
     cuerpo.querySelectorAll(".cuenta-quitar").forEach(b => {
-      b.onclick = () => { b.disabled = true; cambiar("DELETE", b.dataset.clave, null, t("Quitado: {lugar}", { lugar: nombre(b.dataset.clave) })); };
+      b.onclick = () => {
+        trasQuitar = document.activeElement === b ? [...cuerpo.querySelectorAll(".cuenta-quitar")].indexOf(b) : -1;
+        b.disabled = true;
+        cambiar("DELETE", b.dataset.clave, null, t("Quitado: {lugar}", { lugar: nombre(b.dataset.clave) }));
+      };
     });
     cuerpo.querySelector(".cuenta-salir").onclick = salir;
     cuerpo.querySelector(".cuenta-borrar").onclick = () => { confirmando = true; pintarVentana(); };
+    focoDeVentana();
   }
 
   // Borra primero lo que guarda VIGÍA y después la cuenta de Cognito, con el permiso de la propia persona

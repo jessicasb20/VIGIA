@@ -191,7 +191,7 @@
   async function responder(p, sector) {
     if (esperando) return;
     esperando = true;
-    document.querySelector("#chat-form button").disabled = true;
+    document.getElementById("chat-enviar").disabled = true;
     caja.classList.add("usado");
     const textoDeLaPregunta = ds(p.pregunta);
     const pregunta = burbuja("usuario", esc(textoDeLaPregunta));
@@ -218,7 +218,7 @@
     const lista = document.getElementById("mensajes");
     lista.scrollTop += pregunta.getBoundingClientRect().top - lista.getBoundingClientRect().top - 8;
     esperando = false;
-    document.querySelector("#chat-form button").disabled = false;
+    document.getElementById("chat-enviar").disabled = false;
   }
 
   // ----- Saludo -----

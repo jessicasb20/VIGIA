@@ -193,3 +193,16 @@ body.yaku-abierta #reportar-boton { display:none; }
   .yaku-dias { --barras:72px; }
   .yaku-dia .pista { width:min(18px, 62%); }
 }
+
+/* ── Ventanas bajas: pantalla ampliada al 200 % (1280 × 800 se vuelve 640 × 400) o celular echado ──
+   Lo demás de las ventanas bajas está al final de zona.css. Lo vigila pruebas/test_accesibilidad.py. */
+@media (max-height:480px) and (max-width:760px) {
+  .yaku-franja { padding:4px 10px 7px 14px; gap:3px 10px; font-size:12px; }
+  .yaku-pie { padding-top:5px; padding-bottom:calc(5px + env(safe-area-inset-bottom)); }
+}
+/* Baja y angosta (320 × 256): al cuerpo de la guía le quedaban 10 px. Se desliza la hoja entera
+   y "Anterior" / "Siguiente" quedan al final de cada momento. */
+@media (max-height:480px) and (max-width:479px) {
+  .yaku { overflow-y:auto; }
+  .yaku-cuerpo { flex:none; overflow:visible; }
+}

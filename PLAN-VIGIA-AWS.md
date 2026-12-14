@@ -1,7 +1,7 @@
 # VIGÍA en AWS · Plan de trabajo (11 al 14 de diciembre de 2026)
 
 > Plan de trabajo de Jessica y Eduardo. **Va en el repositorio, como cualquier otro archivo** (decidido el 12 dic: los dos trabajan con él y se actualiza con `git pull` / `git push`). Como el repo es público, aquí nunca se escriben claves, tokens ni correos.
-> Versión 3.8, domingo 13 dic (noche). Cambios de la 3.8: se crearon en AWS los recursos de Comunidad y de las cuentas (dos tablas de DynamoDB, la regla de 7 días del bucket, el grupo de usuarios de Cognito y los permisos del rol), se activaron en el servidor y se probaron de verdad (sección 12). Cambios de la 3.7: entraron los opcionales 11 (Comunidad) y 13 (cuentas con Cognito y "Mis lugares"), programados y probados con todo simulado. Además, a pedido de Jessica: el plan familiar deja escribir nombres (quedan en el navegador), la mochila trae la lista oficial del INDECI, "Prepárate" y "Comunidad" tienen pestaña, las capas técnicas se mudaron a "Cómo funciona" y quien llega con el enlace de un sector ve un saludo corto (secciones 8 y 9). Jessica probó el enlace público en un celular de verdad y funciona. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
+> Versión 3.9, domingo 13 dic (noche). Cambios de la 3.9: se cerró la lista de accesibilidad (opcional 14: la pantalla ampliada al 200 % y un repaso con teclado de lo nuevo, sección 10) y entró el micrófono del copiloto (sección 12, "Solo si sobra tiempo"). Cambios de la 3.8: se crearon en AWS los recursos de Comunidad y de las cuentas (dos tablas de DynamoDB, la regla de 7 días del bucket, el grupo de usuarios de Cognito y los permisos del rol), se activaron en el servidor y se probaron de verdad (sección 12). Cambios de la 3.7: entraron los opcionales 11 (Comunidad) y 13 (cuentas con Cognito y "Mis lugares"), programados y probados con todo simulado. Además, a pedido de Jessica: el plan familiar deja escribir nombres (quedan en el navegador), la mochila trae la lista oficial del INDECI, "Prepárate" y "Comunidad" tienen pestaña, las capas técnicas se mudaron a "Cómo funciona" y quien llega con el enlace de un sector ve un saludo corto (secciones 8 y 9). Jessica probó el enlace público en un celular de verdad y funciona. Cambios de la 3.6: "Prepárate en 5 pasos" (sección 8) y el resto de la interfaz (sección 9: bienvenida, simulación guiada, reporte guiado y mapa de tres interruptores) están hechos; con eso están los diez imprescindibles. Cambios de la 3.5: la voz con Polly (sección 10) y la publicación en AWS (sección 11) están hechas; la guía para actualizar el servidor es `docs/aws.md`. Cambios de la 3.4: el Bloque B (Mi zona y el copiloto) está hecho (sección 7). Cambios de la 3.3: el plan se sube a GitHub; el toolkit de AWS ya está conectado en la PC de Jessica (sección 5.6); el notebook `vigia-modelo` y su rol ya existen en el proyecto "Bootcamp AWS" (secciones 1 y 6); la limpieza del repositorio y el primer commit están hechos (sección 5.3); se agregó la comparación con lo que ya existe (sección 18). Todas las horas son de Lima (UTC-5).
 
 ## 0. En un minuto
 
@@ -112,7 +112,7 @@ Diseño de referencia: "VIGÍA · Pantallas nuevas" (https://claude.ai/artifact/
 13. Cuentas con Cognito y "Mis lugares".
 14. Lista completa de accesibilidad.
 
-**Solo si sobra tiempo:** hablarle al copiloto con el micrófono y una línea de tiempo de avisos oficiales.
+**Solo si sobra tiempo:** hablarle al copiloto con el micrófono y una línea de tiempo de avisos oficiales. (El micrófono entró el 13 dic; la línea de tiempo, no.)
 
 **Fuera:** Bedrock, chat entre usuarios, aimara, noticias.
 
@@ -529,7 +529,7 @@ Lo que pedía el plan:
 - [x] Letra grande y alto contraste funcionan en las pantallas nuevas (los ajustes ya existen).
 - [x] Ninguna información depende solo del color.
 - [x] Botones e íconos con nombre para lectores de pantalla.
-- [ ] La página sigue usable con la pantalla ampliada al 200 %.
+- [x] La página sigue usable con la pantalla ampliada al 200 %.
 
 **Avance (13 dic):** revisado en las pantallas nuevas (Prepárate, simulación y reporte guiado) con un navegador de prueba, no con personas:
 
@@ -537,7 +537,18 @@ Lo que pedía el plan:
 - **Letra enorme y alto contraste:** sin desborde horizontal ni botones cortados en celular (390 px). Los botones miden 44 px o más de alto (el "Salir" de la franja amarilla se ve de 30 px, pero su zona táctil es de 46).
 - **Color:** el nivel va siempre escrito; en la línea de tiempo de la simulación cada día lleva la letra del aviso, la frase "pasa el umbral" y una tabla; los pasos hechos llevan una marca y la palabra "listo" para el lector de pantalla.
 - **Nombres:** ningún botón ni enlace sin nombre y ninguna imagen sin texto alternativo. Falta oírlo con un lector de pantalla de verdad.
-- **200 %:** no hay desborde horizontal y todo se alcanza, pero en una ventana baja (1280 × 800 ampliada al 200 %) la barra de arriba y las de abajo dejan poco alto para el contenido. Por eso queda sin marcar.
+- **200 %:** no había desborde horizontal y todo se alcanzaba, pero en una ventana baja (1280 × 800 ampliada al 200 %, que equivale a 640 × 400) la barra de arriba y las de abajo dejaban poco alto para el contenido. Se arregló el 13 dic por la noche (párrafo siguiente).
+
+**Avance (13 dic, noche):** el punto del 200 % y un repaso con teclado de lo nuevo del día (Comunidad, Mi cuenta, la lista de la mochila, los campos del plan, el saludo corto y las cinco pestañas). Todo con un navegador de prueba (Edge) y con Cognito, Google y Telegram simulados; no con personas.
+
+- **200 % (ventana de 640 × 400):** la barra pasa a una sola fila y las barras de abajo se hacen más bajas. El contenido tenía 240 px de alto (60 %) y ahora tiene 306 (77 %); en simulación, de 168 (42 %) a 267 (67 %); el mapa, de 182 a 260 (65 %). En el copiloto el cuadro para escribir quedaba cortado: ahora se ve entero. Con letra enorme, 283 px (71 %). Sin desborde horizontal, los 115 / 116 / 105 siempre a la vista, y las ventanas (ajustes, elegir zona, Mi cuenta, reportar, bienvenida) caben y se cierran con Escape; la guía de Yaku también cabe y se cierra con "Salir".
+- **Más ampliado todavía (320 × 256):** se puede usar, pero justo: el contenido pasa de 56 px (22 %) a 120 (47 %) y el mapa queda en 74 px. La guía de Yaku y la hoja del mapa ya no se cortan.
+- **Celular echado (844 × 390):** la columna de la navegación se cortaba ("Mapa" a medias y "Cómo funciona" fuera de la pantalla). Ahora cabe entera.
+- **Tamaños normales:** vueltos a medir después de los cambios (390 × 844, 761, 820, 1024, 1280 y 1440 px; letra normal y enorme; hoy y simulación; las cinco vistas): la barra y la navegación miden lo mismo que antes. Las reglas nuevas solo actúan con 480 px de alto o menos (520 en pantalla ancha).
+- **Teclado en lo nuevo:** Tab llega a todo y en orden, Enter y Espacio activan, el foco se ve y Escape cierra Mi cuenta. Se arregló que el foco se perdía al repintar: al confirmar un reporte en Comunidad, al guardar o quitar un lugar, al cerrar la ventana de Mi cuenta, con "Anterior" y "Cambiar mis respuestas" del plan y con "Entendido" del saludo. En los campos del plan el foco casi no se notaba: ahora se marca con la línea y el fondo celestes (y con contorno en alto contraste).
+- **Nombres, color y tamaño en lo nuevo:** ningún botón, enlace ni campo sin nombre; el nivel de cada lugar y el "Sin verificar" de Comunidad van escritos; "Yo también lo veo", los lugares y los artículos de la mochila dicen si están marcados; el resultado se anuncia al lector de pantalla. En celular (390 px) con letra enorme y alto contraste, botones de 44 px o más y sin desborde.
+- **Lo que vigilan las pruebas:** `pruebas/test_accesibilidad.py` (8 pruebas) lee el código y avisa si se quitan estas reglas. No abre un navegador.
+- **Falta:** oírlo con un lector de pantalla de verdad (TalkBack, VoiceOver o NVDA), probarlo con personas y en un celular de verdad, y la pantalla de inicio de sesión de Cognito, que no es nuestra. El 200 % se midió achicando la ventana, que es lo que hace el navegador al ampliar; no con el zoom de un celular.
 
 ---
 
@@ -671,6 +682,8 @@ Después:
 
 Entre las 18:00 y las 23:00 del domingo caben uno o dos.
 
+**Lo que entró (decisión de Jessica, 13 dic):** los opcionales 11, 13 y 14, y de "solo si sobra tiempo", el micrófono del copiloto. No entraron el quechua (opcional 12: no hubo quien revisara los textos críticos) ni la línea de tiempo de avisos oficiales (hoy solo se guarda el aviso vigente, no su historial).
+
 ### 11 · Comunidad
 
 - Pestaña con los reportes de la quebrada del usuario: tipo, zona, hace cuánto, lo que dijo la revisión automática y la etiqueta "Sin verificar".
@@ -732,6 +745,8 @@ No probado: crear la cuenta con un correo de verdad (que llegue el código) y re
 ### Solo si sobra tiempo
 
 - **Hablarle al copiloto:** reconocimiento de voz del navegador (`SpeechRecognition`, idioma `es-PE`). Funciona en Chrome, Edge y Android; si el navegador no lo tiene, el micrófono se oculta.
+  **Hecho (13 dic, a pedido de Jessica):** un micrófono junto a "Enviar" dicta la pregunta en el cuadro (`es-PE`; `en-GB` con la página en inglés). No la envía solo: la persona revisa el texto y toca "Enviar", para no gastar Gemini con una frase mal entendida. Pide no decir el nombre ni el teléfono, deja de escuchar al enviar o al cambiar de pestaña y calla la lectura en voz alta mientras escucha. El audio nunca pasa por VIGÍA; el navegador puede enviarlo a su fabricante para reconocerlo, y "Cómo funciona" lo dice.
+  Probado con un reconocedor de voz simulado (el navegador de prueba no tiene micrófono): dictar, conservar lo ya escrito, sin permiso, sin oír nada, detener, inglés, letra enorme, teclado y navegador sin dictado. Con el reconocedor de verdad del Edge de prueba (sin voz humana) también responde: sin permiso lo dice, y con permiso escucha y termina. No probado: hablando de verdad, en Chrome, en un celular Android y en iPhone.
 - **Línea de tiempo de avisos oficiales** dentro de Comunidad.
 
 ---

@@ -281,3 +281,55 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
   .maplibregl-ctrl-bottom-right { right:0; max-width:none; }
   .dialogo .zona-buscador .opciones { max-height:38vh; }
 }
+
+/* ── Ventanas bajas: pantalla ampliada al 200 % (1280 × 800 se vuelve 640 × 400) o celular echado ──
+   Solo con 480 px de alto o menos y el diseño de celular (760 px de ancho o menos): en los tamaños normales no
+   cambia nada. La barra de arriba y las dos de abajo pierden alto para dejárselo al contenido. Los 115 / 116 / 105
+   siguen arriba, y lo único que se quita es adorno. Lo vigila pruebas/test_accesibilidad.py. */
+@media (max-height:480px) and (max-width:760px) {
+  /* Barra: la marca queda en su icono (el nombre sigue ahí para el lector de pantalla) y las filas son más bajas */
+  #barra { min-height:0; }
+  #barra h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .marca { height:44px; padding:0 4px 0 10px; }
+  #lecturas { height:42px; }
+  #lluvia-medidor { display:none; }
+  /* Navegación y pestañas del mapa: icono y nombre en una fila */
+  #nav { padding-top:2px; padding-bottom:calc(2px + env(safe-area-inset-bottom)); }
+  #nav button { flex-direction:row; gap:6px; min-height:44px; }
+  #nav svg { width:18px; height:18px; }
+  #tabs { padding-top:3px; padding-bottom:calc(3px + env(safe-area-inset-bottom)); }
+  #tabs button { flex-direction:row; gap:6px; height:40px; }
+  #tabs button .cuenta { position:static; translate:none; }
+  /* La hoja del mapa mide media pantalla, pero nunca más que el hueco que queda encima de sus pestañas
+     (con 256 px de alto medía 128 en un hueco de 87 y su borde de arriba, con el asa para cerrarla, quedaba cortado) */
+  #lateral { top:0; }
+  #panel { flex:0 1 auto; min-height:0; }
+  /* Franjas amarillas de la simulación: más bajas */
+  .sim-franja { padding:4px 10px 7px; gap:3px 10px; font-size:12px; }      /* la de la guía de Yaku: al final de yaku.css */
+  /* Copiloto: sin su encabezado (la pestaña ya dice dónde estás) y con las preguntas de ejemplo en un hueco que se
+     desliza. Si aun así no cabe, se desliza la vista entera: el cuadro para escribir nunca queda cortado */
+  body[data-vista="copiloto"] #vista-copiloto { overflow-y:auto; }
+  #vista-copiloto .chat { flex:1 0 calc(300px * var(--escala)); }
+  #vista-copiloto .chat-cabeza { display:none; }
+  #sugerencias { max-height:88px; overflow-y:auto; }
+}
+/* Con 540 px de ancho o más, la barra entera cabe en una fila: las lecturas se deslizan de lado dentro de su hueco */
+@media (max-height:480px) and (min-width:540px) and (max-width:760px) {
+  #barra { flex-wrap:nowrap; }
+  #lecturas { order:0; flex:1 1 0; height:44px; border-top:0; }
+  .lectura:first-child { border-left:1px solid var(--linea); }
+}
+/* Baja y angosta (320 px): en las dos barras de abajo, solo los nombres; y la franja de la simulación ya no se queda
+   fija arriba (ocuparía media pantalla): se va al deslizar. El botón amarillo de la barra sigue diciendo que es simulación */
+@media (max-height:480px) and (max-width:479px) {
+  #nav svg, #tabs button svg { display:none; }
+  .sim-franja { position:static; }
+}
+/* Baja y ancha (celular echado de 844 × 390, o 1536 × 864 al 200 %): la columna de la navegación no cabía entera
+   (se cortaba "Mapa" y se perdía "Cómo funciona"). Pestañas más bajas y, si aun así no cabe, la columna se desliza */
+@media (max-height:520px) and (min-width:761px) {
+  #nav { padding-top:6px; padding-bottom:6px; overflow-y:auto; scrollbar-width:thin; }
+  #nav button { min-height:46px; gap:2px; }
+  #nav svg { width:20px; height:20px; }
+  #nav .nav-pie { min-height:44px; }
+}

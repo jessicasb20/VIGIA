@@ -51,7 +51,7 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 
 **Mi zona.** Es la pantalla con la que se entra. Para el sector elegido muestra el nivel de hoy, el porqué en tres líneas y la cadena completa, del índice del modelo al nivel de alerta y a las tres primeras recomendaciones oficiales, con un enlace "¿De dónde sale esto?" que explica cada paso. Debajo van las próximas 48 horas, el espacio abierto más cercano con su aclaración, los reportes de vecinos y los teléfonos. Nada de esa pantalla usa IA generativa: sale de los datos y responde siempre.
 
-**El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice.
+**El copiloto.** Tiene dos formas de preguntar. Las preguntas con botón (cuatro, que cambian con el nivel de la zona) se responden con los datos, sin IA generativa: salen al instante y no tienen límite. La pregunta escrita va a Gemini, en español o en inglés. Gemini nunca contesta de memoria: pide los datos a nueve herramientas del proyecto y redacta con lo que devuelven. Cada respuesta trae tarjetas con esos mismos datos (nivel, lista para marcar, espacio abierto), las fuentes y la hora de cada dato armadas por el servidor, y dos botones: "Escuchar" y "Enviar a mi familia". Cada número de la respuesta se comprueba contra los datos; si alguno no tiene respaldo, la respuesta sale con una advertencia. Si Gemini falla o se acaba su cupo del día, el copiloto responde igual con los datos de la zona y lo dice. En Chrome, Edge y Android la pregunta también se puede dictar: un micrófono junto a "Enviar" pasa la voz a texto con el dictado del navegador y deja el texto en el cuadro, para revisarlo antes de enviarlo.
 
 **Prepárate en 5 pasos.** Es la forma de poner la recomendación en práctica, con una sola acción por pantalla: elegir la zona, entender el nivel de hoy y qué significa cada uno de los cuatro, armar el plan familiar, activar los avisos por Telegram y practicar un reporte. El plan familiar sale de cuatro preguntas con botones (quiénes viven en casa, punto de reunión, mochila y contacto) y del texto oficial de gob.pe; no usa IA, así que nunca falla. La mochila trae la lista oficial del INDECI para marcar lo que ya se tiene, copiada tal cual. En el plan se puede escribir quién acompaña a quién, el lugar acordado y a quién llamar: es opcional, queda solo en el navegador (no va al servidor ni a la IA, y "Escuchar" no lo lee) y lo vacío sale como una línea en blanco. El plan se envía por WhatsApp desde el celular de la persona. El avance se guarda solo en el navegador y Mi zona lo muestra ("Tu preparación: 2 de 5"). Quien entra por primera vez ve una bienvenida de una pantalla que lleva a estos pasos.
 
@@ -80,8 +80,10 @@ Capturas de pantalla: pendientes (se toman con la interfaz nueva).
 | Mapa, ficha del sector y panel "Hoy" | Funciona |
 | Repetición de marzo de 2023 | Funciona |
 | Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
+| Lista de accesibilidad: teclado, letra grande, alto contraste, nombres para lectores de pantalla y pantalla ampliada al 200 % | Revisada y corregida (13 dic) con un navegador de prueba. Falta oírla con un lector de pantalla de verdad y probarla con personas |
 | "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic), con el avance de los 5 pasos (13 dic) |
 | Copiloto con preguntas de un toque (sin IA), respuestas en tarjetas y respaldo si Gemini falla | Funciona (12 dic) |
+| Dictar la pregunta al copiloto (micrófono) | Funciona (13 dic) donde el navegador tiene dictado (Chrome, Edge, Android); en los demás el botón no aparece. Probado con un reconocedor de voz simulado; falta probarlo hablando de verdad |
 | Bienvenida, "Prepárate en 5 pasos" y plan familiar | Funciona (13 dic). Sin IA. Con la lista oficial de la mochila (INDECI) y campos opcionales para nombres, que quedan en el navegador. Falta la prueba con una persona que no conozca la app |
 | Simulación guiada "Revive el ciclón Yaku" | Funciona (13 dic). Lluvia y avisos reales; el reporte del vecino es recreado y se dice |
 | Reporte guiado en 3 pasos, con modo práctica | Funciona (13 dic). Probado con Google, la IA y Telegram simulados |
@@ -176,6 +178,7 @@ La aplicación es FastAPI con una web sin frameworks ni paso de compilación (Ma
 - La base guarda el punto exacto de un reporte, necesario para seguir la quebrada. La API pública lo redondea a unos 100 m y nunca dice quién reportó.
 - **El plan familiar** y el avance de "Prepárate en 5 pasos" se guardan solo en el navegador de la persona. No se envían a VIGÍA ni a la IA. Los nombres y el teléfono que la persona escribe en su plan tampoco salen del navegador, salvo cuando ella misma envía el plan por WhatsApp.
 - Lo que se escribe en el chat no se guarda. Antes de enviar el texto a Gemini se quitan teléfonos, correos y números de documento.
+- **Dictar la pregunta:** la voz la convierte en texto el navegador, que para eso puede enviar el audio a su fabricante (Google en Chrome, Microsoft en Edge, Apple en Safari). VIGÍA no recibe ni guarda el audio: solo el texto, y recién cuando la persona toca "Enviar".
 - Las preguntas y las fotos van a Gemini (Google), en su nivel gratuito. Por eso el chat pide no escribir nombre, teléfono ni dirección exacta.
 - Cada respuesta cita la fuente y la hora del dato y aclara que no reemplaza las alertas oficiales. Si falta un dato, lo dice.
 - Los reportes de vecinos aparecen siempre como "no verificado".
@@ -199,7 +202,7 @@ uv run python scripts/verificar_entorno.py
 ```powershell
 uv run uvicorn app.main:app --reload       # web: http://localhost:8000
 uv run python bot/bot.py                   # bot de Telegram
-uv run pytest                              # 416 pruebas, sin internet y sin claves
+uv run pytest                              # 425 pruebas, sin internet y sin claves
 ```
 
 Abre `http://localhost:8000` y no `127.0.0.1`: el inicio de sesión con Google solo funciona en las direcciones registradas.

@@ -118,7 +118,8 @@ body[data-vista="preparate"] #vista-preparate { display:block; overflow-y:auto; 
   background:none; color:var(--texto); font:inherit; font-size:16px; font-weight:600; }      /* 16 px: con menos, el iPhone acerca la página al escribir */
 .prep-campo input::placeholder { color:var(--tenue); font-weight:400; opacity:1; }
 .prep-campo input:hover { border-bottom-color:var(--suave); }
-.prep-campo input:focus-visible { outline:0; border-bottom:2px solid var(--agua); padding-bottom:3.5px; }
+.prep-campo input:focus-visible { outline:0; border-bottom:2px solid var(--agua); padding-bottom:3.5px; background:var(--agua-fondo); box-shadow:0 2px 0 var(--agua); }
+html[data-contraste="alto"] .prep-campo input:focus-visible { outline:3px solid var(--agua); outline-offset:2px; }
 .prep-campo input:not(:placeholder-shown) { border-bottom-style:solid; border-bottom-color:var(--linea-2); }
 .prep-campo input:not(:placeholder-shown):focus-visible { border-bottom-color:var(--agua); }
 

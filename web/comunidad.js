@@ -203,9 +203,20 @@ VIGIA.traducciones("en", {
             + (otras.length ? `${zona ? `<h3 class="com-grupo">${t("En el resto del distrito")}</h3>` : ""}
                                <div class="com-lista">${otras.map(publicacion).join("")}</div>` : "");
     }
-    const arriba = cuerpo.parentElement.scrollTop;
+    const arriba = cuerpo.parentElement.scrollTop, conFoco = botonConFoco();
     cuerpo.innerHTML = cabeza + medio + pie;
     cuerpo.parentElement.scrollTop = arriba;
+    if (conFoco) cuerpo.querySelector(conFoco)?.focus({ preventScroll: true });
+  }
+  // La lista se pinta entera cada vez. Quien usa el teclado o un lector de pantalla no pierde su lugar:
+  // el botón que tenía el foco ("Yo también lo veo", "Ver foto", "Actualizar"…) lo vuelve a tener.
+  function botonConFoco() {
+    const f = document.activeElement;
+    if (!f || f.tagName !== "BUTTON" || !cuerpo.contains(f)) return "";
+    const cual = f.dataset.confirmar ? `[data-confirmar="${f.dataset.confirmar}"]`
+      : ["foto", "entrar", "reportar", "actualizar", "zona"].filter(k => k in f.dataset).map(k => `[data-${k}]`)[0];
+    const pub = f.closest(".com-pub")?.dataset.id;
+    return cual ? (pub ? `.com-pub[data-id="${pub}"] ` : "") + "button" + cual : "";
   }
 
   // ----- Confirmar y ver la foto -----
