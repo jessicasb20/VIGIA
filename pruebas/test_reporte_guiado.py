@@ -4,7 +4,7 @@ El reporte desde la web va en tres pasos (foto, lugar y enviar) y termina en una
 La práctica recorre los mismos pasos con una imagen y un lugar de ejemplo, y de ella no sale nada.
 
 Aquí se comprueba lo que se puede leyendo los archivos y pidiéndolos al servidor; no se usa un navegador (cómo se
-ve y el recorrido completo se revisan con Playwright, receta en CLAUDE.md). Las reglas del servidor para aceptar
+ve y el recorrido completo se revisan con Playwright). Las reglas del servidor para aceptar
 un reporte y avisar están en test_reportes_web.py y test_avisos.py: el reporte guiado no las cambia.
 """
 import re
@@ -175,7 +175,7 @@ def test_los_estilos_estan_en_su_archivo_y_la_pagina_los_enlaza(cliente, codigo)
 # ------------------------------ los textos ------------------------------
 
 def test_las_frases_de_los_pasos_y_de_la_practica_son_cortas(codigo):
-    """Regla del plan: frases de menos de 20 palabras."""
+    """Regla del proyecto: frases de menos de 20 palabras."""
     textos = re.findall(r'(?<![\w.])t\(\s*' + CADENA, funcion(codigo, "pintarFinDePractica"))
     inicio = codigo.index("const textosDeLosPasos")
     textos += re.findall(r'(?<![\w.])t\(\s*' + CADENA, codigo[inicio:codigo.index("function pintarTextos")])

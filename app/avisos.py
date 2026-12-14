@@ -3,7 +3,7 @@
 Este archivo NO manda mensajes: devuelve los textos y a qué chats van. El que los envía es el bot
 (bot/bot.py). Así las reglas se pueden probar sin Telegram (pruebas/test_avisos.py).
 
-Reglas (las del plan; los números son decisiones del equipo, no de una norma oficial):
+Reglas (los números son decisiones del equipo, no de una norma oficial):
 
   Sin aviso            Gemini clasificó "nada", la gravedad es baja, o el punto está a más de 300 m de una
                        quebrada o río confirmado. Si se ve algo, el reporte queda en el mapa como "no verificado".

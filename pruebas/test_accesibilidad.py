@@ -1,7 +1,7 @@
-"""Lista de accesibilidad (opcional 14 del plan, sección 10): lo que se puede vigilar leyendo el código de la web.
+"""Lista de accesibilidad: lo que se puede vigilar leyendo el código de la web.
 
 No abre un navegador: comprueba que las reglas que se midieron a mano (pantalla ampliada al 200 %, teclado,
-nombres) sigan escritas. Las medidas de verdad se hicieron con Edge y están en el plan.
+nombres) sigan escritas. Las medidas de verdad se hicieron con Edge.
 """
 import re
 from pathlib import Path

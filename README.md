@@ -5,7 +5,6 @@
 Funciona para Lurigancho-Chosica (Lima, Perú), desde la web y desde Telegram.
 
 - **Demo en línea:** https://d1dojy03jfet5w.cloudfront.net (publicada en AWS el 12 dic).
-- **Plan de trabajo:** [PLAN-VIGIA-AWS.md](PLAN-VIGIA-AWS.md).
 
 > VIGÍA es un prototipo. No reemplaza las alertas oficiales del SENAMHI, del INDECI ni de la municipalidad. Emergencias en el Perú: 115 (Defensa Civil), 116 (Bomberos), 105 (Policía).
 

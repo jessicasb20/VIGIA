@@ -140,7 +140,7 @@ Si alguna dice "NO", falta esa línea en tu `.env` (o falta subir `earth-engine.
 
 Si Eduardo ya no tiene el archivo de Earth Engine, crea una clave nueva: consola de Google Cloud → IAM y administración → Cuentas de servicio → (la cuenta de Earth Engine) → Claves → Agregar clave → Crear clave nueva → JSON. Se pasa por un canal privado (WhatsApp como documento, o un archivo de Drive compartido solo con la otra persona), nunca por git.
 
-Ojo con el bot: un token de Telegram no puede escuchar en dos lugares. Si el servidor tiene tu token, no corras `bot/bot.py` en tu PC con ese mismo token (plan, sección 5.5).
+Ojo con el bot: un token de Telegram no puede escuchar en dos lugares. Si el servidor tiene tu token, no corras `bot/bot.py` en tu PC con ese mismo token.
 
 La dirección pública ya está registrada en "Orígenes autorizados de JavaScript" del cliente de Google (12 dic). Si cambia la dirección de CloudFront, hay que registrar la nueva.
 
@@ -182,8 +182,8 @@ Al encender, la app arranca sola y la dirección pública es la misma. Al apagar
 
 ## Decisiones que conviene conocer
 
-- **El servidor nunca tuvo el puerto 80 abierto a todo internet.** El plan lo abría al principio y lo cerraba después; se creó ya cerrado, solo para CloudFront.
-- **El rol tiene menos permisos que los del plan:** del bucket solo toca `audios/` y `fotos/`, y de DynamoDB solo las acciones que la app usa en sus dos tablas. No puede borrar fotos ni recorrer las tablas (comprobado desde el servidor el 13 dic).
+- **El servidor nunca tuvo el puerto 80 abierto a todo internet.** Se creó ya cerrado, solo para CloudFront.
+- **El rol del servidor tiene permisos mínimos:** del bucket solo toca `audios/` y `fotos/`, y de DynamoDB solo las acciones que la app usa en sus dos tablas. No puede borrar fotos ni recorrer las tablas (comprobado desde el servidor el 13 dic).
 - **Las claves van en un archivo montado, no con `--env-file`:** así la app las lee igual que en las PCs (Docker no quita las comillas de un `--env-file`). Lo que no es secreto y solo vale en el servidor (tablas, Cognito) sí va con `--env-file`: es `scripts/servidor.env`, sin comillas, y manda sobre `~/vigia.env`.
 - **Créditos de CPU en modo "standard":** si un proceso se queda pegado al 100 %, el servidor se vuelve lento en vez de cobrar de más.
 - **Detrás de CloudFront, el límite por persona usa la dirección que pone CloudFront** (`app/red.py`, variable `VIGIA_TRAS_CLOUDFRONT=1` que pone `desplegar.sh`).
@@ -191,8 +191,8 @@ Al encender, la app arranca sola y la dirección pública es la misma. Al apagar
 
 ## Límites conocidos
 
-- Entre CloudFront y el servidor el tráfico va por HTTP, sin cifrar ese tramo (así lo define el plan). Cifrarlo pide un dominio propio con certificado, o un "VPC origin" de CloudFront.
-- No hay WAF ni registros de acceso de CloudFront: cuestan y el plan pide no activarlos. La protección contra abuso son los límites de la app (12 preguntas, 15 lecturas y 12 fotos por persona) y el tope diario de Polly.
+- Entre CloudFront y el servidor el tráfico va por HTTP, sin cifrar ese tramo. Cifrarlo pide un dominio propio con certificado, o un "VPC origin" de CloudFront.
+- No hay WAF ni registros de acceso de CloudFront: cuestan y el proyecto no usa funciones de pago. La protección contra abuso son los límites de la app (12 preguntas, 15 lecturas y 12 fotos por persona) y el tope diario de Polly.
 - Los correos de las cuentas (el código de verificación) salen del remitente de fábrica de Cognito, que manda 50 al día como mucho. Para más haría falta Amazon SES.
 - La sesión de la cuenta se guarda en el navegador, como el resto de lo que recuerda la app. Para compensar, el token de renovación cambia en cada uso y se revoca al salir.
 - La alarma mira el servidor, no la app. Si el contenedor se cae, Docker lo vuelve a levantar solo (`--restart unless-stopped`), pero no llega correo.

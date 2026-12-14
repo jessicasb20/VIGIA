@@ -1,4 +1,4 @@
-# VIGÍA: imagen para publicar la web y el bot de Telegram juntos. Pasos para publicarla en AWS: PLAN-VIGIA-AWS.md, sección 11
+# VIGÍA: imagen para publicar la web y el bot de Telegram juntos. Cómo se publica en AWS: docs/aws.md
 #
 # El hosting la construye solo a partir de este archivo. Para probarla en una PC que tenga Docker:
 #   docker build -t vigia .

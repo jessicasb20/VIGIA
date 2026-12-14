@@ -1,5 +1,5 @@
 """Pruebas de "Prepárate en 5 pasos" y de la bienvenida (web/prepara.js): lo que se puede comprobar leyendo los
-archivos y llamando al API. No usan internet. Cómo se ve y cómo se recorre se revisa con Playwright (CLAUDE.md).
+archivos y llamando al API. No usan internet. Cómo se ve y cómo se recorre se revisa con Playwright.
 
 Lo que vigilan: que la vista exista y se llegue a ella, que NO use Gemini (así nunca se queda sin cuota), que
 el plan familiar salga de los textos oficiales, que lo escrito en el plan no salga del navegador y que las frases sean cortas.

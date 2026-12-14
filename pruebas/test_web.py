@@ -2,8 +2,8 @@
 los datos que piden "Hoy", la ficha del sector y "Cómo funciona la IA" salgan bien. No usan internet.
 (Los datos de "Mi zona" se prueban en test_mi_zona.py.)
 
-La web no tiene compilación ni pruebas en el navegador dentro de pytest: cómo se ve se revisa con Playwright
-(receta en CLAUDE.md). Aquí se prueba lo que se puede comprobar leyendo los archivos y llamando al API.
+La web no tiene compilación ni pruebas en el navegador dentro de pytest: cómo se ve se revisa con Playwright.
+Aquí se prueba lo que se puede comprobar leyendo los archivos y llamando al API.
 """
 import re
 import shutil

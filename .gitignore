@@ -20,3 +20,7 @@ data/raw/
 # Si estuvieran en git, chocarían en cada "git pull". Las pruebas usan las copias de pruebas/datos/.
 data/pronostico.json
 data/senamhi/aviso_hoy.json
+
+# Notas de trabajo del equipo: se quedan en cada PC, no van al repositorio
+PLAN-VIGIA-AWS.md
+CLAUDE.md

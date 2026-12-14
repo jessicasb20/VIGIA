@@ -38,7 +38,7 @@ REPETICION = (date(2023, 3, 8), date(2023, 3, 21))   # los mismos días que data
 PRIMERA_TEMPORADA = 2020                    # temporada dic 2019 - abr 2020: desde ahí el archivo del GFS es uniforme
 UMBRALES_MM = [5, 10, 15, 20, 30, 40]
 UMBRAL_ACTUAL_MM = 15                       # igual que UMBRAL_LLUVIA_MM en app/herramientas.py
-# Días con huaicos confirmados en el distrito (ciclón Yaku; ver CLAUDE.md)
+# Días con huaicos confirmados en el distrito (ciclón Yaku; rango según la prensa y el INDECI)
 EVENTO_2023 = (date(2023, 3, 12), date(2023, 3, 18))
 # ----------------------------------------------------------------------------------
 

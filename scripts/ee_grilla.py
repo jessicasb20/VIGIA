@@ -1,4 +1,4 @@
-"""Bloque A: exporta desde Earth Engine la grilla que el notebook de SageMaker usa para predecir.
+"""Exporta desde Earth Engine la grilla que el notebook de SageMaker usa para predecir.
 
 El modelo se entrena en SageMaker (notebooks/entrenar.ipynb), que no tiene Earth Engine. Por eso
 este script deja en dos CSV todo lo que el notebook necesita:

@@ -12,7 +12,7 @@
 
 La clave se usa solo en memoria: no se escribe en disco ni aparece en los mensajes de error.
 La clave se crea en Google Cloud: IAM y administración > Cuentas de servicio > (la cuenta) > Claves >
-Agregar clave > JSON. Dónde va en el servidor: PLAN-VIGIA-AWS.md, sección 11.3.
+Agregar clave > JSON. Dónde va en el servidor: docs/aws.md.
 """
 import base64
 import binascii

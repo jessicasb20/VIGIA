@@ -1,6 +1,6 @@
 """Llamada a Gemini con límite de tiempo, reintentos y modelos de respaldo.
 
-La usan app/vision.py (fotos) y el asistente. Sigue la regla del proyecto (ver CLAUDE.md y
+La usan app/vision.py (fotos) y el asistente. Sigue la regla del proyecto (ver
 scripts/probar_gemini.py): 20 s por intento, dos intentos por modelo y, si el modelo está
 saturado o lento (429, 500, 503, 504) o no existe para la clave (404), se pasa al siguiente:
 GEMINI_MODEL → gemini-3.6-flash → gemini-3.5-flash-lite.

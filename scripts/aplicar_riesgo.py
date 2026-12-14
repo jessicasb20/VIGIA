@@ -1,4 +1,4 @@
-"""Bloque A: pasa a la app los resultados del modelo entrenado en Amazon SageMaker.
+"""Pasa a la app los resultados del modelo entrenado en Amazon SageMaker.
 
 El modelo se entrena en el notebook de SageMaker (notebooks/entrenar.ipynb), que deja sus resultados
 en el bucket de VIGÍA. Este script los lee de data/sagemaker/:
