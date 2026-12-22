@@ -81,7 +81,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
             box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--c) 62%, var(--linea)); }
 .semaforo-cuando { font-family:var(--mono); font-stretch:80%; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--suave); }
 .semaforo-nivel { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
-.chip-nivel { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 15px 0 10px; border-radius:19px; background:var(--c); color:var(--tinta-0);
+.chip-nivel { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 15px 0 10px; border-radius:19px; background:color-mix(in srgb, var(--c) var(--dato-mezcla), #fff); color:var(--sobre-dato);
               font-size:19px; font-weight:800; font-stretch:112%; letter-spacing:.04em; text-transform:uppercase; line-height:1; }
 .chip-nivel svg { width:21px; height:21px; stroke-width:2.2; }
 .semaforo-nivel small { font-size:12.5px; color:var(--suave); }
@@ -93,7 +93,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 .porque { list-style:none; margin:12px 0 0; padding:0; }
 .porque li { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:11px; padding:8px 0; border-top:1px solid var(--linea);
              font-size:13.5px; line-height:1.45; color:var(--suave); }
-.porque li svg { width:20px; height:20px; margin-top:1px; color:var(--c, var(--tenue)); }
+.porque li svg { width:20px; height:20px; margin-top:1px; color:var(--ct, var(--c, var(--tenue))); }
 .porque li b { font-weight:600; color:var(--texto); }
 .porque li.on { color:var(--texto); }
 .porque li.on svg { color:var(--aviso); }
@@ -108,7 +108,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
                box-shadow:inset 0 0 0 1px var(--linea); text-align:left; transition:background .15s, box-shadow .15s; }
 .cadena-paso:hover { background:var(--tinta-3); box-shadow:inset 0 0 0 1px var(--linea-2); }
 .cadena-paso small { font-size:10.5px; font-weight:600; font-stretch:80%; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); line-height:1.25; }
-.cadena-paso b { font-size:17px; font-weight:800; line-height:1.15; color:var(--c, var(--texto)); overflow-wrap:anywhere; }
+.cadena-paso b { font-size:17px; font-weight:800; line-height:1.15; color:var(--ct, var(--c, var(--texto))); overflow-wrap:anywhere; }
 .cadena-paso b.dato { font-size:21px; font-weight:700; }
 .cadena-paso b.dato small { font-family:var(--mono); font-size:11.5px; font-weight:400; letter-spacing:0; text-transform:none; }
 .cadena-paso b.nivel { font-size:15px; font-stretch:106%; letter-spacing:.03em; text-transform:uppercase; }
@@ -147,14 +147,14 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 
 /* Espacio abierto más cercano */
 .espacio { display:grid; grid-template-columns:44px minmax(0, 1fr); gap:12px; align-items:start; margin-bottom:10px; }
-.espacio-icono { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); color:var(--c); }
+.espacio-icono { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--tinta-1); box-shadow:inset 0 0 0 1px var(--linea); color:var(--ct, var(--c)); }
 .espacio-icono svg { width:24px; height:24px; }
 .espacio h3 { margin:0 0 2px; }
 .espacio p { margin:0; }
 .espacio .dato { color:var(--texto); }
 
 /* Avisos en el celular (Telegram): tarjeta con el tinte del agua */
-.zona .aviso-tg { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.38); }
+.zona .aviso-tg { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--agua) 38%, transparent); }
 .zona .aviso-tg .telegram { grid-template-columns:92px minmax(0, 1fr); margin-bottom:0; }
 .zona .aviso-tg .qr { width:92px; height:92px; }
 @media (max-width:760px) { .zona .aviso-tg .telegram { display:block; } .zona .aviso-tg .qr { display:none; } }
@@ -170,7 +170,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 /* Teléfonos de emergencia, grandes para tocar */
 .telefonos { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:12px; }
 .telefonos a { display:flex; align-items:center; gap:10px; min-height:50px; padding:6px 12px; border-radius:11px; text-decoration:none; line-height:1.25;
-               background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave); font-size:12.5px;
+               background:color-mix(in srgb, var(--emergencia) 13%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent); color:var(--suave); font-size:12.5px;
                transition:background .15s, color .15s; }
 .telefonos a b { flex:none; font-family:var(--mono); font-stretch:80%; font-size:18px; font-weight:700; color:var(--emergencia-texto); transition:color .15s; }
 .telefonos a:hover { background:var(--emergencia-fuerte); color:#fff; }
@@ -210,7 +210,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 .origen p { color:var(--suave); }
 .origen .resultado { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:6px; margin:2px 0 0; padding:6px 10px; border-radius:8px; background:var(--tinta-2);
                      box-shadow:inset 0 0 0 1px var(--linea); color:var(--texto); font-weight:600; }
-.origen .resultado b { color:var(--c, var(--texto)); }
+.origen .resultado b { color:var(--ct, var(--c, var(--texto))); }
 .origen ul { margin:0 0 8px; padding-left:18px; color:var(--suave); }
 
 /* ── Copiloto: el chat ocupa su vista entera, centrado ── */
@@ -226,7 +226,7 @@ body:not([data-vista="mapa"]) #reportar-boton { display:none; }
 #sugerencias:empty { display:none; }
 .sug-rotulo { flex-basis:100%; display:flex; align-items:center; gap:5px; }
 .sug-rotulo svg { width:13px; height:13px; color:var(--agua); fill:currentColor; stroke:none; }
-#sugerencias .rapida { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 13px; border-color:rgba(92,201,234,.5); background:var(--agua-fondo);
+#sugerencias .rapida { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 13px; border-color:color-mix(in srgb, var(--agua) 50%, transparent); background:var(--agua-fondo);
                        color:var(--texto); font-size:13px; font-weight:600; }
 #sugerencias .rapida:hover { border-color:var(--agua); color:var(--agua-fuerte); }
 #sugerencias .rapida svg { width:16px; height:16px; color:var(--agua); }

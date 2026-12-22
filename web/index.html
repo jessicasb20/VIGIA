@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d141b">
+<meta name="theme-color" content="#ffffff">
 <meta name="description" content="VIGÍA: riesgo de huaico e inundación en Lurigancho-Chosica (Lima, Perú) para las próximas 48 horas, con la fuente y la hora de cada dato. No reemplaza las alertas oficiales.">
 <title>VIGÍA · Lurigancho-Chosica</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d141b'/%3E%3Cpath d='M7 12.5 16 25.5l9-13' fill='none' stroke='%235cc9ea' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='7.5' r='2.8' fill='%23ff9a3d'/%3E%3C/svg%3E">
@@ -27,38 +27,64 @@
        El mapa está siempre debajo; las otras dos son hojas que lo tapan. Se cambia con irA("zona" | "copiloto" | "mapa").
      · En el mapa, el panel de la izquierda trae "Hoy" (el distrito), los sectores con su ficha, los avisos y las capas.
      · Los textos están en español: el inglés sale de web/textos-en.js (ver web/comun.js). */
+  /* Tema claro (el de entrada) y tema oscuro: se elige en Ajustes y web/comun.js lo pone en <html data-tema>.
+     El oscuro es «el valle de noche» de siempre; el claro usa las mismas variables con sus tonos de día. */
   :root {
-    color-scheme: dark;
-    --tinta-0:#070c11; --tinta-1:#0d141b; --tinta-2:#141d26; --tinta-3:#1d2935;
-    --linea:#23313d; --linea-2:#34485a;
-    --texto:#e7eef3; --suave:#a3b3c0; --tenue:#7c8f9e;
-    --agua:#5cc9ea; --agua-fuerte:#8fdcf4; --agua-fondo:rgba(92,201,234,.14); --sobre-agua:#06202b;
-    --bajo:#2fb47c; --medio:#f2b233; --alto:#ff5a44;
-    --aviso:#ff9a3d; --simulacion:#f7d046; --sobre-simulacion:#1a1500; --recorrido:#ff6b9a;
-    --emergencia:#e5484d; --emergencia-fuerte:#c8343a; --emergencia-texto:#ff9d98;
+    color-scheme: light;
+    --tinta-0:#eef2f6; --tinta-1:#ffffff; --tinta-2:#f3f6f9; --tinta-3:#e4eaf0;
+    --linea:#d9e1e8; --linea-2:#b9c6d2;
+    --texto:#0f1a22; --suave:#43566a; --tenue:#566a7c;
+    --agua:#0a7396; --agua-fuerte:#085f7e; --agua-fondo:rgba(10,115,150,.1); --sobre-agua:#ffffff;
+    --bajo:#17794f; --medio:#9c6400; --alto:#d63a25;
+    --aviso:#c2540a; --simulacion:#f7d046; --sobre-simulacion:#1a1500; --recorrido:#d6336c;
+    --emergencia:#d92d20; --emergencia-fuerte:#b42318; --emergencia-texto:#b42318;
+    /* Lo que antes eran colores fijos del tema oscuro: avisos en ámbar, errores, velos y sombras */
+    --ambar:#b7791f; --ambar-texto:#7a4d00; --error-texto:#a1211b; --simulacion-texto:#7a5d00;
+    --velo:rgba(15,26,34,.45); --velo-fuerte:rgba(15,26,34,.62); --sombra-fuerte:rgba(15,30,45,.3);
+    --sobre-dato:#070c11; --dato-mezcla:72%;   /* etiquetas rellenas con el color de un dato: letra oscura sobre el color aclarado */
     --aro:0 0 0 1px var(--linea-2);
-    --sombra:0 18px 44px -16px rgba(1,6,10,.85), 0 2px 8px -2px rgba(1,6,10,.6);
+    --sombra:0 18px 44px -16px rgba(15,30,45,.28), 0 2px 8px -2px rgba(15,30,45,.16);
     --salida:cubic-bezier(.16,1,.3,1);
     --z-controles:2; --z-lateral:10; --z-barra:20; --z-chat:30; --z-boton:31;
     --izq:0px;                      /* lo que tapa el panel de la izquierda (lo usan la clave y el cartel) */
     --mono:"Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
     /* Los cuatro niveles de alerta de VIGÍA: normal, atención, alerta y alerta alta */
-    --n0:#8496a5; --n1:var(--medio); --n2:var(--aviso); --n3:var(--alto);
+    --n0:#5f7384; --n1:var(--medio); --n2:var(--aviso); --n3:var(--alto);
     --escala:1;                     /* tamaño de letra elegido en Ajustes */
   }
+  html[data-tema="oscuro"] {
+    color-scheme: dark;
+    --tinta-0:#070c11; --tinta-1:#0d141b; --tinta-2:#141d26; --tinta-3:#1d2935;
+    --linea:#23313d; --linea-2:#34485a;
+    --texto:#e7eef3; --suave:#a3b3c0; --tenue:#7c8f9e;
+    --agua:#5cc9ea; --agua-fuerte:#8fdcf4; --agua-fondo:color-mix(in srgb, var(--agua) 14%, transparent); --sobre-agua:#06202b;
+    --bajo:#2fb47c; --medio:#f2b233; --alto:#ff5a44;
+    --aviso:#ff9a3d; --recorrido:#ff6b9a;
+    --emergencia:#e5484d; --emergencia-fuerte:#c8343a; --emergencia-texto:#ff9d98;
+    --ambar:#f2b233; --ambar-texto:var(--ambar-texto); --error-texto:var(--error-texto); --simulacion-texto:#f7d046;
+    --velo:var(--velo); --velo-fuerte:var(--velo-fuerte); --sombra-fuerte:var(--sombra-fuerte);
+    --dato-mezcla:100%;
+    --sombra:0 18px 44px -16px rgba(1,6,10,.85), 0 2px 8px -2px rgba(1,6,10,.6);
+    --n0:#8496a5;
+  }
+  /* En claro, el texto pintado con el color de un dato (el riesgo de un sector, un nivel) se oscurece para leerse sobre blanco */
+  html:not([data-tema="oscuro"]) [style*="--c:"] { --ct:color-mix(in oklab, var(--c) 66%, #000); }
   /* ── Ajustes de accesibilidad: web/comun.js los pone en <html data-…> y se eligen en el diálogo de Ajustes ──
      Daltonismo: el verde pasa a azul y el ámbar se aclara, así los tres niveles se distinguen también por
      lo claros u oscuros que son. El nivel va siempre escrito, nunca solo en color. */
-  html[data-colores="daltonismo"] { --bajo:#4f8fe6; --medio:#f6e58d; --alto:#e8452c; }
+  html[data-colores="daltonismo"] { --bajo:#2563c9; --medio:#9a6b00; --alto:#b3261e; }
+  html[data-colores="daltonismo"][data-tema="oscuro"] { --bajo:#4f8fe6; --medio:#f6e58d; --alto:#e8452c; }
   html[data-letra="grande"] { --escala:1.12; }
   html[data-letra="enorme"] { --escala:1.25; }
-  html[data-contraste="alto"] { --tinta-1:#04080c; --tinta-2:#0b1219; --tinta-3:#1b2936; --linea:#5b7387; --linea-2:#9ab2c6;
+  html[data-contraste="alto"] { --tinta-2:#ffffff; --tinta-3:#dde5ec; --linea:#5b6f82; --linea-2:#33424f;
+    --texto:#000; --suave:#1f2b36; --tenue:#33424f; --agua:#005b7a; --agua-fuerte:#00445c; --agua-fondo:rgba(0,91,122,.14); }
+  html[data-contraste="alto"][data-tema="oscuro"] { --tinta-1:#04080c; --tinta-2:#0b1219; --tinta-3:#1b2936; --linea:#5b7387; --linea-2:#9ab2c6;
     --texto:#fff; --suave:#e3ecf2; --tenue:#c3d1dc; --agua:#8fe0ff; --agua-fuerte:#c6f0ff; --agua-fondo:rgba(143,224,255,.2); }
   html[data-contraste="alto"] :focus-visible { outline-width:3px; }
   html[data-contraste="alto"] #clave { background:var(--tinta-1); }
   * { box-sizing:border-box; scrollbar-width:thin; scrollbar-color:var(--linea-2) transparent; }
   [hidden] { display:none !important; }
-  ::selection { background:rgba(92,201,234,.32); color:#fff; }
+  ::selection { background:color-mix(in srgb, var(--agua) 32%, transparent); color:var(--texto); }
   html, body { height:100%; }
   body { margin:0; background:var(--tinta-0); color:var(--texto); overflow:hidden;
          font:400 14px/1.45 "Archivo", "Segoe UI", system-ui, sans-serif; font-stretch:100%;
@@ -117,21 +143,29 @@
   .lectura[data-estado="on"] .medidor i { background:var(--aviso); }
   select { appearance:none; height:36px; padding:0 30px 0 12px; border:1px solid var(--linea-2); border-radius:9px; font-size:13px; font-weight:500;
            text-overflow:ellipsis; transition:border-color .15s;
-           background:var(--tinta-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a3b3c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
+           background:var(--tinta-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237c8f9e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
   select:hover { border-color:var(--agua); }
   select option { background:var(--tinta-1); color:var(--texto); }
   #rep-dia { flex:none; margin-left:14px; width:150px; max-width:250px; }
   @supports (field-sizing:content) { #rep-dia { width:auto; field-sizing:content; } }   /* tan ancho como el día elegido */
-  body.simulacion #rep-dia { border-color:var(--simulacion); color:var(--simulacion); }
+  body.simulacion #rep-dia { border-color:var(--simulacion-texto); color:var(--simulacion-texto); }
 
-  /* Teléfonos de emergencia: siempre a la vista (en celular, también dentro del chat) */
-  .emergencia { display:flex; align-items:center; gap:6px; margin-left:auto; flex:none; }
-  .emergencia a { display:flex; align-items:center; gap:7px; height:36px; padding:0 11px; border-radius:9px; text-decoration:none; white-space:nowrap;
-                  background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave);
-                  font-size:12px; font-stretch:88%; transition:background .15s, color .15s, transform .1s; }
-  .emergencia a b { font-family:var(--mono); font-stretch:80%; font-size:13.5px; font-weight:700; color:var(--emergencia-texto); transition:color .15s; }
-  .emergencia a:hover { background:var(--emergencia-fuerte); color:#fff; }
-  .emergencia a:hover b { color:#fff; }
+  /* Teléfonos de emergencia: un botón con el teléfono, siempre a la vista. Al tocarlo se abre la ventana con los números */
+  #emergencia-boton { display:grid; place-items:center; flex:none; width:44px; height:36px; margin-left:auto; padding:0; border:0; border-radius:9px;
+                      background:color-mix(in srgb, var(--emergencia) 13%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent);
+                      color:var(--emergencia-texto); transition:background .15s, color .15s, transform .1s; }
+  #emergencia-boton svg { width:20px; height:20px; }
+  #emergencia-boton:hover { background:var(--emergencia-fuerte); color:#fff; }
+  #emergencia-boton:active { transform:translateY(1px); }
+  /* Dentro de la ventana: un número por fila, grande para tocar */
+  .emergencia { display:grid; gap:8px; margin-top:14px; }
+  #emergencias .emergencia a { display:grid; grid-template-columns:62px minmax(0, 1fr) 22px; align-items:center; gap:10px; min-height:56px; padding:0 14px; border-radius:11px; text-decoration:none;
+                  background:color-mix(in srgb, var(--emergencia) 13%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent); color:var(--texto);
+                  font-size:15px; font-weight:600; transition:background .15s, color .15s, transform .1s; }
+  .emergencia a b { font-family:var(--mono); font-stretch:80%; font-size:22px; font-weight:700; color:var(--emergencia-texto); transition:color .15s; }
+  .emergencia a svg { width:20px; height:20px; color:var(--emergencia-texto); transition:color .15s; }
+  #emergencias .emergencia a:hover { background:var(--emergencia-fuerte); color:#fff; }
+  .emergencia a:hover b, .emergencia a:hover svg { color:#fff; }
   .emergencia a:active { transform:translateY(1px); }
 
   /* Idioma y ajustes: a la derecha de los teléfonos */
@@ -170,7 +204,7 @@
   .maplibregl-ctrl-group button + button { border-top:1px solid var(--linea); }
   .maplibregl-ctrl-group button:not(:disabled):hover { background:var(--tinta-3); }
   .maplibregl-ctrl button .maplibregl-ctrl-icon { filter:invert(1) brightness(.82); }
-  .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background:rgba(13,20,27,.85); color:var(--tenue); font-size:11px; }
+  .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background:color-mix(in srgb, var(--tinta-1) 85%, transparent); color:var(--tenue); font-size:11px; }
   .maplibregl-ctrl-attrib a { color:var(--suave); }
   .maplibregl-ctrl-attrib-button { background-color:transparent; filter:invert(1) brightness(.8); }
   .maplibregl-popup { z-index:3; }
@@ -199,7 +233,7 @@
 
   /* Clave del color de los sectores */
   #clave { position:absolute; z-index:var(--z-controles); left:calc(var(--izq) / var(--escala) + 12px); bottom:14px; width:214px; padding:9px 12px 8px;
-           background:rgba(13,20,27,.9); border-radius:10px; box-shadow:var(--aro); transition:left .3s var(--salida); pointer-events:none; }
+           background:color-mix(in srgb, var(--tinta-1) 90%, transparent); border-radius:10px; box-shadow:var(--aro); transition:left .3s var(--salida); pointer-events:none; }
   #clave b { display:block; }
   .rampa { position:relative; display:block; height:6px; margin:7px 0 5px; border-radius:3px;
            background:linear-gradient(90deg, var(--bajo), var(--medio) 50%, var(--alto)); }
@@ -224,7 +258,7 @@
   #panel-plegar svg { transition:transform .25s var(--salida); }
   #lateral[data-abierto="no"] #panel-plegar svg { transform:rotate(180deg); }
   .cuenta { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; border-radius:9px;
-            background:var(--aviso); color:var(--tinta-0); font-family:var(--mono); font-stretch:80%; font-size:10.5px; font-weight:700; }
+            background:color-mix(in srgb, var(--aviso) var(--dato-mezcla), #fff); color:var(--sobre-dato); font-family:var(--mono); font-stretch:80%; font-size:10.5px; font-weight:700; }
   #panel { flex:1; min-height:0; display:flex; flex-direction:column; background:var(--tinta-1); border-radius:14px; overflow:hidden;
            box-shadow:var(--aro), var(--sombra); transition:opacity .2s ease, transform .3s var(--salida), visibility 0s; }
   #lateral[data-abierto="no"] #panel { opacity:0; transform:translateY(-10px); visibility:hidden; pointer-events:none;
@@ -248,9 +282,9 @@
           background:none; text-align:left; transition:background .15s; }
   .fila:hover { background:var(--tinta-2); }
   .fila:active { background:var(--tinta-3); }
-  #lista li.sel .fila { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.4); }
+  #lista li.sel .fila { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--agua) 40%, transparent); }
   .nom { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .idx { font-size:12.5px; font-weight:600; color:var(--c); }
+  .idx { font-size:12.5px; font-weight:600; color:var(--ct, var(--c)); }
   .idx small { font-size:.82em; font-weight:400; color:var(--tenue); }
   .tira { grid-column:1 / -1; height:3px; border-radius:2px; background:var(--tinta-3); }
   .tira i { display:block; width:var(--w); height:100%; border-radius:2px; background:var(--c); }
@@ -276,9 +310,9 @@
   .linea li.hueso::before, .linea li.hueso::after { display:none; }
   .linea .hora { font-size:11.5px; color:var(--tenue); }
   .linea .det2 { font-size:12.5px; color:var(--suave); }
-  .etq { display:inline-block; margin:3px 0 2px; padding:2px 7px; border-radius:4px; background:var(--c, var(--tenue)); color:var(--tinta-0);
+  .etq { display:inline-block; margin:3px 0 2px; padding:2px 7px; border-radius:4px; background:color-mix(in srgb, var(--c, var(--tenue)) var(--dato-mezcla), #fff); color:var(--sobre-dato);
          font-size:11px; font-weight:700; font-stretch:85%; letter-spacing:.05em; text-transform:uppercase; }
-  .etq.hueca { background:none; color:var(--c); box-shadow:inset 0 0 0 1px var(--c); }
+  .etq.hueca { background:none; color:var(--ct, var(--c)); box-shadow:inset 0 0 0 1px var(--c); }
   .etq.sim { --c:var(--simulacion); }
 
   /* Capas del mapa: cada fila es un interruptor */
@@ -314,7 +348,8 @@
   .pt.cuadro { border-radius:2px; }
   .pt.raya { width:18px; height:4px; border-radius:2px; }
   .pt.rampa-modelo { width:18px; border-radius:2px; background:linear-gradient(90deg, #22c55e, #f59e0b, #dc2626); }
-  .pt.aro { box-shadow:0 0 0 2px #fff; }
+  .pt.aro { box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--linea-2); }
+  html[data-tema="oscuro"] .pt.aro { box-shadow:0 0 0 2px #fff; }
   #sat-imagen { width:calc(100% - 16px); margin:2px 8px 6px; }
   #sat-nota { margin:8px 8px 0; }
 
@@ -332,8 +367,8 @@
   .nota a, .tarjeta a:not(.boton), .ficha a:not(.boton), .dialogo a:not(.boton), .maplibregl-popup-content a { color:var(--agua-fuerte); text-underline-offset:2px; }
   button.enlace { padding:0; border:0; background:none; color:var(--agua-fuerte); font-weight:600; text-align:left; text-decoration:underline; text-underline-offset:2px; }
   .maplibregl-popup-content button.enlace { display:block; margin-top:8px; min-height:28px; }
-  .aviso-caja { margin:10px 0; padding:9px 11px; border-radius:9px; font-size:12.5px; line-height:1.5; color:#ffdc94;
-                background:rgba(242,178,51,.1); box-shadow:inset 0 0 0 1px rgba(242,178,51,.45); }
+  .aviso-caja { margin:10px 0; padding:9px 11px; border-radius:9px; font-size:12.5px; line-height:1.5; color:var(--ambar-texto);
+                background:color-mix(in srgb, var(--ambar) 10%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ambar) 45%, transparent); }
 
   /* ── Hoy: por dónde empieza quien entra. ¿Dónde vives?, cómo está hoy el distrito, cuánto acierta el modelo y Telegram ── */
   .hoy, .ficha { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:14px 14px 18px; font-size:13px; }
@@ -346,7 +381,7 @@
   .opciones button { display:flex; justify-content:space-between; align-items:baseline; gap:10px; width:100%; min-height:38px; padding:6px 10px; border:0; border-radius:7px;
                      background:none; text-align:left; font-size:13.5px; font-weight:600; }
   .opciones button:hover, .opciones button:focus-visible { background:var(--tinta-3); }
-  .opciones small { flex:none; font-size:12px; font-weight:400; color:var(--c); }
+  .opciones small { flex:none; font-size:12px; font-weight:400; color:var(--ct, var(--c)); }
   #donde-gps { display:inline-flex; align-items:center; gap:7px; min-height:38px; margin-top:6px; padding:0 2px; border:0; background:none;
                color:var(--agua-fuerte); font-size:13px; font-weight:600; }
   #donde-gps svg { width:17px; height:17px; }
@@ -392,7 +427,7 @@
   .mi-sector h3 { margin:0 0 2px; }
   .mi-sector .estado { font-size:13.5px; font-weight:600; }
   /* Punto celeste donde está la persona (solo si pidió "Usar mi ubicación") y aviso corto que se quita solo */
-  .aqui { width:16px; height:16px; border-radius:50%; background:var(--agua); box-shadow:0 0 0 3px #fff, 0 0 0 10px rgba(92,201,234,.28); }
+  .aqui { width:16px; height:16px; border-radius:50%; background:var(--agua); box-shadow:0 0 0 3px #fff, 0 0 0 10px color-mix(in srgb, var(--agua) 28%, transparent); }
   .breve { position:fixed; z-index:60; left:50%; bottom:96px; translate:-50% 0; max-width:calc(100% - 32px); padding:10px 15px; border-radius:10px;
            background:var(--tinta-3); color:var(--texto); font-size:13.5px; text-align:center; box-shadow:var(--aro), var(--sombra); animation:entrar .25s var(--salida); }
   .ficha > .oir { align-self:flex-start; margin:0; }
@@ -404,7 +439,7 @@
   .bloque { padding-bottom:13px; border-bottom:1px solid var(--linea); }
   .bloque:last-child { padding-bottom:0; border-bottom:0; }
   .bloque > .rotulo { display:block; margin-bottom:7px; }
-  .nivel-nombre { font-size:25px; font-weight:800; font-stretch:112%; letter-spacing:.02em; line-height:1.1; text-transform:uppercase; color:var(--c); }
+  .nivel-nombre { font-size:25px; font-weight:800; font-stretch:112%; letter-spacing:.02em; line-height:1.1; text-transform:uppercase; color:var(--ct, var(--c)); }
   /* Los cuatro niveles de alerta como peldaños: se encienden hasta el nivel del sector */
   .peldanos, .peldanos-nombres { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
   .peldanos { margin:9px 0 4px; }
@@ -413,7 +448,7 @@
   .peldanos-nombres { margin-bottom:9px; font-size:11px; line-height:1.25; color:var(--tenue); }
   .peldanos-nombres .on { color:var(--texto); font-weight:600; }
   .indice { display:flex; align-items:baseline; gap:10px; }
-  .indice b { font-family:var(--mono); font-stretch:80%; font-size:30px; font-weight:700; line-height:1; color:var(--c); }
+  .indice b { font-family:var(--mono); font-stretch:80%; font-size:30px; font-weight:700; line-height:1; color:var(--ct, var(--c)); }
   .indice b small { font-size:13px; font-weight:400; color:var(--tenue); }
   .indice span { font-size:14px; font-weight:600; }
   .ficha .rampa { margin:11px 0 10px; }
@@ -432,9 +467,9 @@
 
   /* ── Diálogos: Ajustes y, en web/reportar.js, Reportar. Son <dialog class="dialogo"> ── */
   .dialogo { width:min(460px, 100% - 24px); max-width:none; max-height:calc(100% - 24px); padding:0; border:0; border-radius:16px; overflow:hidden;
-             background:var(--tinta-1); color:var(--texto); box-shadow:var(--aro), 0 28px 70px -18px rgba(1,6,10,.92); }
+             background:var(--tinta-1); color:var(--texto); box-shadow:var(--aro), 0 28px 70px -18px var(--sombra-fuerte); }
   .dialogo[open] { display:flex; flex-direction:column; animation:entrar .25s var(--salida); }
-  .dialogo::backdrop { background:rgba(4,8,12,.62); }
+  .dialogo::backdrop { background:var(--velo); }
   .dialogo-cabeza { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 18px; border-bottom:1px solid var(--linea); }
   .dialogo-cabeza h2 { flex:1; margin:0; font-size:16px; font-weight:700; line-height:1.25; }
   .dialogo-cerrar { display:grid; place-items:center; flex:none; width:40px; height:40px; padding:0; border:0; border-radius:10px; background:none; color:var(--suave);
@@ -452,7 +487,7 @@
   .segmentos button { flex:1; min-height:42px; padding:4px 10px; border:0; border-radius:8px; background:none; color:var(--suave);
                       font-size:13.5px; font-weight:600; line-height:1.25; transition:background .15s, color .15s; }
   .segmentos button:hover { background:var(--tinta-3); color:var(--texto); }
-  .segmentos button[aria-pressed="true"] { background:var(--agua-fondo); color:var(--agua-fuerte); box-shadow:inset 0 0 0 1px rgba(92,201,234,.45); }
+  .segmentos button[aria-pressed="true"] { background:var(--agua-fondo); color:var(--agua-fuerte); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--agua) 45%, transparent); }
   .muestra { display:block; height:6px; margin-top:8px; border-radius:3px; background:linear-gradient(90deg, var(--bajo), var(--medio) 50%, var(--alto)); }
   .fila-ajuste { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
   .fila-ajuste > div { flex:1; min-width:0; }
@@ -470,7 +505,7 @@
   /* ── Copiloto (el asistente): es una vista entera; web/zona.css lo acomoda dentro de #vista-copiloto ── */
   .chat { position:absolute; z-index:var(--z-chat); right:16px; bottom:92px; width:min(412px, calc(100% - 32px)); height:min(660px, calc(100% - 108px));
           display:flex; flex-direction:column; overflow:hidden; background:var(--tinta-1); border-radius:18px;
-          box-shadow:var(--aro), 0 28px 70px -18px rgba(1,6,10,.92);
+          box-shadow:var(--aro), 0 28px 70px -18px var(--sombra-fuerte);
           transform-origin:calc(100% - 30px) calc(100% + 46px); opacity:0; transform:scale(.9) translateY(10px); visibility:hidden; pointer-events:none;
           transition:opacity .15s ease, transform .2s ease, visibility 0s .2s; }
   .chat.abierto { opacity:1; transform:none; visibility:visible; pointer-events:auto;
@@ -479,13 +514,13 @@
   .chat-cabeza strong { display:block; font-size:14.5px; font-weight:700; line-height:1.25; }
   .chat-cabeza span { font-size:12px; color:var(--tenue); }
   #mensajes { flex:1; overflow-y:auto; padding:16px 14px 6px; display:flex; flex-direction:column; gap:12px;
-              background:radial-gradient(rgba(163,179,192,.075) 1px, transparent 1.3px) 0 0 / 18px 18px; }
+              background:radial-gradient(color-mix(in srgb, var(--suave) 7.5%, transparent) 1px, transparent 1.3px) 0 0 / 18px 18px; }
   .msg { max-width:90%; padding:10px 13px; border-radius:14px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; animation:entrar .3s var(--salida); }
   @keyframes entrar { from { opacity:0; transform:translateY(6px); } }
   .msg.usuario { align-self:flex-end; background:var(--agua); color:var(--sobre-agua); font-weight:500; border-bottom-right-radius:4px; white-space:pre-wrap; }
-  .msg.usuario::selection { background:rgba(6,32,43,.3); color:var(--sobre-agua); }
+  .msg.usuario::selection { background:color-mix(in srgb, var(--sobre-agua) 30%, transparent); color:var(--sobre-agua); }
   .msg.asistente { align-self:flex-start; background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea); border-bottom-left-radius:4px; }
-  .msg.error { background:rgba(229,72,77,.12); box-shadow:inset 0 0 0 1px rgba(229,72,77,.4); color:#ffd0cd; }
+  .msg.error { background:color-mix(in srgb, var(--emergencia) 12%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 40%, transparent); color:var(--error-texto); }
   .msg p { margin:0 0 7px; } .msg p:last-child { margin-bottom:0; }
   .msg ul { margin:2px 0 7px; padding-left:18px; }
   .msg li::marker { color:var(--tenue); }
@@ -497,7 +532,7 @@
   .msg details ul { margin:6px 0 4px; padding-left:16px; }
   .msg details a { color:var(--agua-fuerte); text-underline-offset:2px; }
   .msg .legal { margin-top:8px; font-size:11.5px; color:var(--tenue); }
-  .msg .revisar { margin-top:10px; padding:7px 9px; font-size:12px; border-radius:8px; background:rgba(242,178,51,.12); color:#ffdc94; box-shadow:inset 0 0 0 1px rgba(242,178,51,.5); }
+  .msg .revisar { margin-top:10px; padding:7px 9px; font-size:12px; border-radius:8px; background:color-mix(in srgb, var(--ambar) 12%, transparent); color:var(--ambar-texto); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ambar) 50%, transparent); }
   /* Leer en voz alta (Polly o, si falla, el navegador): en Mi zona, en cada respuesta del copiloto y en la ficha del sector */
   .oir { display:inline-flex; align-items:center; gap:6px; min-height:32px; margin:8px 8px 0 0; padding:0 11px; border:0; border-radius:8px;
          background:var(--tinta-3); color:var(--suave); font-size:12.5px; font-weight:600; transition:background .15s, color .15s; }
@@ -537,18 +572,14 @@
 
   /* ── Pantallas medianas: se acorta la barra ── */
   @media (max-width:1260px) { .sub { display:none; } }
-  @media (max-width:1180px) { .emergencia a span { display:none; } }
   @media (max-width:1000px) { .idiomas { display:none; } }                /* el idioma también está en Ajustes */
   @media (max-width:900px) { .lec-extra { display:none; } #barra { gap:10px; } .lectura { padding:0 12px; } }
   /* En la simulación el selector de día es más ancho: la barra se acorta antes */
   @media (max-width:1560px) { body.simulacion .sub { display:none; } }
-  @media (max-width:1340px) { body.simulacion .emergencia a span { display:none; } }
   @media (max-width:1100px) { body.simulacion .idiomas { display:none; } body.simulacion #rep-dia { max-width:170px; } }
   /* Con la letra más grande (Ajustes) pasa lo mismo: los anchos de arriba × 1,25 */
   html:not([data-letra="normal"]) body.simulacion .sub { display:none; }
-  @media (max-width:1675px) { html:not([data-letra="normal"]) body.simulacion .emergencia a span { display:none; } }
   @media (max-width:1575px) { html:not([data-letra="normal"]) .sub { display:none; } }
-  @media (max-width:1475px) { html:not([data-letra="normal"]) .emergencia a span { display:none; } }
   @media (max-width:1375px) { html:not([data-letra="normal"]) body.simulacion .idiomas { display:none; }
                               html:not([data-letra="normal"]) body.simulacion #rep-dia { max-width:170px; } }
   @media (max-width:1250px) { html:not([data-letra="normal"]) .idiomas, html:not([data-letra="normal"]) .lec-extra { display:none; } }
@@ -581,11 +612,9 @@
     body.panel-abierto { --izq:0px; }
     #barra { flex-wrap:wrap; gap:0; padding:0; padding-top:env(safe-area-inset-top); }
     .marca { height:52px; padding:0 12px; }
-    .emergencia { gap:5px; }
     .utiles { padding:0 6px 0 4px; }
     #ajustes-boton { width:44px; height:40px; }
-    .emergencia a { justify-content:center; min-width:48px; height:40px; padding:0 8px; }
-    .emergencia a b { font-size:14px; }
+    #emergencia-boton { width:48px; height:40px; }
     #lecturas { order:3; flex-basis:100%; height:48px; border-top:1px solid var(--linea); overflow-x:auto; scrollbar-width:none; }
     .lectura { flex:none; padding:0 10px; }        /* si no caben (letra grande), la fila se desliza de lado */
     .lectura:first-child { border-left:0; }
@@ -602,7 +631,7 @@
     #tabs button { flex-direction:column; gap:2px; height:48px; font-size:11.5px; }
     #tabs button .cuenta { position:absolute; translate:16px -12px; }
     #tabs #panel-plegar { display:none; }
-    #panel { flex:none; height:calc(min(50dvh, 460px) / var(--escala)); border-radius:18px 18px 0 0; box-shadow:0 -1px 0 var(--linea-2), 0 -24px 50px -20px rgba(1,6,10,.9); }
+    #panel { flex:none; height:calc(min(50dvh, 460px) / var(--escala)); border-radius:18px 18px 0 0; box-shadow:0 -1px 0 var(--linea-2), 0 -24px 50px -20px var(--sombra-fuerte); }
     #lateral[data-abierto="no"] #panel { transform:translateY(28px); }
     #panel-cerrar { display:grid; place-items:center; flex:none; width:100%; height:26px; border:0; background:none; }
     #panel-cerrar::before { content:""; width:38px; height:4px; border-radius:2px; background:var(--linea-2); }
@@ -664,11 +693,9 @@
     </button>
     <select id="rep-dia" hidden aria-label="Día que se muestra" title="Modo Repetición: ver lo que VIGÍA habría respondido cada día de marzo de 2023" data-t-attr="aria-label title"></select>
   </div>
-  <nav class="emergencia" aria-label="Teléfonos de emergencia" data-t-attr="aria-label">
-    <a href="tel:115" title="Defensa Civil" data-t-attr="title"><b>115</b><span data-t>Defensa Civil</span></a>
-    <a href="tel:116" title="Bomberos" data-t-attr="title"><b>116</b><span data-t>Bomberos</span></a>
-    <a href="tel:105" title="Policía" data-t-attr="title"><b>105</b><span data-t>Policía</span></a>
-  </nav>
+  <!-- Teléfonos de emergencia: el botón abre la ventana #emergencias, con los números para llamar -->
+  <button type="button" id="emergencia-boton" aria-haspopup="dialog" aria-label="Teléfonos de emergencia" title="Emergencias" data-t-attr="aria-label title">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
   <div class="utiles">
     <div class="idiomas" role="group" aria-label="Idioma" data-t-attr="aria-label">
       <button type="button" data-idioma="es" lang="es" title="Español">ES</button>
@@ -868,6 +895,21 @@
 </nav>
 
 <!-- Ajustes: idioma y accesibilidad. Se guardan solo en este navegador (web/comun.js); los botones los enciende web/inicio.js -->
+<dialog id="emergencias" class="dialogo" aria-labelledby="emergencias-titulo">
+  <header class="dialogo-cabeza">
+    <h2 id="emergencias-titulo" data-t>Emergencias</h2>
+    <button type="button" class="dialogo-cerrar" data-cerrar aria-label="Cerrar" data-t-attr="aria-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div class="dialogo-cuerpo">
+    <p><span data-t>Si hay una emergencia en curso, llama.</span> <span data-t>VIGÍA no reemplaza las alertas oficiales del SENAMHI, INDECI ni de la municipalidad.</span></p>
+    <nav class="emergencia" aria-label="Teléfonos de emergencia" data-t-attr="aria-label">
+      <a href="tel:115"><b>115</b><span data-t>Defensa Civil</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      <a href="tel:116"><b>116</b><span data-t>Bomberos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      <a href="tel:105"><b>105</b><span data-t>Policía</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+    </nav>
+  </div>
+</dialog>
+
 <dialog id="ajustes" class="dialogo" aria-labelledby="ajustes-titulo">
   <header class="dialogo-cabeza">
     <h2 id="ajustes-titulo" data-t>Ajustes</h2>
@@ -877,6 +919,10 @@
     <fieldset class="opcion" data-ajuste="idioma">
       <legend data-t>Idioma</legend>
       <div class="segmentos"><button type="button" data-valor="es" lang="es">Español</button><button type="button" data-valor="en" lang="en">English</button></div>
+    </fieldset>
+    <fieldset class="opcion" data-ajuste="tema">
+      <legend data-t>Tema</legend>
+      <div class="segmentos"><button type="button" data-valor="claro" data-t>Claro</button><button type="button" data-valor="oscuro" data-t>Oscuro</button></div>
     </fieldset>
     <fieldset class="opcion" data-ajuste="colores">
       <legend data-t>Colores del riesgo</legend>
@@ -928,14 +974,36 @@ const ds = VIGIA.deServidor;
 // a rojo; la de daltonismo (se elige en Ajustes), de azul a amarillo a rojo. Al cambiarla se repinta todo
 // (repintarColores). El riesgo es un índice relativo de 0 a 1 (se muestra de 0 a 100), no una probabilidad.
 let PALETA = VIGIA.paleta();
-const COLOR_RECORRIDO = "#ff6b9a";
+// Los demás colores del mapa dependen del tema (claro por defecto; oscuro si se eligió en Ajustes). El mapa no lee
+// variables de CSS: estos son los tonos de la hoja de estilos, escritos aquí. Al cambiar de tema se repinta (pintarTema).
+const TEMAS_DEL_MAPA = {
+  claro:  { fondo: "#e9eef2", tierra: "#eef2f5", agua: "#b5d6ea", verde: "#d6e6d8", edificio: "#dfe5ea", bordeEdificio: "#cdd6de",
+            calle: "#ffffff", calleMayor: "#ffffff", autopista: "#ffffff", bordeCalle: "#cbd5dd", cauce: "#7fb6d8", frontera: "#93a2b0",
+            rotulo: "#5b6f82", rotuloLugar: "#33424f", halo: "#ffffff", texto: "#0f1a22", borde: "#1d2935", elegido: "#0f1a22", limite: "#33424f",
+            quebrada: "#0a7396", rio: "#2f6fd0", recorrido: "#d6336c", flujo: "#ffffff", zonasBorde: "rgba(120, 30, 20, 0.45)",
+            sombra: "#4a5560", luz: "#ffffff", acento: "#7d8894", barra: "#ffffff",
+            osm: { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": -0.45 } },
+  oscuro: { fondo: "#0a1118", tierra: "#0e161e", agua: "#0c2233", verde: "#0e1c18", edificio: "#131d27", bordeEdificio: "#1c2935",
+            calle: "#212f3b", calleMayor: "#2d4050", autopista: "#3a5165", bordeCalle: "#070c11", cauce: "#1b4a66", frontera: "#3d5163",
+            rotulo: "#6f8291", rotuloLugar: "#9aabb8", halo: "#070c11", texto: "#e7eef3", borde: "#070c11", elegido: "#ffffff", limite: "#e7eef3",
+            quebrada: "#5cc9ea", rio: "#7aa7ff", recorrido: "#ff6b9a", flujo: "#fff5f8", zonasBorde: "rgba(255, 228, 205, 0.55)",
+            sombra: "#00040a", luz: "#7fa6bd", acento: "#02070c", barra: "#0d141b",
+            // Brillo al revés (lo claro pasa a oscuro) y medio giro de color para que el agua siga siendo azul
+            osm: { "raster-brightness-min": 0.9, "raster-brightness-max": 0.07, "raster-hue-rotate": 180, "raster-saturation": -0.55 } },
+};
+let TEMA = TEMAS_DEL_MAPA[VIGIA.ajustes.tema] || TEMAS_DEL_MAPA.claro;
+// El color de la barra del navegador del celular acompaña al tema
+const ponerColorDeBarra = () => document.querySelector('meta[name="theme-color"]').content = TEMA.barra;
+ponerColorDeBarra();
 const ESTA_ELEGIDO = ["boolean", ["feature-state", "sel"], false], ESTA_AGUAS_ABAJO = ["boolean", ["feature-state", "abajo"], false];
 // El color de los sectores: de lejos manda; de cerca se aclara para que se lean las calles
 const OPACIDAD_DE_SECTORES = ["interpolate", ["linear"], ["zoom"], 11, ["case", ESTA_ELEGIDO, 0.66, 0.46], 15, ["case", ESTA_ELEGIDO, 0.42, 0.22]];
 const colorDeRiesgo = () => ["case",
   ["==", ["get", "riesgo"], null], PALETA.sinDato,
   ["interpolate", ["linear"], ["get", "riesgo"], 0, PALETA.bajo, 0.5, PALETA.medio, 1, PALETA.alto]];
-const colorDeBorde = () => ["case", ESTA_AGUAS_ABAJO, COLOR_RECORRIDO, ESTA_ELEGIDO, "#ffffff", colorDeRiesgo()];
+const colorDeBorde = () => ["case", ESTA_AGUAS_ABAJO, TEMA.recorrido, ESTA_ELEGIDO, TEMA.elegido, colorDeRiesgo()];
+const colorDeCauce = () => ["match", ["get", "tipo"], "río", TEMA.rio, TEMA.quebrada];
+const pinturaRelieve = () => ({ "hillshade-shadow-color": TEMA.sombra, "hillshade-highlight-color": TEMA.luz, "hillshade-accent-color": TEMA.acento });
 const colorDeReporte = () => ["match", ["get", "aviso"], "alerta comunitaria", PALETA.alertaComunitaria, "aviso de vecino", PALETA.avisoVecino, PALETA.sinAviso];
 const colorDePunto = () => ["case", ["get", "apto"], PALETA.apto, PALETA.menosExpuesto];
 // El mismo cálculo que hace el mapa, para pintar la lista
@@ -963,7 +1031,7 @@ const mapa = new maplibregl.Map({
     // Letras para los nombres de los sectores (sin esto MapLibre no dibuja ningún texto)
     glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
     sources: {},
-    layers: [{ id: "fondo", type: "background", paint: { "background-color": "#0a1118" } },
+    layers: [{ id: "fondo", type: "background", paint: { "background-color": TEMA.fondo } },
              ...["marca-base", "marca-areas", "marca-rotulos"].map(id => ({ id, type: "background", layout: { visibility: "none" } }))]
   }
 });
@@ -982,8 +1050,18 @@ async function capa(nombre) {
 }
 
 // Mapa base: calles y nombres de OpenFreeMap (datos de OpenStreetMap; gratis y sin clave), pintados con los
-// colores de la página. Si no responde en 8 segundos se usa el mapa de OpenStreetMap de siempre, oscurecido.
+// colores de la página según el tema. Si no responde en 8 segundos se usa el mapa de OpenStreetMap de siempre
+// (oscurecido en el tema oscuro).
 const MAPA_BASE = "https://tiles.openfreemap.org/styles/dark";
+const capasBase = [];     // [id, tipo] de las capas del mapa base: se repintan al cambiar de tema
+function pinturaBase(id, tipo) {
+  if (tipo === "symbol") return { "text-color": id.startsWith("place_") ? TEMA.rotuloLugar : TEMA.rotulo, "text-halo-color": TEMA.halo, "text-halo-width": 1.2 };
+  if (tipo === "fill") return { "fill-color": id === "water" ? TEMA.agua : id === "building" ? TEMA.edificio : /park|wood/.test(id) ? TEMA.verde : TEMA.tierra,
+                                ...(id === "building" ? { "fill-outline-color": TEMA.bordeEdificio } : {}) };
+  if (tipo === "line") return { "line-color": id.includes("casing") ? TEMA.bordeCalle : id === "waterway" ? TEMA.cauce : id.includes("motorway") ? TEMA.autopista
+                                : id.includes("major") ? TEMA.calleMayor : id.startsWith("boundary") ? TEMA.frontera : TEMA.calle };
+  return {};
+}
 async function ponerMapaBase() {
   try {
     const r = await fetch(MAPA_BASE, { signal: AbortSignal.timeout(8000) });
@@ -993,30 +1071,19 @@ async function ponerMapaBase() {
     mapa.addSource("openmaptiles", estilo.sources.openmaptiles);
     for (const c of estilo.layers) {
       if (c.source !== "openmaptiles") continue;                    // sin su fondo ni su relieve mundial
-      const p = c.paint = { ...(c.paint || {}) }, id = c.id;
       if (c.type === "symbol") {
         if (!c.layout?.["text-field"]) continue;                    // las flechas de sentido de las calles no hacen falta
         delete c.layout["icon-image"];
-        p["text-color"] = id.startsWith("place_") ? "#9aabb8" : "#6f8291";
-        p["text-halo-color"] = "#070c11";
-        p["text-halo-width"] = 1.2;
-      } else if (c.type === "fill") {
-        p["fill-color"] = id === "water" ? "#0c2233" : id === "building" ? "#131d27"
-          : /park|wood/.test(id) ? "#0e1c18" : "#0e161e";
-        if (id === "building") p["fill-outline-color"] = "#1c2935";
-        delete p["fill-pattern"];                                   // la trama de los bosques es una imagen que no cargamos
-      } else if (c.type === "line") {
-        p["line-color"] = id.includes("casing") ? "#070c11" : id === "waterway" ? "#1b4a66" : id.includes("motorway") ? "#3a5165"
-          : id.includes("major") ? "#2d4050" : id.startsWith("boundary") ? "#3d5163" : "#212f3b";
       }
+      c.paint = { ...(c.paint || {}), ...pinturaBase(c.id, c.type) };
+      delete c.paint["fill-pattern"];                               // la trama de los bosques es una imagen que no cargamos
       mapa.addLayer(c, c.type === "symbol" ? "marca-rotulos" : "marca-base");
+      capasBase.push([c.id, c.type]);
     }
   } catch (e) {
     mapa.addSource("osm", { type: "raster", tileSize: 256, tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       attribution: `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t("colaboradores de OpenStreetMap")}</a>` });
-    // Brillo al revés (lo claro pasa a oscuro) y medio giro de color para que el agua siga siendo azul
-    mapa.addLayer({ id: "osm", type: "raster", source: "osm",
-      paint: { "raster-brightness-min": 0.9, "raster-brightness-max": 0.07, "raster-hue-rotate": 180, "raster-saturation": -0.55 } }, "marca-base");
+    mapa.addLayer({ id: "osm", type: "raster", source: "osm", paint: { ...TEMA.osm } }, "marca-base");
   }
 }
 
@@ -1076,8 +1143,7 @@ mapa.on("load", async () => {
       + ` · <a href="/como-funciona#creditos">${t("Créditos")}</a>` });
   mapa.addLayer({ id: "relieve", type: "hillshade", source: "relieve",
     paint: { "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 14, 0.28, 16, 0.14],
-             "hillshade-shadow-color": "#00040a", "hillshade-highlight-color": "#7fa6bd", "hillshade-accent-color": "#02070c",
-             "hillshade-illumination-direction": 315 } }, "marca-areas");
+             ...pinturaRelieve(), "hillshade-illumination-direction": 315 } }, "marca-areas");
 
   let limite, sectores, colegios, salud, refugios;
   try {
@@ -1100,7 +1166,7 @@ mapa.on("load", async () => {
              "line-opacity": ["case", abajo, 1, sel, 1, 0.75] } }, "marca-areas");
   mapa.addLayer({ id: "sectores-label", type: "symbol", source: "sectores", minzoom: 12.5,
     layout: { "text-field": ["get", "nombre"], "text-size": 11.5, "text-font": ["Noto Sans Regular"], "text-letter-spacing": 0.02 },
-    paint: { "text-color": "#e7eef3", "text-halo-color": "#070c11", "text-halo-width": 1.4 } });
+    paint: { "text-color": TEMA.texto, "text-halo-color": TEMA.halo, "text-halo-width": 1.4 } });
 
   // Imágenes de satélite de antes y después de 2017 y 2023. Van encima del color de los sectores y
   // debajo de sus líneas. Solo se ve una imagen a la vez: al cambiar de una a otra se nota la diferencia.
@@ -1144,7 +1210,7 @@ mapa.on("load", async () => {
   // Límite del distrito: línea de rayas, como en los planos
   mapa.addSource("limite", { type: "geojson", data: limite });
   mapa.addLayer({ id: "limite", type: "line", source: "limite",
-    paint: { "line-color": "#e7eef3", "line-width": 1.6, "line-opacity": 0.7, "line-dasharray": [3, 2] } });
+    paint: { "line-color": TEMA.limite, "line-width": 1.6, "line-opacity": 0.7, "line-dasharray": [3, 2] } });
 
   // Capas de trabajo (ocultas al inicio; se prenden en la pestaña Capas)
   const [espacios, ingemmet, zonas, entrenamiento] = await Promise.all(
@@ -1155,7 +1221,7 @@ mapa.on("load", async () => {
   mapa.addSource("zonas", { type: "geojson", data: zonas });
   mapa.addLayer({ id: "zonas", type: "fill", source: "zonas", layout: { visibility: "none" },
     paint: { "fill-color": ["match", ["get", "grado"], "Muy alto", "#ff5a44", "Alto", "#ff9a3d", "#f2b233"],
-             "fill-opacity": 0.45, "fill-outline-color": "rgba(255, 228, 205, 0.55)" } }, "marca-areas");
+             "fill-opacity": 0.45, "fill-outline-color": TEMA.zonasBorde } }, "marca-areas");
   mapa.on("click", "zonas", e => popup(e, f => `<b>INGEMMET: ${esc(ds(f.properties.tipo))}</b><br>
     ${t("peligro {grado}", { grado: esc(ds(f.properties.grado) || "?") })} · ${esc(ds(f.properties.estado) || "")}<br>${esc(ds(f.properties.mapa) || "")}`));
 
@@ -1166,15 +1232,15 @@ mapa.on("load", async () => {
   mapa.addLayer({ id: "quebradas", type: "line", source: "quebradas",
     filter: ["!=", ["get", "confirmado"], false],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": ["match", ["get", "tipo"], "río", "#7aa7ff", "#5cc9ea"],
+    paint: { "line-color": colorDeCauce(),
              "line-opacity": ["case", ["==", ["get", "tipo"], "río"], 0.95, ["==", ["get", "nombre"], null], 0.55, 0.9],
              "line-width": ["case", ["==", ["get", "tipo"], "río"], 3.5, ["==", ["get", "nombre"], null], 1.1, 2.4] } });
   // Recorrido aguas abajo desde un punto (línea gruesa encima de las quebradas, con rayas que avanzan)
   mapa.addSource("recorrido", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   mapa.addLayer({ id: "recorrido", type: "line", source: "recorrido", layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": COLOR_RECORRIDO, "line-width": 5.5, "line-opacity": 0.9 } });
+    paint: { "line-color": TEMA.recorrido, "line-width": 5.5, "line-opacity": 0.9 } });
   mapa.addLayer({ id: "recorrido-flujo", type: "line", source: "recorrido", layout: { "line-join": "round" },
-    paint: { "line-color": "#fff5f8", "line-width": 2, "line-opacity": 0.9, "line-dasharray": RAYAS[0] } });
+    paint: { "line-color": TEMA.flujo, "line-width": 2, "line-opacity": 0.9, "line-dasharray": RAYAS[0] } });
 
   // Los puntos se achican al alejar el mapa para no tapar el color de los sectores
   const radio = grande => ["interpolate", ["linear"], ["zoom"], 11, grande * 0.55, 14, grande];
@@ -1183,7 +1249,7 @@ mapa.on("load", async () => {
                                    ["refugios", refugios, "#b79bff"]]) {
     mapa.addSource(id, { type: "geojson", data });
     mapa.addLayer({ id, type: "circle", source: id,
-      paint: { "circle-radius": radio(4.8), "circle-color": color, "circle-stroke-color": "#070c11", "circle-stroke-width": radio(1.5) } });
+      paint: { "circle-radius": radio(4.8), "circle-color": color, "circle-stroke-color": TEMA.borde, "circle-stroke-width": radio(1.5) } });
     mapa.on("click", id, e => popup(e, f => `<b>${esc(f.properties.nombre || t("(sin nombre)"))}</b><br>${NOMBRE_LUGAR[id]}`));
     mapa.on("mouseenter", id, () => mapa.getCanvas().style.cursor = "pointer");
     mapa.on("mouseleave", id, () => mapa.getCanvas().style.cursor = "");
@@ -1200,7 +1266,7 @@ mapa.on("load", async () => {
   for (const [id, data, color, html] of capasTrabajo) {
     mapa.addSource(id, { type: "geojson", data });
     mapa.addLayer({ id, type: "circle", source: id, layout: { visibility: "none" },
-      paint: { "circle-radius": radio(4.2), "circle-color": color, "circle-stroke-color": "#070c11", "circle-stroke-width": radio(1.2) } });
+      paint: { "circle-radius": radio(4.2), "circle-color": color, "circle-stroke-color": TEMA.borde, "circle-stroke-width": radio(1.2) } });
     mapa.on("click", id, e => popup(e, html));
   }
 
@@ -1694,8 +1760,28 @@ function repintarColores() {
   avisosPintados = "";
   cargarAvisos();
 }
+// Al cambiar de tema (claro u oscuro) se repinta lo que el mapa dibuja con colores fijos: el mapa base, el relieve,
+// los nombres, los bordes y los cauces. Los colores de dato (riesgo, reportes) no cambian con el tema.
+function pintarTema() {
+  TEMA = TEMAS_DEL_MAPA[VIGIA.ajustes.tema] || TEMAS_DEL_MAPA.claro;
+  ponerColorDeBarra();
+  const pintar = (id, propiedades) => { if (mapa.getLayer(id)) for (const [nombre, valor] of Object.entries(propiedades)) mapa.setPaintProperty(id, nombre, valor); };
+  pintar("fondo", { "background-color": TEMA.fondo });
+  for (const [id, tipo] of capasBase) pintar(id, pinturaBase(id, tipo));
+  pintar("osm", TEMA.osm);
+  pintar("relieve", pinturaRelieve());
+  pintar("sectores-line", { "line-color": colorDeBorde() });
+  pintar("sectores-label", { "text-color": TEMA.texto, "text-halo-color": TEMA.halo });
+  pintar("limite", { "line-color": TEMA.limite });
+  pintar("zonas", { "fill-outline-color": TEMA.zonasBorde });
+  pintar("quebradas", { "line-color": colorDeCauce() });
+  pintar("recorrido", { "line-color": TEMA.recorrido });
+  pintar("recorrido-flujo", { "line-color": TEMA.flujo });
+  for (const id of ["colegios", "salud", "refugios", "espacios", "ingemmet", "entrenamiento"]) pintar(id, { "circle-stroke-color": TEMA.borde });
+}
 addEventListener("vigia:ajustes", e => {
   if (e.detail.clave === "colores") repintarColores();
+  if (e.detail.clave === "tema") pintarTema();
   if (e.detail.clave === "movimiento" && sinMovimiento()) { cancelAnimationFrame(fluyendo); fluyendo = 0; }
 });
 
@@ -1742,6 +1828,12 @@ if (new URLSearchParams(location.search).get("capas") === "tecnicas") {
 }
 addEventListener("popstate", () => irA(vistaDelEnlace(), { historial: false }));
 irA(vistaDelEnlace(), { historial: false });
+
+// ----- Emergencias: el botón del teléfono de la barra abre la ventana con los números -----
+const emergencias = document.getElementById("emergencias");
+document.getElementById("emergencia-boton").onclick = () => emergencias.showModal();
+emergencias.querySelector("[data-cerrar]").onclick = () => emergencias.close();
+emergencias.addEventListener("click", e => { if (e.target === emergencias) emergencias.close(); });       // clic fuera del cuadro
 
 // ----- Copiloto (el asistente) -----
 // Es una de las tres vistas. La conversación vive solo en esta página: al recargar se borra. Al servidor van los

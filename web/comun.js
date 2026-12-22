@@ -22,6 +22,7 @@
 const VIGIA = (() => {
   const IDIOMAS = { es: "Español", en: "English" };
   const OPCIONES = {
+    tema: ["claro", "oscuro"],                  // claro por defecto; el oscuro es «el valle de noche» de siempre
     colores: ["normal", "daltonismo"],          // daltonismo: azul → amarillo → rojo en vez de verde → ámbar → rojo
     letra: ["normal", "grande", "enorme"],
     contraste: ["normal", "alto"],

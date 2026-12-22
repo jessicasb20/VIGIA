@@ -14,7 +14,7 @@
 
 /* Práctica: rótulo fijo arriba, con el celeste de la interfaz (no es una advertencia ni la simulación) */
 #reportar .dialogo-cuerpo .rep-practica { display:flex; align-items:center; justify-content:center; gap:8px; margin:-4px 0 14px; padding:8px 12px; border-radius:9px;
-  background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.45); color:var(--agua-fuerte);
+  background:var(--agua-fondo); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--agua) 45%, transparent); color:var(--agua-fuerte);
   font-size:13px; font-weight:700; line-height:1.3; text-align:center; }
 #reportar .rep-practica svg { flex:none; width:17px; height:17px; }
 
@@ -26,7 +26,7 @@
 /* Teléfonos de emergencia, como en la barra de arriba */
 #reportar .rep-tel { display:flex; gap:6px; margin-top:8px; }
 #reportar .rep-tel a { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:4px 6px;
-  border-radius:9px; background:rgba(229,72,77,.13); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--suave);
+  border-radius:9px; background:color-mix(in srgb, var(--emergencia) 13%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent); color:var(--suave);
   font-size:11.5px; font-stretch:88%; line-height:1.25; text-decoration:none; transition:background .15s, color .15s; }
 #reportar .rep-tel a b { font-family:var(--mono); font-stretch:80%; font-size:14px; font-weight:700; color:var(--emergencia-texto); }
 #reportar .rep-tel a:hover { background:var(--emergencia-fuerte); color:#fff; }
@@ -62,7 +62,7 @@
 #reportar .rep-hecho .dato { font-size:12.5px; color:var(--suave); }
 #reportar .rep-figura { position:relative; margin:0; }
 #reportar .rep-vista { display:block; width:100%; max-height:200px; object-fit:cover; border-radius:10px; background:var(--tinta-2); box-shadow:var(--aro); }
-#reportar .rep-figura figcaption { position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:7px; background:rgba(6,14,20,.82); color:var(--texto);
+#reportar .rep-figura figcaption { position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:7px; background:rgba(6,14,20,.82); color:#fff;
   font-size:12px; font-weight:600; }
 /* El marco del botón de Google es de página clara: sin esto sale con un rectángulo blanco sobre la página oscura */
 #reportar .rep-google { min-height:44px; color-scheme:light; }
@@ -95,7 +95,7 @@ html[data-movimiento="poco"] #reportar .rep-revisando::after { animation:none; }
 
 /* Pantalla final: el nivel va escrito y con su color de dato; debajo, qué pasó paso a paso */
 #reportar .rep-nivel { display:flex; flex-direction:column; gap:4px; }
-#reportar .rep-nivel h3 { font-size:21px; font-weight:700; line-height:1.2; color:var(--c, var(--texto)); }
+#reportar .rep-nivel h3 { font-size:21px; font-weight:700; line-height:1.2; color:var(--ct, var(--c, var(--texto))); }
 #reportar .rep-nivel p { margin-top:4px; font-size:14px; }
 #reportar .rep-que-paso { display:grid; gap:8px; padding-top:14px; border-top:1px solid var(--linea); }
 #reportar .rep-traza { list-style:none; display:grid; gap:9px; margin:0; padding:0; }

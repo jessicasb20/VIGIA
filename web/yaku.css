@@ -16,8 +16,8 @@ body.con-yaku #rep-dia { display:none !important; }
 #yaku-boton:hover { border-color:var(--agua); background:var(--tinta-3); }
 #yaku-boton svg { flex:none; width:17px; height:17px; color:var(--agua); }
 #yaku-boton .largo, #yaku-boton .minimo { display:none; }
-body.simulacion #yaku-boton { border-color:var(--simulacion); color:var(--simulacion); }
-body.simulacion #yaku-boton svg { color:var(--simulacion); }
+body.simulacion #yaku-boton { border-color:var(--simulacion-texto); color:var(--simulacion-texto); }
+body.simulacion #yaku-boton svg { color:var(--simulacion-texto); }
 /* El nombre completo solo donde sobra barra (con la letra normal); en lo demás, "Ciclón Yaku"; y donde la barra va
    justa (celular y tableta angosta), solo "Yaku": el botón no puede ser más ancho que la lista de fechas que reemplaza,
    o la fila de las lecturas se corta. El nombre entero va siempre en title y aria-label. */
@@ -64,7 +64,7 @@ body.yaku-abierta #reportar-boton { display:none; }
 .yaku-pasos button b { font-size:12px; font-weight:700; }
 .yaku-pasos button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .yaku-pasos button.hecho { color:var(--suave); }
-.yaku-pasos button[aria-current="step"] { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px rgba(92,201,234,.5); color:var(--agua-fuerte); }
+.yaku-pasos button[aria-current="step"] { background:var(--agua-fondo); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--agua) 50%, transparent); color:var(--agua-fuerte); }
 
 /* ── Línea de tiempo: la lluvia prevista de cada día frente al umbral, el aviso del SENAMHI y los días con huaicos ── */
 .yaku-texto + .yaku-linea { margin-top:16px; }
@@ -78,7 +78,7 @@ body.yaku-abierta #reportar-boton { display:none; }
 .yaku-dia .pista { position:relative; width:min(14px, 62%); height:var(--barras); }
 .yaku-dia .pista i { position:absolute; inset:auto 0 0 0; height:max(var(--v), 3px); border-radius:4px 4px 0 0; background:var(--agua); }
 .yaku-dia.pasa .pista i { background:var(--aviso); }
-.yaku-dia .aviso { display:grid; place-items:center; width:17px; height:17px; border-radius:5px; background:var(--c, none); color:var(--tinta-0);
+.yaku-dia .aviso { display:grid; place-items:center; width:17px; height:17px; border-radius:5px; background:var(--c, none); color:var(--sobre-dato);
                    font-size:10.5px; font-weight:800; line-height:1; }
 .yaku-dia .aviso[data-color="amarillo"] { --c:var(--medio); }
 .yaku-dia .aviso[data-color="naranja"] { --c:var(--aviso); }
@@ -129,7 +129,7 @@ body.yaku-abierta #reportar-boton { display:none; }
 /* El nivel: siempre escrito, además del color */
 .yaku-antes { margin-bottom:7px !important; }
 .yaku-nivel, .yaku-resultado { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:0 0 10px !important; color:var(--texto); font-weight:600; }
-.yaku-chip { display:inline-flex; align-items:center; min-height:36px; padding:0 15px; border-radius:18px; background:var(--c); color:var(--tinta-0);
+.yaku-chip { display:inline-flex; align-items:center; min-height:36px; padding:0 15px; border-radius:18px; background:color-mix(in srgb, var(--c) var(--dato-mezcla), #fff); color:var(--sobre-dato);
              font-size:17px; font-weight:800; font-stretch:112%; letter-spacing:.04em; text-transform:uppercase; line-height:1.1; }
 .yaku-nivel small { font-size:12.5px; font-weight:400; color:var(--suave); }
 .yaku-caja { margin:14px 0; padding:12px 13px 10px; border-radius:12px; background:var(--tinta-2); box-shadow:inset 0 0 0 1px var(--linea); font-size:13.5px; }

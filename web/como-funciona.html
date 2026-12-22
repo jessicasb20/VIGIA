@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d141b">
+<meta name="theme-color" content="#ffffff">
 <title>Cómo funciona la IA · VIGÍA</title>
 <meta name="description" content="De dónde sale cada respuesta de VIGÍA, qué tan bien funciona el modelo de riesgo de huaicos e inundaciones de Lurigancho-Chosica y dónde falla.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d141b'/%3E%3Cpath d='M7 12.5 16 25.5l9-13' fill='none' stroke='%235cc9ea' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='7.5' r='2.8' fill='%23ff9a3d'/%3E%3C/svg%3E">
@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Martian+Mono:wdth,wght@75..112.5,100..800&display=swap" rel="stylesheet">
 <style>
   /* VIGÍA · página "Cómo funciona la IA". Mismas reglas de diseño que web/index.html:
-     · Fondo oscuro; todos los grises tiran a azul (--tinta-0 a --tinta-3).
+     · Tema claro de entrada y oscuro si se eligió en Ajustes (html[data-tema]); todos los grises tiran a azul (--tinta-0 a --tinta-3).
      · UN solo color de interfaz, el agua (--agua): enlaces, botones, lo seleccionado.
      · Los colores cálidos son dato, nunca adorno: niveles de riesgo, avisos, emergencia, fallos de las pruebas.
        Por eso las barras y los puntos de los gráficos van en gris claro (no son un nivel de riesgo).
@@ -27,20 +27,39 @@
      reportes?) y "cuentas" (¿hay cuentas con Amazon Cognito?). El script de abajo lo pregunta y marca <html>. */
   html:not([data-fotos]) [data-si="fotos"], html[data-fotos] [data-si="sin-fotos"], html:not([data-cuentas]) [data-si="cuentas"] { display:none !important; }
   :root {
+    color-scheme:light;
+    --tinta-0:#eef2f6; --tinta-1:#ffffff; --tinta-2:#f3f6f9; --tinta-3:#e4eaf0;
+    --linea:#d9e1e8; --linea-2:#b9c6d2;
+    --texto:#0f1a22; --suave:#43566a; --tenue:#566a7c;
+    --agua:#0a7396; --agua-fuerte:#085f7e; --agua-fondo:rgba(10,115,150,.1); --sobre-agua:#ffffff;
+    --bajo:#17794f; --medio:#9c6400; --alto:#d63a25;
+    --aviso:#c2540a; --amarillo:#f7d046;
+    --emergencia:#d92d20; --emergencia-fuerte:#b42318; --emergencia-texto:#b42318;
+    --velo:rgba(15,26,34,.45); --sombra-fuerte:rgba(15,30,45,.3);
+    --mono:"Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --columna:42rem;
+  }
+  /* Tema oscuro: «el valle de noche» de siempre. Se elige en Ajustes, en la página principal */
+  html[data-tema="oscuro"] {
     color-scheme:dark;
     --tinta-0:#070c11; --tinta-1:#0d141b; --tinta-2:#141d26; --tinta-3:#1d2935;
     --linea:#23313d; --linea-2:#34485a;
     --texto:#e7eef3; --suave:#a3b3c0; --tenue:#7c8f9e;
     --agua:#5cc9ea; --agua-fuerte:#8fdcf4; --agua-fondo:rgba(92,201,234,.14); --sobre-agua:#06202b;
     --bajo:#2fb47c; --medio:#f2b233; --alto:#ff5a44;
-    --aviso:#ff9a3d; --amarillo:#f7d046;
+    --aviso:#ff9a3d;
     --emergencia:#e5484d; --emergencia-fuerte:#c8343a; --emergencia-texto:#ff9d98;
-    --mono:"Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-    --columna:42rem;
+    --velo:rgba(4,8,12,.62); --sombra-fuerte:rgba(1,6,10,.92);
   }
   /* Ajustes de accesibilidad (los pone comun.js en <html>) */
-  html[data-colores="daltonismo"] { --bajo:#4f8fe6; --medio:#f6e58d; --alto:#e8452c; --amarillo:#f6e58d; }
+  html[data-colores="daltonismo"] { --bajo:#2563c9; --medio:#9a6b00; --alto:#b3261e; --amarillo:#f6e58d; }
+  html[data-colores="daltonismo"][data-tema="oscuro"] { --bajo:#4f8fe6; --medio:#f6e58d; --alto:#e8452c; }
   html[data-contraste="alto"] {
+    --tinta-0:#fff; --tinta-1:#fff; --tinta-2:#fff; --tinta-3:#dde5ec;
+    --linea:#5b6f82; --linea-2:#33424f; --texto:#000; --suave:#1f2b36; --tenue:#33424f;
+    --agua:#005b7a; --agua-fuerte:#00445c;
+  }
+  html[data-contraste="alto"][data-tema="oscuro"] {
     --tinta-0:#000; --tinta-1:#05080b; --tinta-2:#0b1117; --tinta-3:#141d26;
     --linea:#60798e; --linea-2:#93abbd; --texto:#fff; --suave:#dce6ee; --tenue:#c2d0db;
     --agua:#8fdcf4; --agua-fuerte:#c7eefb;
@@ -85,12 +104,29 @@
     background:var(--tinta-2); color:var(--texto); font:600 .875rem/1 "Archivo", system-ui, sans-serif; text-decoration:none; cursor:pointer; transition:background .15s, border-color .15s; }
   .boton:hover { background:var(--tinta-3); border-color:var(--agua); color:var(--texto); }
   .boton svg { width:1rem; height:1rem; fill:none; stroke:var(--agua); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .emergencia { display:flex; gap:.3rem; margin-left:auto; }
-  .emergencia a { display:flex; align-items:center; justify-content:center; gap:.4rem; min-width:2.75rem; min-height:2.5rem; padding:0 .6rem; border-radius:9px; text-decoration:none; white-space:nowrap;
-    background:rgba(229,72,77,.14); box-shadow:inset 0 0 0 1px rgba(229,72,77,.45); color:var(--texto); font-size:.8125rem; transition:background .15s; }
-  .emergencia a b { font-family:var(--mono); font-stretch:80%; font-size:.875rem; font-weight:700; color:var(--emergencia-texto); }
+  /* Teléfonos de emergencia: un botón con el teléfono; al tocarlo se abre la ventana con los números */
+  #emergencia-boton { display:grid; place-items:center; width:2.75rem; min-height:2.5rem; margin-left:auto; padding:0; border:0; border-radius:9px; cursor:pointer;
+    background:color-mix(in srgb, var(--emergencia) 14%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent);
+    color:var(--emergencia-texto); transition:background .15s, color .15s; }
+  #emergencia-boton:hover { background:var(--emergencia-fuerte); color:#fff; }
+  #emergencia-boton svg, .emergencia a svg, .ventana-cerrar svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+  .ventana { width:min(26.25rem, calc(100vw - 1.5rem)); max-height:calc(100dvh - 1.5rem); padding:0; border:0; border-radius:16px; background:var(--tinta-1); color:var(--texto);
+    box-shadow:0 0 0 1px var(--linea-2), 0 28px 70px -18px var(--sombra-fuerte); }
+  .ventana::backdrop { background:var(--velo); }
+  .ventana-cabeza { display:flex; align-items:center; gap:.6rem; padding:.6rem .6rem .6rem 1.125rem; border-bottom:1px solid var(--linea); }
+  .ventana-cabeza strong { flex:1; font-size:1rem; font-weight:700; line-height:1.25; }
+  .ventana-cerrar { display:grid; place-items:center; flex:none; width:2.5rem; height:2.5rem; padding:0; border:0; border-radius:10px; background:none; color:var(--suave); cursor:pointer; transition:background .15s, color .15s; }
+  .ventana-cerrar:hover { background:var(--tinta-3); color:var(--texto); }
+  .ventana-cuerpo { padding:1rem 1.125rem 1.125rem; }
+  .ventana-cuerpo p { margin:0; font-size:.875rem; line-height:1.5; color:var(--suave); }
+  .emergencia { display:grid; gap:.5rem; margin-top:.9rem; }
+  .emergencia a { display:grid; grid-template-columns:3.9rem minmax(0, 1fr) 1.4rem; align-items:center; gap:.6rem; min-height:3.5rem; padding:0 .9rem; border-radius:11px; text-decoration:none;
+    background:color-mix(in srgb, var(--emergencia) 14%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--emergencia) 45%, transparent); color:var(--texto);
+    font-size:.9375rem; font-weight:600; transition:background .15s, color .15s; }
+  .emergencia a b { font-family:var(--mono); font-stretch:80%; font-size:1.375rem; font-weight:700; color:var(--emergencia-texto); transition:color .15s; }
+  .emergencia a svg { color:var(--emergencia-texto); transition:color .15s; }
   .emergencia a:hover { background:var(--emergencia-fuerte); color:#fff; }
-  .emergencia a:hover b { color:#fff; }
+  .emergencia a:hover b, .emergencia a:hover svg { color:#fff; }
   #idioma .corto { display:none; }
 
   /* ---------- Página: índice al costado y columna de texto ---------- */
@@ -201,13 +237,13 @@
   .etiqueta.elegida { border-color:var(--agua); color:var(--agua-fuerte); }
   .etiqueta.fallo { border-color:var(--alto); color:var(--alto); white-space:normal; }
   /* El rojo de daltonismo es más oscuro: como LETRA sobre la fila teñida no llegaba a 4,5:1 (medido: 4,29) */
-  html[data-colores="daltonismo"] .etiqueta.fallo { color:#ff8168; }
+  html[data-colores="daltonismo"][data-tema="oscuro"] .etiqueta.fallo { color:#ff8168; }
   /* Repetición de marzo de 2023: el color del aviso es el que usa el SENAMHI (dato) y siempre va con su nombre */
   .aviso { white-space:nowrap; }
   .aviso i { display:inline-block; width:.7rem; height:.7rem; margin-right:.4rem; border-radius:3px; vertical-align:-.04em; }
   .a-rojo i { background:var(--alto); } .a-naranja i { background:var(--aviso); } .a-amarillo i { background:var(--amarillo); }
   .a-nada i { background:none; box-shadow:inset 0 0 0 1.5px var(--tenue); }
-  tr.sin-detonante td { background:rgba(255,90,68,.09); }
+  tr.sin-detonante td { background:color-mix(in srgb, var(--alto) 9%, transparent); }
   tr.sin-detonante:not(.explica) td { border-bottom:0; }
   tr.sin-detonante.explica td { padding-top:0; }
   td.apagado { color:var(--tenue); }
@@ -266,8 +302,6 @@
   .pie p { max-width:var(--columna); }
 
   /* ---------- Pantallas angostas ---------- */
-  @media (min-width:1180px) { .emergencia a span { display:inline; } }
-  @media (max-width:1179px) { .emergencia a span { display:none; } }
   @media (max-width:960px) {
     .pagina { grid-template-columns:minmax(0, 1fr); gap:0; padding:0 1.125rem 4rem; }
     .barra-dentro { padding:.5rem 1.125rem; }
@@ -308,7 +342,6 @@
     #idioma .largo { display:none; }
     #idioma .corto { display:inline; }
     .boton { padding:0 .65rem; }
-    .emergencia a { min-width:2.5rem; padding:0 .45rem; }
     /* Con la letra agrandada la barra no cabe en una fila: el botón de volver se queda solo con la flecha */
     html[data-letra="grande"] .volver span, html[data-letra="enorme"] .volver span { display:none; }
   }
@@ -327,14 +360,28 @@
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>
       <span lang="es">Mapa</span><span lang="en">Map</span>
     </a>
-    <nav class="emergencia" aria-label="Teléfonos de emergencia" data-en="aria-label=Emergency numbers">
-      <a href="tel:115" title="Defensa Civil" data-en="title=Civil Defence"><b>115</b><span lang="es">Defensa Civil</span><span lang="en">Civil Defence</span></a>
-      <a href="tel:116" title="Bomberos" data-en="title=Fire brigade"><b>116</b><span lang="es">Bomberos</span><span lang="en">Fire brigade</span></a>
-      <a href="tel:105" title="Policía" data-en="title=Police"><b>105</b><span lang="es">Policía</span><span lang="en">Police</span></a>
-    </nav>
+    <!-- Teléfonos de emergencia: el botón abre la ventana #emergencias, con los números para llamar -->
+    <button type="button" id="emergencia-boton" aria-haspopup="dialog" aria-label="Teléfonos de emergencia" data-en="aria-label=Emergency numbers">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
     <button class="boton" id="idioma" type="button"><span class="largo">English</span><span class="corto">EN</span></button>
   </div>
 </header>
+
+<dialog id="emergencias" class="ventana" aria-labelledby="emergencias-titulo">
+  <div class="ventana-cabeza">
+    <strong id="emergencias-titulo"><span lang="es">Emergencias</span><span lang="en">Emergencies</span></strong>
+    <button type="button" class="ventana-cerrar" data-cerrar aria-label="Cerrar" data-en="aria-label=Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="ventana-cuerpo">
+    <p lang="es">Si hay una emergencia en curso, llama. VIGÍA no reemplaza las alertas oficiales del SENAMHI, INDECI ni de la municipalidad.</p>
+    <p lang="en">If an emergency is under way, call. VIGÍA does not replace official alerts from SENAMHI, INDECI or the municipality.</p>
+    <nav class="emergencia" aria-label="Teléfonos de emergencia" data-en="aria-label=Emergency numbers">
+      <a href="tel:115"><b>115</b><span><span lang="es">Defensa Civil</span><span lang="en">Civil Defence</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      <a href="tel:116"><b>116</b><span><span lang="es">Bomberos</span><span lang="en">Fire brigade</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      <a href="tel:105"><b>105</b><span><span lang="es">Policía</span><span lang="en">Police</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+    </nav>
+  </div>
+</dialog>
 
 <div class="pagina">
   <nav aria-label="En esta página" data-en="aria-label=On this page">
@@ -1131,6 +1178,13 @@
   botonIdioma.querySelector(".corto").textContent = otro.toUpperCase();
   botonIdioma.setAttribute("aria-label", EN ? "Cambiar a español" : "Switch to English");
   botonIdioma.addEventListener("click", () => VIGIA.cambiarIdioma(otro));
+  // El color de la barra del navegador del celular acompaña al tema (claro de entrada; oscuro si se eligió en Ajustes)
+  document.querySelector('meta[name="theme-color"]').content = VIGIA.ajustes.tema === "oscuro" ? "#0d141b" : "#ffffff";
+  // El botón del teléfono abre la ventana con los números de emergencia
+  const emergencias = el("emergencias");
+  el("emergencia-boton").addEventListener("click", () => emergencias.showModal());
+  emergencias.querySelector("[data-cerrar]").addEventListener("click", () => emergencias.close());
+  emergencias.addEventListener("click", e => { if (e.target === emergencias) emergencias.close(); });      // clic fuera del cuadro
 
   // El índice es un <details>: abierto y fijo al costado en pantallas anchas, plegado arriba en celular
   const indice = el("indice"), ancha = matchMedia("(min-width: 961px)");
