@@ -34,7 +34,7 @@ La predicción existe: hay mapas de peligro, avisos oficiales y pronósticos de 
   <img src="docs/capturas/preparate.png" width="24%" alt="Prepárate en 5 pasos: el primer paso, elegir la zona">
   <img src="docs/capturas/yaku.png" width="24%" alt="Simulación guiada del ciclón Yaku: el aviso rojo del 12 de marzo de 2023 y la lluvia prevista día por día">
 </p>
-<p align="center"><em>Mi zona, el copiloto, "Prepárate en 5 pasos" y la simulación del ciclón Yaku. Capturas del enlace público en un celular de 390 px, 13 dic 2026.</em></p>
+<p align="center"><em>Mi zona, el copiloto, "Prepárate en 5 pasos" y la simulación del ciclón Yaku. Capturas del enlace público en un celular de 390 px, 22 dic 2026, con el tema claro.</em></p>
 
 **1. El modelo predice.** Un modelo de aprendizaje automático ordena el terreno del distrito de menos a más propenso a huaicos e inundaciones. El distrito está dividido en 44 sectores y cada uno tiene un índice de 0 a 100.
 
@@ -87,7 +87,7 @@ Se rechazan las fotos reenviadas y las capturas de pantalla, y si Gemini falla n
 | Bot de Telegram: preguntas, suscripción por sector y avisos | Funciona |
 | Mapa, ficha del sector y panel "Hoy" | Funciona |
 | Repetición de marzo de 2023 | Funciona |
-| Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona |
+| Página "Cómo funciona la IA", español e inglés, ajustes de accesibilidad | Funciona. Desde el 21 dic, tema claro (de entrada) u oscuro, que se elige en Ajustes, y los 115, 116 y 105 en un botón de la barra |
 | Lista de accesibilidad: teclado, letra grande, alto contraste, nombres para lectores de pantalla y pantalla ampliada al 200 % | Revisada y corregida (13 dic) con un navegador de prueba. Falta oírla con un lector de pantalla de verdad y probarla con personas |
 | "Mi zona" como pantalla principal, con la cadena predicción → recomendación | Funciona (12 dic), con el avance de los 5 pasos (13 dic) |
 | Copiloto con preguntas de un toque (sin IA), respuestas en tarjetas y respaldo si Gemini falla | Funciona (12 dic) |
